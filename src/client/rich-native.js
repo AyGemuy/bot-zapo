@@ -3,7 +3,10 @@
 // tidak muncul "WhatsApp tidak bisa memverifikasi keamanan media ini. Unduh".
 // Matikan (kembali ke format lama) dengan env RICH_NATIVE=0 atau opsi kirim { native:false }.
 
-export const NATIVE_BOT_JID = process.env.RICH_BOT_JID || "1807055946647697@bot";
+import { WA_BOT_KNOWN_JIDS } from "zapo-js/protocol";
+
+// bot jid bawaan zapo-js (HATCH_FBID = 1807055946647697@bot, sama dengan kode acuan)
+export const NATIVE_BOT_JID = process.env.RICH_BOT_JID || WA_BOT_KNOWN_JIDS.HATCH_FBID;
 export const NATIVE_FORWARD_ORIGIN = 5;
 
 export const nativeOn = o => o?.native !== false && process.env.RICH_NATIVE !== "0";
@@ -11,7 +14,9 @@ export const nativeOn = o => o?.native !== false && process.env.RICH_NATIVE !== 
 /** Markdown tautan/latex/sitasi ala builder → teks biasa yang terbaca di submessage. */
 export function readable(text) {
   return String(text ?? "")
-    .replaceAll(/\[([^\]]*)\]\(!?(https?:[^)\s]+)\)/g, (_, l, u) => (l.trim() ? `${l.trim()}: ${u}` : u))
+    .replaceAll(/\[([^\]]*)\]\(!?(https?:[^)\s]+)\)/g, (_, l, u) =>
+      l.trim() ? `${l.trim()}: ${u}` : u
+    )
     .replaceAll(/\[([^\]]*)\]<[^>]*>/g, (_, l) => l)
     .replaceAll(/\{\{KARL_[A-Z]+_\d+\}\}|\{\{\/KARL_[A-Z]+_\d+\}\}/g, "");
 }
@@ -19,8 +24,8 @@ export function readable(text) {
 /** true bila pesan rich memuat unifiedResponse (HTML/bloks) — hanya itu yang butuh signature + edit susulan. */
 export const hasUnified = m =>
   Boolean(
-    (m?.botForwardedMessage?.message?.richResponseMessage || m?.richResponseMessage)?.unifiedResponse
-      ?.data?.length
+    (m?.botForwardedMessage?.message?.richResponseMessage || m?.richResponseMessage)
+      ?.unifiedResponse?.data?.length
   );
 
 /** Sections memuat primitive HTML (minigame, ping, yttest) → tidak bisa dijadikan submessage. */

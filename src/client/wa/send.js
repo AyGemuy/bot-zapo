@@ -339,6 +339,23 @@ async function translate(sock, jid, content, options) {
     ]) {
       if (content[k] !== undefined) z[k] = content[k];
     }
+    if (kind === "audio") {
+      // ptt → ogg/opus + waveform + durasi; bukan ptt → audio biasa apa adanya (tanpa waveform), mimetype sesuai isi
+      const ptt = content.ptt === true;
+      const ex = await messages.prepVoice(r, {
+        ptt,
+        mime: z.mimetype,
+        waveform: content.waveform,
+        seconds: content.seconds
+      });
+      z.media = r.media;
+      z.ptt = ptt;
+      if (ex.mime) z.mimetype = ex.mime;
+      if (ptt && ex.waveform && content.waveform === undefined) z.waveform = ex.waveform;
+      if (ex.seconds && content.seconds === undefined) z.seconds = ex.seconds;
+      if (!ptt && /codecs=opus/i.test(z.mimetype) && !content.mimetype)
+        z.mimetype = "audio/ogg; codecs=opus";
+    }
     if (kind === "document" && !z.fileName) z.fileName = "file";
     if (content.messageContextInfo) z.messageContextInfo = content.messageContextInfo;
     res.zcontent = z;

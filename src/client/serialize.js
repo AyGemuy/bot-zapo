@@ -709,8 +709,23 @@ async function sendSafe(sock, jid, content, options = {}, retries = 2) {
     const isImage = Boolean(content.image || content.imageMessage);
     const isVideo = Boolean(content.video || content.videoMessage);
     if (isImage || isVideo) {
+      const wantsNone = content.music === false || options.music === false;
+      const autoMusic =
+        isVideo &&
+        !wantsNone &&
+        autoMusicOn() &&
+        !content.gifPlayback &&
+        !content.ptv &&
+        !content.viewOnce &&
+        !options.viewOnce &&
+        !content.annotations &&
+        !options.annotations &&
+        !content.videoMessage;
       const musicData =
-        content.music || options.music || content.musicSidecar || options.musicSidecar || null;
+        (wantsNone
+          ? null
+          : content.music || options.music || content.musicSidecar || options.musicSidecar) ||
+        (autoMusic ? {} : null);
       // anotasi musik hanya bila diminta (sebelumnya null → crash pada setiap kirim gambar/video biasa)
       const targetAnnotations =
         content.annotations ||
@@ -1052,40 +1067,29 @@ const NON_CONTENT_KEYS = new Set([
   "pollResult"
 ]);
 
+/** Anotasi musik (chip "♪ judul • artis" di video/gambar). Bentuk proto: embeddedContent.embeddedMusic + embeddedAction. */
 function musicNote(music = {}) {
   const title = String(music.title || "Original Audio");
   const author = String(music.author || music.artist || app.config?.name || "Meta AI");
   const songId = String(music.songId || music.id || Math.floor(1e5 + Math.random() * 9e5));
   return {
-    polygonVertices: [
-      {
-        x: 0,
-        y: 0
-      },
-      {
-        x: 1e3,
-        y: 0
-      },
-      {
-        x: 1e3,
-        y: 1e3
-      },
-      {
-        x: 0,
-        y: 1e3
+    polygonVertices: [],
+    embeddedContent: {
+      embeddedMusic: {
+        musicContentMediaId: String(music.mediaId || songId),
+        songId,
+        author,
+        title,
+        artistAttribution: author,
+        isExplicit: Boolean(music.isExplicit || false),
+        ...(music.artworkDirectPath ? { artworkDirectPath: music.artworkDirectPath } : {})
       }
-    ],
-    embeddedMusic: {
-      musicContentMediaId: String(music.mediaId || songId),
-      songId,
-      author,
-      title,
-      artistAttribution: author,
-      isExplicit: Boolean(music.isExplicit || false),
-      artworkDirectPath: music.artworkDirectPath ?? undefined
-    }
+    },
+    embeddedAction: true
   };
 }
+// anotasi musik otomatis pada video biasa (bukan gif/ptv/sekali-lihat); matikan: opsi `music:false`, config utils.musicNote=false, env MUSIC_NOTE=0
+const autoMusicOn = () => app.config?.utils?.musicNote !== false && process.env.MUSIC_NOTE !== "0";
 
 function sidecarOf(sidecarInput) {
   if (Buffer.isBuffer(sidecarInput)) return sidecarInput;
@@ -3046,6 +3050,18 @@ async function smsg(sock, msg) {
         return await ctx.send.cta(body, footer, buttons, options, retries - 1);
       }
       console.error(chalk.red("[sendCta Error / Connection Issue]"), err?.message || err);
+      // gagal unggah media header (status 400 / aborted / timeout) → kirim ulang tombolnya TANPA media sebelum turun ke teks polos
+      if (
+        retries >= 0 &&
+        !options.__noMedia &&
+        (options.media || options.image || options.video || options.document) &&
+        /upload|abort|timeout|timed out|status 4\d\d|status 5\d\d|fetch failed/i.test(errorMsg)
+      ) {
+        try {
+          const { media, image, video, document, mediaOpts, docOpts, ...rest } = options;
+          return await ctx.send.cta(body, footer, buttons, { ...rest, __noMedia: true }, 0);
+        } catch {}
+      }
       try {
         const fallbackMentions =
           typeof parseMention === "function" ? parseMention(String(body || "")) : [];

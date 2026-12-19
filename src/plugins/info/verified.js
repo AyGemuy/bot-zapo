@@ -21,12 +21,26 @@ export default {
     try {
       const res = await sock.fetchVerifiedNames(jids);
       const list = Array.isArray(res) ? res : Object.values(res?.names ?? res ?? {});
-      const lines = jids.map((j, i) => {
+      const fields = jids.map((j, i) => {
         const r = list.find(x => String(x?.jid ?? "").startsWith(j.split("@")[0])) ?? list[i];
         const name = r?.verifiedName ?? r?.name ?? r?.verified_name;
-        return `${i + 1}. +${j.split("@")[0]} — ${name ? `✔ *${name}*${r?.level ? ` (${r.level})` : ""}` : "tidak terverifikasi"}`;
+        return [
+          `+${j.split("@")[0]}`,
+          name ? `✔ ${name}${r?.level ? ` (${r.level})` : ""}` : "tidak terverifikasi"
+        ];
       });
-      return ctx.answer(lines.join("\n"), { title: "Nama Terverifikasi" });
+      try {
+        return await ctx.send.card({
+          title: "✔️ Nama Terverifikasi",
+          fields,
+          footer: `${fields.length} nomor diperiksa`
+        });
+      } catch (e) {
+        console.error("[VERIFIED] card gagal:", e);
+        return ctx.answer(fields.map(([k, v], i) => `${i + 1}. ${k} — ${v}`).join("\n"), {
+          title: "Nama Terverifikasi"
+        });
+      }
     } catch (e) {
       return ctx.fail(`Gagal memeriksa: ${e.message}`);
     }

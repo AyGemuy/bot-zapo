@@ -37,6 +37,14 @@ const editEnvelope = (jid, id, message) =>
  * @param fullMsg  { key:{id}, message } (hasil buildMsg)
  * @param options  { useCachedGroupMetadata, statusJidList, additionalNodes, relayOptions, bypassDownload, forceRichEdit }
  */
+const EDIT_DELAY = Number(process.env.RICH_EDIT_DELAY ?? 500); // jeda sebelum edit susulan (ms)
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// negative ack dari server (mis. error=479): node <bot> ditolak → coba lagi tanpa signature
+const isNack = e => /negative publish ack|error=4\d\d|ack/i.test(String(e?.message ?? e));
+// ingat mode yang berhasil per jenis chat agar relay berikutnya tidak membuang satu percobaan
+const modeFor = new Map(); // "group"|"private" → "signed"|"plain"
+const kindOf = jid => (String(jid).endsWith("@g.us") ? "group" : "private");
+
 async function relayRichMessage(sock, jid, fullMsg, options = {}) {
   const relayOpts = {
     messageId: fullMsg.key.id,
@@ -46,20 +54,56 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
     ...(options.relayOptions ?? {})
   };
   const hasRich = hasRichPayload(fullMsg.message);
-  // signature hanya di relay pertama; edit susulan memakai opsi dasar
-  await sock.relayMessage(jid, fullMsg.message, {
+  const signed = {
     ...relayOpts,
-    ...(needsSignature(fullMsg.message)
-      ? { additionalNodes: wa.signNodes(relayOpts.additionalNodes, wa.richSignOn(options)) }
-      : {})
-  });
+    additionalNodes: wa.signNodes(relayOpts.additionalNodes, wa.richSignOn(options))
+  };
+  const kind = kindOf(jid);
+  // urutan percobaan: signature <bot> lebih dulu (kecuali sebelumnya terbukti ditolak), lalu polos persis acuan
+  const order =
+    needsSignature(fullMsg.message) && modeFor.get(kind) !== "plain"
+      ? [
+          ["signed", signed],
+          ["plain", relayOpts]
+        ]
+      : [["plain", relayOpts]];
+  let used = "plain";
+  let lastErr;
+  for (const [name, opts] of order) {
+    try {
+      await sock.relayMessage(jid, fullMsg.message, opts);
+      used = name;
+      lastErr = null;
+      break;
+    } catch (e) {
+      lastErr = e;
+      if (!isNack(e)) break;
+      console.warn(
+        `[rich] relay ${name} ditolak (${e?.message || e})${name === "signed" ? " → coba tanpa signature" : ""}`
+      );
+    }
+  }
+  if (lastErr) throw lastErr;
+  if (needsSignature(fullMsg.message)) modeFor.set(kind, used);
+
   if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
     try {
-      const editMsg = wa.buildMsg(jid, editEnvelope(jid, fullMsg.key.id, fullMsg.message), {
-        userJid: sock.user?.id,
-        messageId: newMsgId(sock, jid)
-      });
-      await sock.relayMessage(jid, editMsg.message, { ...relayOpts, messageId: editMsg.key.id });
+      // beri waktu server memproses pesan pertama sebelum edit menunjuknya
+      if (EDIT_DELAY > 0) await sleep(options.editDelay ?? EDIT_DELAY);
+      const mkEdit = () =>
+        wa.buildMsg(jid, editEnvelope(jid, fullMsg.key.id, fullMsg.message), {
+          userJid: sock.user?.id,
+          messageId: newMsgId(sock, jid)
+        });
+      let editMsg = mkEdit();
+      try {
+        await sock.relayMessage(jid, editMsg.message, { ...relayOpts, messageId: editMsg.key.id });
+      } catch (e) {
+        if (!isNack(e) || used !== "signed") throw e;
+        await sleep(300);
+        editMsg = mkEdit(); // id baru; edit juga membawa node <bot> bila relay pertama memakainya
+        await sock.relayMessage(jid, editMsg.message, { ...signed, messageId: editMsg.key.id });
+      }
     } catch (e) {
       // edit susulan opsional: gagal tidak boleh menggagalkan pengiriman utama
       console.warn("[rich] edit susulan gagal:", e?.message || e);

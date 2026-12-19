@@ -5,7 +5,8 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "start": "node --expose-gc --max-old-space-size=384 --max-semi-space-size=16 index.js",
+    "start": "MALLOC_ARENA_MAX=2 node --expose-gc --max-old-space-size=384 --max-semi-space-size=4 index.js",
+    "start:win": "node --expose-gc --max-old-space-size=384 --max-semi-space-size=4 index.js",
     "migrate": "node --import ./src/alias.js scripts/migrate.mjs",
     "dev": "node --watch-path=src index.js",
     "codemod:globals": "node --import ./src/alias.js scripts/codemod-globals.mjs",

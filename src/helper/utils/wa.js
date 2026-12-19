@@ -1,5 +1,15 @@
 import crypto from "node:crypto";
-import { proto as zproto } from "zapo-js";
+import {
+  delay as zDelay,
+  getContentType as zGetContentType,
+  isGroupJid,
+  isLidJid,
+  isNewsletterJid,
+  isStatusBroadcastJid,
+  isUserJid,
+  parseJidFull,
+  proto as zproto
+} from "zapo-js";
 import {
   WA_BIZ_BOT_TYPES,
   WA_BOT_DEFAULT_CAPABILITIES,
@@ -31,9 +41,8 @@ const cache = new WeakMap();
 
 const proto = wrap(zproto);
 
-function delay(ms) {
-  return new Promise(r => setTimeout(r, ms));
-}
+// bawaan zapo-js
+const delay = zDelay;
 
 function toUnix(d = new Date()) {
   return Math.floor(d.getTime() / 1000);
@@ -149,14 +158,10 @@ function getContent(content) {
   return pick(content);
 }
 
+// bawaan zapo-js; hanya bloksWidget (tidak ber-akhiran "Message") yang ditambahkan bot
 function getContentType(content) {
   if (!content) return undefined;
-  return Object.keys(content).find(
-    k =>
-      (k === "conversation" || /Message(V\d+)?$/.test(k) || k === "bloksWidget") &&
-      k !== "senderKeyDistributionMessage" &&
-      content[k] != null
-  );
+  return zGetContentType(content) ?? (content.bloksWidget != null ? "bloksWidget" : undefined);
 }
 
 async function toBuffer(stream) {
@@ -192,15 +197,21 @@ function jidEncode(user, server, device, agent) {
 }
 
 function jidDecode(jid) {
-  if (typeof jid !== "string") return undefined;
-  const sep = jid.indexOf("@");
-  if (sep < 0) return undefined;
-  const server = jid.slice(sep + 1);
-  const [userAgent, device] = jid.slice(0, sep).split(":");
-  const user = userAgent.split("_")[0];
-  const domainType =
+  if (typeof jid !== "string" || !jid.includes("@")) return undefined;
+  const domainOf = server =>
     server === "lid" ? 1 : server === "hosted" ? 128 : server === "hosted.lid" ? 129 : 0;
-  return { server, user, domainType, device: device ? +device : undefined };
+  try {
+    // parser JID bawaan zapo-js (user, server, device)
+    const { address } = parseJidFull(jid);
+    return {
+      server: address.server,
+      user: address.user.split("_")[0],
+      domainType: domainOf(address.server),
+      device: address.device ? address.device : undefined
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 function sameUser(a, b) {
@@ -217,25 +228,15 @@ function srv(jid) {
   return jidDecode(jid)?.server;
 }
 
-function isJidGroup(jid) {
-  return typeof jid === "string" && jid.endsWith("@g.us");
-}
-
-function isStatusJid(jid) {
-  return jid === STORIES_JID;
-}
-
-function isNewsletter(jid) {
-  return typeof jid === "string" && jid.endsWith("@newsletter");
-}
-
-function isLidUser(jid) {
-  return typeof jid === "string" && jid.endsWith("@lid");
-}
+// predikat JID bawaan zapo-js (dijaga agar aman untuk input non-string)
+const str = f => jid => typeof jid === "string" && f(jid);
+const isJidGroup = str(isGroupJid);
+const isStatusJid = str(isStatusBroadcastJid);
+const isNewsletter = str(isNewsletterJid);
+const isLidUser = str(isLidJid);
 
 function isPnUser(jid) {
-  const s = srv(jid);
-  return s === "s.whatsapp.net" || s === "c.us";
+  return typeof jid === "string" && (isUserJid(jid) || srv(jid) === "c.us");
 }
 
 function isType(v) {

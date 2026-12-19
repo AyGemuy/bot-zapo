@@ -479,7 +479,9 @@ async function zipSession(sessionDir) {
   });
   state.app.runtime.loader = loader;
   await loader.loadAll();
-  loader.watch();
+  // sampah kompilasi 1700+ plugin dibuang sekarang agar RSS awal tidak membengkak
+  global.gc?.();
+  if (process.env.PLUGIN_WATCH !== "0") loader.watch();
   const total = Object.values(loader.getCommandsByCategory()).flat().length;
   console.log(
     `[ BOOT ] ${state.app.config?.name || "Wudysoft"} v${state.app.config?.versions || "3.0.1"} · zapo-js · ${total} perintah · ${os.platform()}/${os.arch()} · Node ${process.versions.node}`
@@ -2181,13 +2183,16 @@ async function zipSession(sessionDir) {
         ])
           c.prune?.();
         sweepTmp();
-        if (process.memoryUsage().rss > 300 * 1024 * 1024 && global.gc) {
-          global.gc();
-        }
       } catch {}
     },
     5 * 60 * 1e3
   );
+  // Penjaga RSS: tiap 90 dtk, bila RSS > 230 MB jalankan GC penuh (dulu 300 MB / 5 menit). Murah bila tak perlu.
+  setInterval(() => {
+    try {
+      if (global.gc && process.memoryUsage().rss > 230 * 1048576) global.gc();
+    } catch {}
+  }, 90e3).unref();
   sweepTmp();
   setInterval(() => {
     try {

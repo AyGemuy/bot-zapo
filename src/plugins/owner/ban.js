@@ -17,15 +17,21 @@ export default {
     if (String(ctx.args?.[0] ?? "").toLowerCase() === "list") {
       const rows = Object.entries(app.db.user || {}).filter(([, u]) => u?.banned === true);
       if (!rows.length) return ctx.info("Tidak ada pengguna yang diban.");
-      return ctx.answer(
-        rows
-          .slice(0, 50)
-          .map(
-            ([j, u], i) => `${i + 1}. @${j.split("@")[0]}${u.banReason ? ` — ${u.banReason}` : ""}`
-          )
-          .join("\n"),
-        { title: `Pengguna diban (${rows.length})` }
-      );
+      const fields = rows
+        .slice(0, 50)
+        .map(([j, u], i) => [`${i + 1}. +${j.split("@")[0]}`, u.banReason || "-"]);
+      try {
+        return await ctx.send.card({
+          title: `🚫 Pengguna diban (${rows.length})`,
+          fields,
+          footer: `Buka blokir: ${P}unban @user`
+        });
+      } catch (e) {
+        console.error("[BAN] card gagal:", e);
+        return ctx.answer(fields.map(([k, v]) => `${k} — ${v}`).join("\n"), {
+          title: `Pengguna diban (${rows.length})`
+        });
+      }
     }
     const jid = ctx.target({ self: false });
     if (!jid) return ctx.usage(`${P}${unban ? "unban" : "ban"} @user${unban ? "" : " [alasan]"}`);

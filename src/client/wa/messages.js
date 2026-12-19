@@ -46,6 +46,11 @@ function isHttp(s) {
 
 async function sniffMime(input) {
   try {
+    // utama: media processor zapo (@zapo-js/media-utils → detectMimetype); cadangan: file-type
+    const viaZapo = await app.stores?.mediaProcessor?.detectMimetype?.(input);
+    if (viaZapo) return viaZapo;
+  } catch {}
+  try {
     const r =
       Buffer.isBuffer(input) || input instanceof Uint8Array
         ? await fileTypeFromBuffer(input)
@@ -154,6 +159,11 @@ async function mediaSrc(src) {
 
 async function thumb(buf) {
   try {
+    // utama: media processor zapo (generateImageThumbnail); cadangan: Jimp
+    const r = await app.stores?.mediaProcessor?.generateImageThumbnail?.(buf, 96);
+    if (r?.jpegThumbnail?.length) return Buffer.from(r.jpegThumbnail);
+  } catch {}
+  try {
     const img = await Jimp.read(buf);
     img.scaleToFit({ w: 96, h: 96 });
     return await img.getBuffer("image/jpeg");
@@ -166,29 +176,150 @@ async function thumb(buf) {
  * Setara prepMedia: mengunggah media dan mengembalikan Proto.IMessage
  * berisi `imageMessage` / `videoMessage` / ... lengkap dengan kunci enkripsi.
  */
-/** Voice note: normalisasi opus (bila ptt), waveform 64 titik & durasi lewat media processor zapo. Gagal → diabaikan. */
+const OPUS_MIME = "audio/ogg; codecs=opus";
+const isOpusOgg = b =>
+  b.length > 64 &&
+  b.subarray(0, 4).toString("latin1") === "OggS" &&
+  b.subarray(0, 256).includes("OpusHead");
+
+/** Sumber audio apa pun (bytes / path berkas / stream) → Buffer; null bila tak bisa dibaca atau terlalu besar. */
+async function audioBytes(media, max = 64 * 1048576) {
+  if (Buffer.isBuffer(media)) return media;
+  if (media instanceof Uint8Array)
+    return Buffer.from(media.buffer, media.byteOffset, media.byteLength);
+  if (typeof media === "string" && fs.existsSync(media)) {
+    if (fs.statSync(media).size > max) return null;
+    return fs.promises.readFile(media);
+  }
+  if (media && typeof media.pipe === "function") {
+    const chunks = [];
+    let n = 0;
+    for await (const c of media) {
+      n += c.length;
+      if (n > max) return null;
+      chunks.push(Buffer.from(c));
+    }
+    return Buffer.concat(chunks);
+  }
+  return null;
+}
+
+async function withTmp(buf, ext, fn) {
+  fs.mkdirSync(TMP, { recursive: true });
+  const base = path.join(TMP, `aud-${crypto.randomBytes(6).toString("hex")}`);
+  try {
+    await fs.promises.writeFile(`${base}.in`, buf);
+    return await fn(`${base}.in`, `${base}.${ext}`);
+  } finally {
+    for (const f of [`${base}.in`, `${base}.${ext}`]) fs.rm(f, { force: true }, () => {});
+  }
+}
+
+/** ffmpeg: audio apa pun → ogg/opus mono 48 kHz (format voice note WhatsApp). */
+async function ffVoice(buf) {
+  const { runFfmpeg } = await import("@/media/ffmpeg.js");
+  return withTmp(buf, "ogg", async (i, o) => {
+    await runFfmpeg([
+      "-i",
+      i,
+      "-vn",
+      "-map_metadata",
+      "-1",
+      "-c:a",
+      "libopus",
+      "-b:a",
+      "48k",
+      "-ar",
+      "48000",
+      "-ac",
+      "1",
+      "-application",
+      "voip",
+      "-f",
+      "ogg",
+      o
+    ]);
+    return fs.promises.readFile(o);
+  });
+}
+
+/** ffmpeg: waveform 64 titik (0–100) + durasi, dihitung dari PCM mono 8 kHz. */
+async function ffWave(buf) {
+  const { runFfmpeg } = await import("@/media/ffmpeg.js");
+  return withTmp(buf, "pcm", async (i, o) => {
+    await runFfmpeg(["-i", i, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", o]);
+    const raw = await fs.promises.readFile(o);
+    const n = Math.floor(raw.length / 2);
+    if (!n) return null;
+    const BARS = 64;
+    const sums = new Array(BARS).fill(0);
+    const cnt = new Array(BARS).fill(0);
+    for (let k = 0; k < n; k++) {
+      const b = Math.min(BARS - 1, Math.floor((k * BARS) / n));
+      sums[b] += Math.abs(raw.readInt16LE(k * 2));
+      cnt[b]++;
+    }
+    const avg = sums.map((v, k) => (cnt[k] ? v / cnt[k] : 0));
+    const peak = Math.max(...avg, 1);
+    return {
+      waveform: Uint8Array.from(avg.map(v => Math.round((v / peak) * 100))),
+      seconds: Math.max(1, Math.round(n / 8000))
+    };
+  });
+}
+
+/**
+ * Siapkan audio sesuai jenisnya.
+ *  - ptt (voice note): wajib ogg/opus (`audio/ogg; codecs=opus`), + waveform 64 titik & durasi → bubble suara bergelombang.
+ *  - bukan ptt (audio biasa): berkas dikirim apa adanya (mp3/m4a/…), mimetype sesuai isi, TANPA waveform; durasi tetap diisi.
+ * Mengganti `r.media` dengan bytes hasil proses. Gagal → dilewati (media asli tetap dikirim).
+ */
 async function prepVoice(r, { ptt, mime, waveform, seconds }) {
   const out = {};
   const proc = app.stores?.mediaProcessor;
-  if (!proc) return out;
   try {
-    if (ptt && !/ogg/i.test(mime) && proc.normalizeVoiceNote) {
-      const stream = await proc.normalizeVoiceNote(r.media);
-      if (stream) {
-        const chunks = [];
-        for await (const c of stream) chunks.push(Buffer.from(c));
-        const buf = Buffer.concat(chunks);
-        if (buf.length > 100) {
-          r.media = new Uint8Array(buf);
-          out.mime = "audio/ogg; codecs=opus";
-        }
+    let buf = await audioBytes(r.media);
+    if (!buf) return out;
+    if (ptt) {
+      if (!isOpusOgg(buf)) {
+        let conv = null;
+        try {
+          const stream = proc?.normalizeVoiceNote
+            ? await proc.normalizeVoiceNote(new Uint8Array(buf))
+            : null;
+          if (stream) {
+            const chunks = [];
+            for await (const c of stream) chunks.push(Buffer.from(c));
+            conv = Buffer.concat(chunks);
+          }
+        } catch {}
+        if (!conv || conv.length < 100) conv = await ffVoice(buf);
+        if (conv?.length > 100) buf = conv;
       }
+      out.mime = OPUS_MIME;
+    } else if (!mime || mime === "application/octet-stream") {
+      out.mime = (await sniffMime(buf)) || DEFAULT_MIME.audio;
     }
-    if ((waveform === undefined || seconds === undefined) && proc.computeWaveform) {
-      const w = await proc.computeWaveform(r.media);
+    r.media = new Uint8Array(buf);
+    if ((ptt && waveform === undefined) || seconds === undefined) {
+      let w = null;
+      try {
+        w = proc?.computeWaveform ? await proc.computeWaveform(new Uint8Array(buf)) : null;
+      } catch {}
       if (w?.waveform?.length) {
-        out.waveform = w.waveform;
-        if (w.durationSeconds) out.seconds = Math.max(1, Math.round(w.durationSeconds));
+        if (ptt && waveform === undefined) out.waveform = w.waveform;
+        if (seconds === undefined && w.durationSeconds)
+          out.seconds = Math.max(1, Math.round(w.durationSeconds));
+      }
+      if (
+        (ptt && waveform === undefined && !out.waveform) ||
+        (seconds === undefined && !out.seconds)
+      ) {
+        const f = await ffWave(buf).catch(() => null);
+        if (f) {
+          if (ptt && waveform === undefined && !out.waveform) out.waveform = f.waveform;
+          if (seconds === undefined && !out.seconds) out.seconds = f.seconds;
+        }
       }
     }
   } catch (e) {
@@ -229,8 +360,13 @@ async function prepMedia(message, options = {}) {
     // Jalur mentah (status grup, relay, dll.) melewati pipeline media zapo, jadi voice note harus diproses di sini:
     // normalisasi ke opus/ogg, hitung gelombang suara (waveform) dan durasi — tanpa waveform WhatsApp menampilkan bar kosong.
     let audioExtra = {};
-    if (kind === "audio" && (Buffer.isBuffer(r.media) || r.media instanceof Uint8Array)) {
-      audioExtra = await prepVoice(r, { ptt, mime, waveform: rest.waveform, seconds });
+    if (kind === "audio") {
+      audioExtra = await prepVoice(r, {
+        ptt: ptt === true,
+        mime,
+        waveform: rest.waveform,
+        seconds
+      });
       if (audioExtra.mime) mime = audioExtra.mime;
     }
     const up = await uploadRetry(client, r.media, {
@@ -251,11 +387,13 @@ async function prepMedia(message, options = {}) {
     if (caption !== undefined) node.caption = caption;
     if (fileName !== undefined) node.fileName = fileName;
     if (kind === "document" && !node.fileName) node.fileName = "file";
-    if (ptt !== undefined) node.ptt = !!ptt;
+    if (kind === "audio") node.ptt = ptt === true;
+    else if (ptt !== undefined) node.ptt = !!ptt;
     if (gifPlayback !== undefined) node.gifPlayback = !!gifPlayback;
     if (seconds !== undefined) node.seconds = seconds;
     else if (audioExtra.seconds) node.seconds = audioExtra.seconds;
-    if (audioExtra.waveform && rest.waveform === undefined) node.waveform = audioExtra.waveform;
+    if (audioExtra.waveform && ptt === true && rest.waveform === undefined)
+      node.waveform = audioExtra.waveform;
     if (width !== undefined) node.width = width;
     if (height !== undefined) node.height = height;
     if (viewOnce) node.viewOnce = true;
@@ -362,6 +500,12 @@ async function dlContent(downloadable, type) {
 }
 
 async function dlMedia(m, type = "buffer") {
+  if (type !== "stream" && activeClient?.message?.downloadBytes) {
+    try {
+      // bawaan zapo-js: client.message.downloadBytes
+      return Buffer.from(await activeClient.message.downloadBytes(m.message || m));
+    } catch {}
+  }
   const stream = await downloadMediaMessage(m.message || m);
   if (type === "stream") return stream;
   const chunks = [];

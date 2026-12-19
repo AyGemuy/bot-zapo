@@ -1,5 +1,39 @@
 # Changelog
 
+## RSS lebih rendah
+
+- `npm start`: `MALLOC_ARENA_MAX=2` (glibc tidak menimbun arena per thread) dan `--max-semi-space-size=4` (dulu 16). Windows: `npm run start:win`. Diukur saat idle setelah boot: ±182 MB → ±169 MB; dengan `PLUGIN_WATCH=0` (matikan hot-reload plugin) ±163 MB.
+- GC penuh sekali setelah 1700+ plugin selesai dimuat; penjaga RSS tiap 90 dtk (GC bila RSS > 230 MB, dulu 300 MB/5 menit).
+- `PLUGIN_WATCH=0` mematikan pemantau berkas plugin (hot-reload) bila tak diperlukan.
+
+## Rich: relay lebih tahan banting + jeda edit
+
+- Relay rich (`client/wa/rich-relay.js`): bila server menolak relay pertama (negative ack, mis. `error=479` pada `ctx.send.html`), otomatis diulang tanpa node `<bot>`; mode yang berhasil diingat per jenis chat (grup/pribadi). Jeda **500 ms** sebelum edit susulan (`RICH_EDIT_DELAY` / opsi `editDelay`); edit yang ditolak diulang sekali dengan node `<bot>`.
+- Log `[rich] relay signed ditolak … → coba tanpa signature` membantu melacak penyebabnya.
+
+## Tombol: gagal unggah media
+
+- `ctx.send.cta`: bila unggah media header gagal (status 400, aborted, timeout), tombol dikirim ulang tanpa media sebelum turun ke teks polos.
+
+## Media: anotasi musik + audio ptt / bukan ptt
+
+- Anotasi musik video/gambar sebelumnya TIDAK pernah terkirim: bentuknya salah (`embeddedMusic` datar). Kini `embeddedContent.embeddedMusic` + `embeddedAction` (diverifikasi encode→decode proto). Video biasa otomatis memakai anotasi "Original Audio • nama bot"; ubah lewat `{ music: { title, author } }`, matikan lewat `{ music: false }`, config `utils.musicNote=false`, atau env `MUSIC_NOTE=0`.
+- Audio **ptt**: dipaksa ogg/opus (`audio/ogg; codecs=opus`) mono 48 kHz, waveform 64 titik + durasi; sumber bisa bytes, berkas hasil unduh URL, atau stream; cadangan ffmpeg bila media processor zapo tidak ada.
+- Audio **bukan ptt**: dikirim apa adanya (mp3/m4a/…), mimetype dideteksi dari isi, `ptt:false` eksplisit, tanpa waveform, durasi tetap diisi.
+
+## Rich gaya .sc
+
+- `.runtime`, `.verified`, `.ban list`, `.riwayat` kini memakai `ctx.send.card` (judul + tabel/teks + footer) seperti `.sc`; bila kartu gagal otomatis jatuh ke `ctx.answer`.
+
+## Pakai fungsi bawaan zapo-js (tanpa buat ulang manual)
+
+- JID: `jidDecode` → `parseJidFull`; `isJidGroup/isStatusJid/isNewsletter/isLidUser/isPnUser` → `isGroupJid/isStatusBroadcastJid/isNewsletterJid/isLidJid/isUserJid`.
+- `delay`/`sleep` → `delay` zapo; `getContentType` → `getContentType` zapo (+ `bloksWidget`).
+- Bot jid rich → `WA_BOT_KNOWN_JIDS.HATCH_FBID`.
+- Media: deteksi mime & thumbnail lewat media processor zapo (`detectMimetype`, `generateImageThumbnail`), unduh lewat `client.message.downloadBytes`; file-type/Jimp hanya cadangan.
+- Tetap manual karena zapo-js tidak menyediakan padanannya: adapter `sendMessage` gaya Baileys → tipe zapo, `unwrap` berbasis bentuk pesan, builder rich (zapo hanya menerima proto mentah).
+
+
 ## Rich native (anti "WhatsApp tidak bisa memverifikasi keamanan media ini")
 
 - Semua rich (`AIRich`, `ctx.card`, `ctx.answer`, `UnifiedRich`/`ctx.unified`) kini dikirim **native**: `botForwardedMessage → richResponseMessage.submessages` saja (`forwardOrigin: 5`, `botJid` acuan), **tanpa** `unifiedResponse`, `messageContextInfo/botMetadata`, node `<bot>`, maupun edit susulan — persis format `relayMessage` acuan yang tampil normal.

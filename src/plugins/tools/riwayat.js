@@ -82,9 +82,17 @@ export default {
       for (const e of r.edits)
         lines.push(`   ✎ sebelumnya (${fmtTime(e.at)}): ${clip(e.text || "-", 60)}`);
     }
-    const foot = `\n_Hal ${page} · ${rows.length} pesan · ${asc ? "terlama → terbaru" : "terbaru → terlama"}${rows.length === limit ? ` · lanjut: --page ${page + 1}` : ""}_`;
-    return ctx.answer(lines.join("\n").trim() + foot, {
-      title: edited ? "Riwayat Edit" : "Riwayat Pesan"
-    });
+    const foot = `Hal ${page} · ${rows.length} pesan · ${asc ? "terlama → terbaru" : "terbaru → terlama"}${rows.length === limit ? ` · lanjut: --page ${page + 1}` : ""}`;
+    const title = edited ? "Riwayat Edit" : "Riwayat Pesan";
+    try {
+      return await ctx.send.card({
+        title: `🕘 ${title}`,
+        text: lines.join("\n").trim(),
+        footer: foot
+      });
+    } catch (e) {
+      console.error("[RIWAYAT] card gagal:", e);
+      return ctx.answer(lines.join("\n").trim() + `\n_${foot}_`, { title });
+    }
   }
 };

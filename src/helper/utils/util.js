@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { delay as zDelay } from "zapo-js";
 
 const req = createRequire(import.meta.url);
 // Muat modul berat hanya saat pertama dipakai (RSS lebih kecil saat boot): proxy ke require() yang ditunda.
@@ -131,9 +132,8 @@ function saveDB() {
   if (app.db) db.write();
 }
 
-function sleep(ms) {
-  return new Promise(r => setTimeout(r, ms));
-}
+// bawaan zapo-js
+const sleep = zDelay;
 
 function formatNumber(num) {
   return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";

@@ -1,10 +1,10 @@
 import axios from "axios";
+import { delay as zDelay } from "zapo-js";
 
 import { app } from "@/core/state.js";
 
-function delay(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
+// bawaan zapo-js
+const delay = zDelay;
 function Stringify(data, { space = 2, sort = false, filter = null } = {}) {
   const cache = new Set();
   try {

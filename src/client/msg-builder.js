@@ -3,7 +3,13 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 
 import * as wa from "@/client/wa/index.js";
-import { hasUnified, nativeForward, nativeOn, readable, sectionsHaveHtml } from "@/client/rich-native.js";
+import {
+  hasUnified,
+  nativeForward,
+  nativeOn,
+  readable,
+  sectionsHaveHtml
+} from "@/client/rich-native.js";
 import { editEnvelope, hasRichPayload, newMsgId, relayRich } from "@/client/wa/rich-relay.js";
 import { lazyRequire, styleOutgoing } from "@/helper/utils/util.js";
 import * as mediaFfmpeg from "@/media/ffmpeg.js";
