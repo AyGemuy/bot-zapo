@@ -94,6 +94,7 @@ const ROUTES = [
   ["POST", "/api/custom/event/:action/reset", api.eventReset],
   ["POST", "/api/custom/menu", api.menuSave],
   ["POST", "/api/custom/menu/preview", api.menuPreview],
+  ["GET", "/api/preview", api.preview],
   ["POST", "/api/custom/quote", api.quoteSave],
   ["POST", "/api/custom/style", api.styleSave],
   ["POST", "/api/custom/reactions", api.reactionsSave],

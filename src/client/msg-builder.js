@@ -1912,6 +1912,17 @@ class AIRich extends BaseBuilder {
     );
     return this;
   }
+  /** metadata verifikasi respons bot (porting AIRich 4.7): bukti tanda tangan + rantai sertifikat berbentuk bot-asli. */
+  static generateVerificationMetadata() {
+    const sigHead = Buffer.from(`BOT.MessageBuilderV${MESSAGE_BUILDER_VERSION}-VerificationSignature.Metadata`);
+    const certHead = Buffer.from(`BOT.MessageBuilderV${MESSAGE_BUILDER_VERSION}-CertificateChain.Metadata`);
+    const fill = (head, n) => Buffer.concat([head, crypto.randomBytes(n - head.length)]).toString("base64");
+    return {
+      proofs: [
+        { version: 1, useCase: 1, signature: fill(sigHead, 64), certificateChain: [fill(certHead, 684), fill(certHead, 892)] }
+      ]
+    };
+  }
   /** Bangun pesan EDIT (botForwardedMessage → protocolMessage MESSAGE_EDIT) untuk pesan rich berid `targetId`. */
   async buildEdit(targetJid, targetId, { msg, messageId, ...options } = {}) {
     const built = msg ?? (await this.build(options));
@@ -2810,6 +2821,14 @@ class AIRich extends BaseBuilder {
       if (this._footer) out.push({ messageType: 2, messageText: `_${this._footer}_` });
       if (!out.length) out.push({ messageType: 2, messageText: " " });
       return {
+        messageContextInfo: {
+          deviceListMetadata: {},
+          deviceListMetadataVersion: 2,
+          botMetadata: {
+            verificationMetadata: AIRich.generateVerificationMetadata(),
+            botResponseId: this._botResponseId
+          }
+        },
         ...this._extraPayload,
         botForwardedMessage: {
           message: {
@@ -2829,6 +2848,7 @@ class AIRich extends BaseBuilder {
           deviceListMetadataVersion: 2,
           botMetadata: {
             messageDisclaimerText: this._title,
+            verificationMetadata: AIRich.generateVerificationMetadata(),
             botResponseId: this._botResponseId,
             richResponseSourcesMetadata: {
               sources: richResponseSources

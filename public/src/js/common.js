@@ -149,7 +149,10 @@ function toast(msg, type = "") {
 const run = async (fn, okMsg) => {
   try {
     const r = await fn();
-    if (okMsg) toast(okMsg, "ok");
+    if (okMsg) {
+      toast(okMsg, "ok");
+      window.dispatchEvent(new Event("st:saved"));
+    }
     return r;
   } catch (e) {
     toast(e.message, "err");

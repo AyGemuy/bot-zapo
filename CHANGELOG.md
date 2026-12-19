@@ -1,5 +1,22 @@
 # Changelog
 
+## Pohon mengikuti tema + pratinjau di web
+
+- `ui/style.js`: pohon bersarang `│  └ …` / `│  ├ …` (±200 baris di plugin) kini ikut tema: rel DAN cabang dalamnya diganti sesuai tema aktif (sebelumnya hanya rel awal baris).
+- Web: kartu **Pratinjau** (Teks / Pohon / Menu / Log) di Pengaturan dan Tampilan; memakai tema, font, dan tema konsol aktif dan menyegarkan diri setelah menyimpan. API: `GET /api/preview?kind=text|tree|menu|log[&theme=&font=&console=]`. Berkas: `public/src/js/preview.js`.
+- Kartu "Teks tombol" rapi di layar sempit; tidak ada overflow horizontal di 360 px / 1280 px.
+
+## Rich: metadata verifikasi (AIRich 4.7) + isi edit sama dengan 4.7
+
+- `AIRich.build` (native & unified) kini membawa `botMetadata.verificationMetadata` (`AIRich.generateVerificationMetadata()`) dan `botResponseId`, seperti AIRich 4.7.
+- Isi edit susulan = seluruh pesan (messageContextInfo + botForwardedMessage) seperti `AIRich.send` 4.7; `RICH_EDIT_INNER=1` memakai isi dalam saja (gaya contoh ipleak).
+- Log `[rich] gagal kirim (private|group) ke <jid>: <error>` bila semua percobaan relay gagal.
+
+## Edit relay rich: stanza tidak lagi ditandai edit
+
+- Penyebab "unduh / verifikasi" yang masih muncul: zapo membuka bungkus `botForwardedMessage`, melihat `protocolMessage MESSAGE_EDIT`, lalu memberi stanza `edit="1"` dan `decrypt-fail="hide"`. Relay acuan (baileys) tidak menandai edit yang bersarang itu. Sekarang atribut tersebut dibuang otomatis pada edit bersarang (`client/wa/send.js` + `client/wa/stanza.js`); berlaku untuk rich-relay, `unified.edit`, dan `AIRich.sendEdit`.
+- Kembalikan perilaku lama dengan env `RICH_EDIT_ATTR=1`.
+
 ## Builder: loadFrom lengkap + ukuran thumbnail lokasi
 
 - `loadFrom(msg)` kini ada di `Button`, `ButtonV2`, `Carousel` (selain `AIRich`); `Toolkit.waitAllPromises`.

@@ -22,7 +22,10 @@ const newMsgId = (sock, jid) =>
     : Math.random().toString(16).slice(2).toUpperCase().padEnd(32, "0");
 
 // isi edit = pesan DALAM botForwardedMessage (sama dengan acuan: editedMessage: msg.message.botForwardedMessage.message)
-const innerOf = message => message?.botForwardedMessage?.message ?? message;
+// AIRich 4.7: editedMessage = SELURUH pesan (messageContextInfo + botForwardedMessage). Contoh ipleak memakai isi dalamnya saja.
+// Bawaan mengikuti 4.7 (lebih baru); RICH_EDIT_INNER=1 memakai isi dalam saja.
+const innerOf = message =>
+  process.env.RICH_EDIT_INNER === "1" ? (message?.botForwardedMessage?.message ?? message) : message;
 
 const editEnvelope = (jid, id, message) =>
   wa.proto.Message.fromObject({
@@ -101,7 +104,10 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
       );
     }
   }
-  if (lastErr) throw lastErr;
+  if (lastErr) {
+    console.warn(`[rich] gagal kirim (${kind}) ke ${jid}: ${lastErr?.message || lastErr}`);
+    throw lastErr;
+  }
   if (needsSignature(fullMsg.message)) modeFor.set(kind, used);
 
   if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {

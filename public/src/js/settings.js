@@ -22,7 +22,7 @@ function render(d) {
       (def ? `<option value="">Ikuti global</option>` : "") +
       bt.modes.map(m => `<option value="${m}" ${m === cur ? "selected" : ""}>${L[m]}</option>`).join("");
     $("#bt").innerHTML = `<div class="setrow"><span>Penempatan teks tombol<br><span class="mut small">berlaku untuk semua plugin</span></span><select id="btMode" aria-label="Mode global">${opts(bt.mode)}</select></div>
-<div class="setrow"><span>Per perintah<br><span class="mut small">mis. menu, profile, daily</span></span><span class="row"><input id="btCmd" placeholder="perintah" aria-label="Perintah"><select id="btCmdMode" aria-label="Mode perintah">${opts("", true)}</select><button class="btn" id="btAdd">Simpan</button></span></div>
+<div class="setrow"><span>Per perintah<br><span class="mut small">mis. menu, profile, daily</span></span><span class="btrow"><input id="btCmd" placeholder="perintah" aria-label="Perintah"><select id="btCmdMode" aria-label="Mode perintah">${opts("", true)}</select><button class="btn" id="btAdd">Simpan</button></span></div>
 <div id="btList">${Object.entries(bt.commands).map(([c, m]) => `<div class="kv"><span>.${esc(c)}</span><span>${L[m] || m} <button class="btn sm" data-del="${esc(c)}">Hapus</button></span></div>`).join("")}</div>`;
     $("#btMode").onchange = async e => {
       const r = await run(() => api("/api/settings", { method: "POST", body: { key: "buttonText", value: e.target.value } }), "Disimpan");

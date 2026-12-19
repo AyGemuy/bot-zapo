@@ -15,6 +15,7 @@ import * as vault from "@/db/vault.js";
 import * as compress from "@/media/compress.js";
 import * as logger from "@/ui/console.js";
 import { previewMenu } from "@/ui/menu.js";
+import * as style from "@/ui/style.js";
 import { BAR_STYLES } from "@/ui/status.js";
 import { DATA } from "@/core/paths.js";
 
@@ -1185,6 +1186,47 @@ function menuPreview({ body }) {
   });
 }
 
+/* ---------- pratinjau tampilan (teks / pohon / menu / log) mengikuti tema + font AKTIF ---------- */
+const PREVIEW_TEXT = {
+  text:
+    "–  *H U R U F  B E R S P A S I*\n\n" +
+    "┌  ◦  *Nama* : Budi\n│  ◦  *Level* : 7\n└  ◦  *Status* : Premium\n\n" +
+    "_Contoh paragraf biasa untuk melihat font dan gaya judul._",
+  tree:
+    "–  *P O H O N  P E R I N T A H*\n\n" +
+    "┌  ◦  *.sticker* : buat stiker\n│  └ Kirim / balas gambar.\n│  ├ `--crop` potong persegi\n" +
+    "├  ◦  *.toimg* : stiker → gambar\n│  └ Balas stiker.\n└  ◦  *.ping* : cek kecepatan"
+};
+
+function preview({ query }) {
+  const kind = ["text", "tree", "menu", "log"].includes(query?.kind) ? query.kind : "text";
+  const st = custom.getStyle();
+  const themeId = String(query?.theme || "");
+  const th = (themeId && custom.listThemes().find(t => t.id === themeId)) || custom.activeTheme();
+  const font = String(query?.font || st.font || "");
+  const fx = text => style.styleText(text, { theme: th, font, tidy: false });
+  const meta = { theme: th.id, themeName: th.name || th.id, font: font || "default" };
+  if (kind === "log") {
+    const ct = logger.CONSOLE_THEMES[query?.console] || logger.CONSOLE_THEMES[st.consoleTheme] || logger.conTheme();
+    return {
+      kind,
+      ...meta,
+      console: { name: ct.name, palette: ct.palette, grad: ct.grad, mono: Boolean(ct.mono), chip: ct.chip !== false },
+      lines: [
+        ["info", "BOT", "Plugin dimuat: 1718 perintah"],
+        ["ok", "WA", "Terhubung ke WhatsApp (multi-device)"],
+        ["warn", "RICH", "relay signed ditolak → coba tanpa signature"],
+        ["error", "API", "media upload failed with status 400"]
+      ]
+    };
+  }
+  if (kind === "menu") {
+    const m = previewMenu({}, { kind: "main", theme: th });
+    return { kind, ...meta, text: fx(String(m?.text ?? "")), footer: m?.footer ?? "", buttons: m?.buttons ?? [] };
+  }
+  return { kind, ...meta, text: fx(PREVIEW_TEXT[kind]) };
+}
+
 function menuSave({ body }) {
   custom.setMenu(body);
   return customAll();
@@ -1714,6 +1756,7 @@ export {
   eventSave,
   eventReset,
   menuPreview,
+  preview,
   menuSave,
   profileCfgSave,
   profileGet,

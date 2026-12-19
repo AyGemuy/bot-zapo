@@ -3336,3 +3336,70 @@ td:not(:first-child) {
     font-size: 16px; /* cegah zoom otomatis iOS */
   }
 }
+
+/* ---------- pratinjau tampilan (preview.js) ---------- */
+.pv-card .pv-seg {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.pv-card .pv-seg button {
+  padding: 8px 14px;
+}
+.pv-body {
+  margin-top: 12px;
+  min-width: 0;
+}
+.pv-bubble {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}
+.pv-bubble code {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+.pv-log {
+  background: #0d1117;
+  color: #d7dae0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: 0.78rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.pv-chip {
+  color: #111;
+  font-weight: 800;
+  padding: 0 6px;
+  border-radius: 4px;
+}
+.pv-sep {
+  opacity: 0.5;
+}
+
+/* ---------- Pengaturan › Teks tombol: tumpuk rapi di layar sempit ---------- */
+#bt .setrow {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#bt .setrow > span:first-child {
+  min-width: 0;
+  flex: 1 1 160px;
+}
+#bt .btrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1 1 100%;
+}
+#bt select,
+#bt input {
+  flex: 1 1 140px;
+  min-width: 0;
+  max-width: 100%;
+}
+#bt .btn {
+  flex: 0 0 auto;
+}

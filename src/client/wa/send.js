@@ -86,8 +86,10 @@ function splitContext(content, options) {
 
 /* ---------- saluran pengiriman bersama ---------- */
 async function dispatch(sock, jid, zcontent, zopts = {}, extra = {}) {
-  return withStanzaNodes(extra.additionalNodes, () =>
-    dispatchRaw(sock, jid, zcontent, zopts, extra)
+  return withStanzaNodes(
+    extra.additionalNodes,
+    () => dispatchRaw(sock, jid, zcontent, zopts, extra),
+    extra.stanzaDrop
   );
 }
 
@@ -426,6 +428,16 @@ async function sendMessage(sock, jid, content, options = {}) {
   }
 }
 
+// edit BERSARANG di botForwardedMessage (rich): relay acuan tidak memberi stanza edit="1"/decrypt-fail="hide";
+// zapo membuka bungkus botForwardedMessage lalu menandainya → klien tetap minta "unduh/verifikasi". Atribut itu dibuang.
+// Kembalikan perilaku lama dengan env RICH_EDIT_ATTR=1.
+function nestedEditDrop(body) {
+  if (process.env.RICH_EDIT_ATTR === "1") return undefined;
+  const pm = body?.botForwardedMessage?.message?.protocolMessage;
+  const t = pm?.type;
+  return pm && (t === 14 || t === "MESSAGE_EDIT") ? ["edit", "decrypt-fail"] : undefined;
+}
+
 async function relayMessage(sock, jid, message, opts = {}) {
   const to = normTarget(jid);
   const id = opts.messageId || utils.newId(sock.user?.id);
@@ -435,7 +447,11 @@ async function relayMessage(sock, jid, message, opts = {}) {
     to,
     body,
     { id },
-    { statusJidList: opts.statusJidList, additionalNodes: opts.additionalNodes }
+    {
+      statusJidList: opts.statusJidList,
+      additionalNodes: opts.additionalNodes,
+      stanzaDrop: opts.stanzaDrop ?? nestedEditDrop(body)
+    }
   );
   noteSent({ key: { remoteJid: to, fromMe: true, id: result?.id || id }, message: body });
   return result?.id || id;

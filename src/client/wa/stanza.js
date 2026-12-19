@@ -7,11 +7,28 @@ import { WaMessageClient } from "zapo-js/message";
 const als = new AsyncLocalStorage();
 let installed = false;
 
+// buang atribut stanza: "edit" di <message>, "decrypt-fail" di semua <enc> (mengikuti relay acuan yang tidak menandai edit bersarang)
+function dropAttrs(node, names) {
+  const walk = n => {
+    if (!n || typeof n !== "object") return n;
+    let attrs = n.attrs;
+    if (attrs && names.some(k => k in attrs)) {
+      attrs = { ...attrs };
+      for (const k of names) delete attrs[k];
+    }
+    const content = Array.isArray(n.content) ? n.content.map(walk) : n.content;
+    return { ...n, attrs, content };
+  };
+  return walk(node);
+}
+
 function installStanzaHook() {
   if (installed || typeof WaMessageClient?.prototype?.publishNode !== "function") return installed;
   const orig = WaMessageClient.prototype.publishNode;
   WaMessageClient.prototype.publishNode = function (node, options) {
-    const extra = als.getStore()?.nodes;
+    const store = als.getStore();
+    const extra = store?.nodes;
+    if (store?.drop?.length && node?.tag === "message") node = dropAttrs(node, store.drop);
     if (extra?.length && node?.tag === "message") {
       const content = Array.isArray(node.content) ? node.content : [];
       const add = extra.filter(n => n?.tag && !content.some(c => c?.tag === n.tag));
@@ -24,11 +41,11 @@ function installStanzaHook() {
 }
 
 /** Jalankan fn; semua <message> yang dipublish di dalamnya (termasuk retry) membawa `nodes` ekstra. */
-function withStanzaNodes(nodes, fn) {
+function withStanzaNodes(nodes, fn, drop) {
   const list = (Array.isArray(nodes) ? nodes : []).filter(n => n?.tag);
-  if (!list.length) return fn();
+  if (!list.length && !drop?.length) return fn();
   installStanzaHook();
-  return als.run({ nodes: list }, fn);
+  return als.run({ nodes: list, drop }, fn);
 }
 
 export { installStanzaHook, withStanzaNodes };
