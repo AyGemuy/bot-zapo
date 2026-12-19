@@ -370,6 +370,15 @@ function exifWebp(buffer, exif) {
     return buffer;
   }
 }
+/** Tulis JSON metadata mentah (atribut apa pun: is-ai-sticker, premium, avatar, …) ke EXIF webp. */
+function exifFromJson(webp, json = {}) {
+  const attr = Buffer.from([73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 65, 87, 7, 0, 0, 0, 0, 0, 22, 0, 0, 0]);
+  const body = Buffer.from(JSON.stringify(json), "utf-8");
+  const exif = Buffer.concat([attr, body]);
+  exif.writeUIntLE(body.length, 14, 4);
+  return exifWebp(webp, exif);
+}
+
 async function injectExif(webpBuffer, metadata = {}) {
   try {
     let finalBuffer = webpBuffer;
@@ -649,6 +658,7 @@ export {
   writeExif,
   buildFullExif,
   injectExif,
+  exifFromJson,
   convert,
   getWebpUrl,
   spawnFFmpeg as ffmpeg,

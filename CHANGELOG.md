@@ -1,5 +1,24 @@
 # Changelog
 
+## Builder: loadFrom lengkap + ukuran thumbnail lokasi
+
+- `loadFrom(msg)` kini ada di `Button`, `ButtonV2`, `Carousel` (selain `AIRich`); `Toolkit.waitAllPromises`.
+- Thumbnail header lokasi tombol: satu konstanta `LOCATION_THUMB` = 150 px (bisa diubah lewat env `LOCATION_THUMB`), dipakai `Button.setLocation`, `ButtonV2.setLocation`, dan resize otomatis di `serialize.js`.
+
+## AIRich: API ID / edit / muat ulang (porting 4.7)
+
+- `AIRich`: opsi `{ id, replace, insertAt }` di semua `add*` (mis. `addText("x", { id: "a" })`, `{ insertAt: ["a", 0] }`, `{ replace: "a" }`), `assignId`, `peek`, `getIds`, `hasId`, `delete`, getter `sections` / `items`.
+- `loadFrom(msg)` (muat pesan rich lama), `buildEdit` / `sendEdit` (jid & id default = pesan terakhir yang dikirim), `setResponseId` / `refreshResponseId` / `setBotResponseId` / `refreshBotResponseId`, `createAlert`, `addFOAText`, `addMetadata`, `addWidget` (widget otomatis memakai unifiedResponse, bukan mode native).
+- `Toolkit.stringifyEscaped` (dipakai unifiedResponse), `ButtonV2.setRawThumbnail`.
+- Catatan: bot sudah berlabel versi builder 4.9.1; yang dibawa dari 4.7 hanya API di atas. Pemetaan `delete`/`replace` ke submessage hanya akurat bila jumlah section = jumlah submessage.
+
+## Rich selalu di-edit, rich di chat pribadi, plugin lab, `.sc` demo, teks tombol dari web
+
+- Relay rich (`client/wa/rich-relay.js`): SEMUA rich (native, unified, bloks) kini di-relay lalu di-edit susulan; isi edit = pesan di dalam `botForwardedMessage` (sama dengan kode acuan). Chat pribadi berjid `@lid` dipetakan ke nomor sebelum relay; kegagalan rung awal apa pun otomatis lanjut ke rung berikutnya.
+- Plugin baru (`plugins/lab`): `.listmsg` (listMessage + node biz list), `.pollmedia` (poll gambar asli), `.tspk/.addtspk/.deltspk/.listtspk` (sticker pack kustom, termasuk lottie), `.sprem/.stattr/.setattr/.anticolong` (stiker berlabel AI/avatar, premium), `.lottie`, `.richwidget` (widget blocks geser), `.bloks` (im_a2ui), `.addai` (tambah Meta AI ke grup). Pembantu: `media/labkit.js`, `exifFromJson` di `media/exif.js`; `media/pack.js` mendukung item lottie.
+- `.sc`: info repo + daftar demo (`.sc poll|quiz|pollimage|pollmedia|pack|lottie|ai|premium|rich|widget|bloks|list`).
+- Web → Pengaturan → "Teks tombol": penempatan teks pesan bertombol global (bawaan / semua di body / teks di footer) dan per perintah; diterapkan di `ctx.send.cta` sehingga berlaku untuk semua plugin yang memakainya.
+
 ## RSS lebih rendah
 
 - `npm start`: `MALLOC_ARENA_MAX=2` (glibc tidak menimbun arena per thread) dan `--max-semi-space-size=4` (dulu 16). Windows: `npm run start:win`. Diukur saat idle setelah boot: ±182 MB → ±169 MB; dengan `PLUGIN_WATCH=0` (matikan hot-reload plugin) ±163 MB.

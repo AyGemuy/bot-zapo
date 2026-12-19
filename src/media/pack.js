@@ -226,7 +226,8 @@ async function stickerPack(sock, jid, stickers = [], options = {}) {
       return {
         buffer: buf,
         emoji: item.emoji || "✨",
-        isAnimated: item.isAnimated ?? isAnimatedWebP(buf)
+        isLottie: item.isLottie === true,
+        isAnimated: item.isLottie === true ? true : (item.isAnimated ?? isAnimatedWebP(buf))
       };
     });
     const chunks = [];
@@ -266,7 +267,7 @@ async function stickerPack(sock, jid, stickers = [], options = {}) {
       const stickersMetadata = [];
       for (let i = 0; i < chunk.length; i++) {
         const item = chunk[i];
-        const fileName = `${toB64Url(sha256(item.buffer))}.webp`;
+        const fileName = `${toB64Url(sha256(item.buffer))}.${item.isLottie ? "json" : "webp"}`;
         zipFiles.push({
           name: fileName,
           data: item.buffer
@@ -276,8 +277,8 @@ async function stickerPack(sock, jid, stickers = [], options = {}) {
           isAnimated: Boolean(item.isAnimated),
           emojis: Array.isArray(item.emoji) ? item.emoji : [item.emoji || "✨"],
           accessibilityLabel: `${currentPackName} ${i + 1}`,
-          isLottie: false,
-          mimetype: "image/webp"
+          isLottie: Boolean(item.isLottie),
+          mimetype: item.isLottie ? "application/json" : "image/webp"
         });
       }
       let trayBuffer = null;
@@ -290,16 +291,18 @@ async function stickerPack(sock, jid, stickers = [], options = {}) {
         }
       }
       if (!trayBuffer) {
-        let candidate = chunk.find(s => {
+        const plain = chunk.filter(s => !s.isLottie);
+        if (!plain.length) throw new Error("Pack berisi lottie saja: sertakan cover (webp) di opsi.");
+        let candidate = plain.find(s => {
           const hash = sha256(s.buffer).toString("hex");
           return !usedCoverHashes.has(hash) && !s.isAnimated;
         });
-        candidate ||= chunk.find(s => !s.isAnimated);
-        candidate ||= chunk.find(s => {
+        candidate ||= plain.find(s => !s.isAnimated);
+        candidate ||= plain.find(s => {
           const hash = sha256(s.buffer).toString("hex");
           return !usedCoverHashes.has(hash);
         });
-        candidate ||= chunk[idx % chunk.length] || chunk[0];
+        candidate ||= plain[idx % plain.length] || plain[0];
         trayBuffer = candidate.buffer;
         usedCoverHashes.add(sha256(trayBuffer).toString("hex"));
       }

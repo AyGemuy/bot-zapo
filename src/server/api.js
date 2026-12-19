@@ -20,6 +20,8 @@ import { DATA } from "@/core/paths.js";
 
 const SETTINGS_FILE = path.join(DATA, "runtime-settings.json");
 
+const BTN_MODES = ["split", "body", "footer"];
+
 const TOGGLES = {
   anticall: "Tolak panggilan masuk otomatis",
   anticallBlock: "Blokir penelepon (anticall)",
@@ -169,6 +171,11 @@ function loadSettings() {
     const saved = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8"));
     for (const [k, v] of Object.entries(saved))
       if (k in TOGGLES && typeof v === "boolean" && app.config) app.config[k] = v;
+    if (app.config) {
+      if (BTN_MODES.includes(saved.buttonText)) app.config.buttonText = saved.buttonText;
+      if (saved.buttonTextCmd && typeof saved.buttonTextCmd === "object")
+        app.config.buttonTextCmd = saved.buttonTextCmd;
+    }
   } catch {}
 }
 
@@ -827,6 +834,11 @@ function settings() {
       label,
       value: key === "logMessages" ? c[key] !== false : Boolean(c[key])
     })),
+    buttonText: {
+      mode: BTN_MODES.includes(c.buttonText) ? c.buttonText : "split",
+      modes: BTN_MODES,
+      commands: c.buttonTextCmd ?? {}
+    },
     info: {
       name: c.name,
       version: c.version,
@@ -844,6 +856,28 @@ function settings() {
 }
 
 function settingSet({ body }) {
+  if (body.key === "buttonText") {
+    if (!BTN_MODES.includes(body.value)) bad("Mode tidak valid.");
+    if (!app.config) bad("Config belum siap.", 503);
+    app.config.buttonText = body.value;
+    saveSetting("buttonText", body.value);
+    return settings();
+  }
+  if (body.key === "buttonTextCmd") {
+    if (!app.config) bad("Config belum siap.", 503);
+    const name = String(body.command ?? "")
+      .toLowerCase()
+      .replace(/[^a-z0-9_.-]/g, "")
+      .slice(0, 40);
+    if (!name) bad("Nama perintah wajib.");
+    const map = { ...(app.config.buttonTextCmd ?? {}) };
+    if (body.value === "" || body.value == null || body.value === "default") delete map[name];
+    else if (BTN_MODES.includes(body.value)) map[name] = body.value;
+    else bad("Mode tidak valid.");
+    app.config.buttonTextCmd = map;
+    saveSetting("buttonTextCmd", map);
+    return settings();
+  }
   if (!(body.key in TOGGLES) || typeof body.value !== "boolean") bad("Pengaturan tidak valid.");
   if (!app.config) bad("Config belum siap.", 503);
   app.config[body.key] = body.value;

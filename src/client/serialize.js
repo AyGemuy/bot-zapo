@@ -504,7 +504,7 @@ async function thumbs(obj, depth = 0) {
     const targetThumb =
       loc.jpegThumbnail || loc.thumbnail || loc.image || loc.thumb || loc.thumbnailUrl;
     if (targetThumb) {
-      const resized = await toThumb(targetThumb, 150, 150, "cover");
+      const resized = await toThumb(targetThumb, Number(process.env.LOCATION_THUMB) || 150, Number(process.env.LOCATION_THUMB) || 150, "cover");
       if (resized) {
         loc.jpegThumbnail = resized;
         delete loc.thumbnail;
@@ -1398,6 +1398,18 @@ function getMentions(message, sock = null) {
   }
   return [...new Set(mentions.map(j => lidToJid(decodeJid(j), sock)).filter(Boolean))];
 }
+/** mode: split (bawaan: body + footer apa adanya) | body (semua teks di body) | footer (body jadi judul pendek, teks di footer) */
+function placeButtonText(mode, body, footer, options = {}) {
+  const b = String(body ?? "").trim();
+  const f = String(footer ?? "").trim();
+  if (mode === "body") return { body: [b, f].filter(Boolean).join("\n\n"), footer: "" };
+  if (mode === "footer") {
+    const title = String(options.title || options.header || "").trim();
+    return { body: title || "‎", footer: [b, f].filter(Boolean).join("\n\n") };
+  }
+  return { body, footer };
+}
+
 function applyButtons(builder, buttons = [], opts = {}) {
   if (!builder || !Array.isArray(buttons)) return;
   if (!opts.raw) buttons = buttonsMod.tidyButtons(buttons, { fold: !opts.sheet }); // dedupe, label ringkas, tombol berlebih dilipat jadi satu daftar
@@ -2973,6 +2985,15 @@ async function smsg(sock, msg) {
       !ctx.userPhoneJid.endsWith("@lid")
     ) {
       jid = ctx.userPhoneJid;
+    }
+    // penempatan teks tombol: diatur dari web (Pengaturan → Teks tombol), bisa per perintah
+    if (options.__textPlaced !== true) {
+      const cfg = app.config ?? {};
+      const mode = cfg.buttonTextCmd?.[String(ctx.command || ctx.cmd || "").toLowerCase()] || cfg.buttonText;
+      const placed = placeButtonText(mode, body, footer, options);
+      body = placed.body;
+      footer = placed.footer;
+      options = { ...options, __textPlaced: true };
     }
     const richSpec = richMod.ctaToSpec(body, footer, buttons, options);
     if (richSpec) {

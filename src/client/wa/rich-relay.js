@@ -4,10 +4,12 @@
 import * as wa from "@/client/wa/index.js";
 import { hasUnified } from "@/client/rich-native.js";
 
-// rich NATIVE (submessages saja) tidak butuh signature/edit; hanya unifiedResponse (HTML) & bloks yang butuh
+// semua rich (native, unified, bloks) di-edit susulan agar bubble tidak minta verifikasi; signature <bot> hanya untuk unifiedResponse
 const hasRichPayload = m =>
   Boolean(
     hasUnified(m) ||
+    m?.botForwardedMessage?.message?.richResponseMessage ||
+    m?.richResponseMessage ||
     m?.interactiveMessage?.bloksWidget ||
     m?.viewOnceMessage?.message?.interactiveMessage?.bloksWidget
   );
@@ -19,6 +21,9 @@ const newMsgId = (sock, jid) =>
     ? wa.newId(sock.user?.id || jid)
     : Math.random().toString(16).slice(2).toUpperCase().padEnd(32, "0");
 
+// isi edit = pesan DALAM botForwardedMessage (sama dengan acuan: editedMessage: msg.message.botForwardedMessage.message)
+const innerOf = message => message?.botForwardedMessage?.message ?? message;
+
 const editEnvelope = (jid, id, message) =>
   wa.proto.Message.fromObject({
     botForwardedMessage: {
@@ -26,7 +31,7 @@ const editEnvelope = (jid, id, message) =>
         protocolMessage: {
           key: { remoteJid: jid, fromMe: true, id },
           type: wa.proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
-          editedMessage: message
+          editedMessage: innerOf(message)
         }
       }
     }
@@ -45,7 +50,19 @@ const isNack = e => /negative publish ack|error=4\d\d|ack/i.test(String(e?.messa
 const modeFor = new Map(); // "group"|"private" → "signed"|"plain"
 const kindOf = jid => (String(jid).endsWith("@g.us") ? "group" : "private");
 
+// chat pribadi berjid @lid: kirim ke nomor (PN) bila bisa dipetakan; relay rich ke LID sering ditolak/diam di DM
+async function pnTarget(sock, jid) {
+  if (!String(jid).endsWith("@lid")) return jid;
+  try {
+    const { lidToPn } = await import("@/client/serialize.js");
+    const pn = await lidToPn(jid, sock, null, []);
+    if (pn && !String(pn).endsWith("@lid")) return pn;
+  } catch {}
+  return jid;
+}
+
 async function relayRichMessage(sock, jid, fullMsg, options = {}) {
+  jid = await pnTarget(sock, jid);
   const relayOpts = {
     messageId: fullMsg.key.id,
     useCachedGroupMetadata: options.useCachedGroupMetadata,
@@ -77,7 +94,8 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
       break;
     } catch (e) {
       lastErr = e;
-      if (!isNack(e)) break;
+      // satu-satunya rung terakhir yang boleh menghentikan tangga; rung awal gagal karena apa pun → coba rung berikutnya
+      if (name === order.at(-1)[0]) break;
       console.warn(
         `[rich] relay ${name} ditolak (${e?.message || e})${name === "signed" ? " → coba tanpa signature" : ""}`
       );
