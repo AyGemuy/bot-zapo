@@ -1,169 +1,141 @@
-import axios from "axios";
+// brat / bratvid: stiker teks gaya brat (ffmpeg, tanpa API). Opsi lewat --flag.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-import * as exifMod from "@/media/exif.js";
-const BASE_URL_STATIC = `${app.config?.api?.wudysoft}/api/maker/brat/v1`;
-const BASE_URL_VIDEO = `${app.config?.api?.wudysoft}/api/maker/brat/video`;
+import { ANIMS, FONTS, brat, bratvid } from "@/media/brat.js";
 
-function parseBratFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["video", "vid", "anim", "animated", "gif", "v"].includes(key)) key = "video";
-    if (["host", "server", "h"].includes(key)) key = "host";
-    if (["pack", "packname", "p"].includes(key)) key = "pack";
-    if (["author", "wm", "a"].includes(key)) key = "author";
-    if (["emojis", "emoji", "e"].includes(key)) key = "emojis";
-    if (["fps", "frame"].includes(key)) key = "fps";
-    if (["help"].includes(key)) key = "help";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (!isNaN(rawVal) && rawVal.trim() !== "" && ["host", "fps"].includes(key)) {
-        val = Number(rawVal);
-      } else {
-        val = rawVal;
-      }
-    }
-    flags[key] = val;
+// Opsi bawaan per pengguna: `.brat set --warna merah --font impact`, `.brat reset`.
+const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../storage/data/brat");
+const STYLE = ["color", "bg", "font", "anim", "speed", "blur", "last", "fps", "upper", "keepCase"];
+const fileOf = sender => path.join(DIR, `${String(sender).replace(/\D/g, "") || "x"}.json`);
+const loadPrefs = sender => {
+  try {
+    return JSON.parse(fs.readFileSync(fileOf(sender), "utf8"));
+  } catch {
+    return {};
   }
-  const cleanText = input.replaceAll(flagRegex, "").trim();
-  return {
-    flags,
-    cleanText
-  };
+};
+const savePrefs = (sender, v) => {
+  fs.mkdirSync(DIR, { recursive: true });
+  fs.writeFileSync(fileOf(sender), JSON.stringify(v));
+};
+const LABEL = { color: "warna", bg: "latar", font: "font", anim: "animasi", speed: "kecepatan", blur: "blur", last: "akhir", fps: "fps", upper: "kapital", keepCase: "asli" };
+const show = v => (Object.keys(v).length ? Object.entries(v).map(([k, x]) => `--${LABEL[k] || k} ${x === true ? "" : x}`.trim()).join("  ") : "(bawaan: hitam di putih)");
+
+const KEYS = {
+  video: ["video", "vid", "anim", "animated", "gif", "v"],
+  color: ["warna", "color", "colour", "c", "teks", "text"],
+  bg: ["latar", "bg", "background", "b"],
+  font: ["font", "f"],
+  anim: ["animasi", "animation", "efek", "effect", "a"],
+  speed: ["kecepatan", "speed", "s", "delay"],
+  blur: ["blur"],
+  last: ["akhir", "last", "barisakhir"],
+  fps: ["fps"],
+  upper: ["kapital", "upper", "caps"],
+  keepCase: ["asli", "case", "keepcase"],
+  pack: ["pack", "packname", "p"],
+  author: ["author", "wm"],
+  emojis: ["emoji", "emojis", "e"],
+  simpan: ["simpan", "save"],
+  help: ["help", "bantuan"]
+};
+const BOOL = new Set(["video", "upper", "keepCase", "help", "simpan"]);
+const canon = k => Object.keys(KEYS).find(n => KEYS[n].includes(k));
+
+/** Pisahkan `--flag nilai` / `--flag=nilai` / `--flag "nilai berspasi"` dari teks. */
+function parseFlags(input = "") {
+  const flags = {};
+  const re = /--([a-zA-Z0-9_-]+)(?:[=\s]+("[^"]*"|'[^']*'|[^\s-][^\s]*|-?\d[^\s]*))?/g;
+  const text = input.replace(re, (all, key, val) => {
+    const name = canon(key.toLowerCase());
+    if (!name) return all; // bukan flag brat: biarkan di teks
+    if (BOOL.has(name)) {
+      // flag tanpa nilai: kembalikan kata yang ikut tertangkap ke teks
+      flags[name] = true;
+      return val ? ` ${val}` : " ";
+    }
+    flags[name] = val ? val.replace(/^["']|["']$/g, "") : true;
+    return " ";
+  });
+  return { flags, text: text.replace(/\s+/g, " ").trim() };
 }
+
 export default {
   name: "brat",
   aliases: ["sbrat", "bratvideo", "bratvid", "bratanim", "bratgif"],
-  description: "Buat stiker gaya Brat (Statis & Animasi Video bergerak)",
+  description: "Stiker teks gaya Brat: latar putih, teks hitam rata kiri-kanan, animasi per kata (ffmpeg)",
   category: "Maker",
   limit: true,
-  example: "brat text kamu atau brat text kamu --video atau brat text --host 2",
-  async execute({ sock, ctx, msg }) {
+  example: "brat halo dunia --warna merah --latar kuning --font impact | bratvid halo dunia --anim fade",
+  async execute({ sock, ctx, msg, app }) {
+    const p = ctx.prefix || ".";
+    const cmd = (ctx.command || ctx.cmd || "").toLowerCase();
+    const raw = (ctx.query || ctx.args?.join(" ") || ctx.quoted?.text || "").trim();
+    const { flags, text: clean } = parseFlags(raw);
+    const sub = clean.split(/\s+/)[0].toLowerCase();
+    if (sub === "reset" && !clean.includes(" ")) {
+      savePrefs(ctx.sender, {});
+      return ctx.ok("Opsi brat dikembalikan ke bawaan.");
+    }
+    if (sub === "set" || sub === "opsi" || flags.simpan) {
+      const cur = loadPrefs(ctx.sender);
+      for (const k of STYLE) if (flags[k] !== undefined) cur[k] = flags[k];
+      if (flags.simpan) savePrefs(ctx.sender, cur);
+      if (sub === "set" || sub === "opsi") {
+        savePrefs(ctx.sender, cur);
+        return ctx.reply(`–  *O P S I  B R A T  K A M U*\n\n${show(cur)}\n\nUbah: ${p}brat set --warna merah --latar putih\nHapus: ${p}brat reset`);
+      }
+    }
+    const prefs = loadPrefs(ctx.sender);
+    const clean2 = sub === "set" || sub === "opsi" ? "" : clean;
+    const video = flags.video || ["bratvideo", "bratvid", "bratanim", "bratgif"].includes(cmd);
+    const [main, pack, author] = clean2.split("|").map(s => s.trim());
+    const text = main || clean2;
+    if (!text || flags.help) {
+      return ctx.reply(`–  *B R A T*
+
+┌  ◦  *Statis* : ${p}brat <teks>
+│  ◦  *Animasi* : ${p}bratvid <teks>
+└  ◦  *Watermark* : ${p}brat <teks> | <pack> | <author>
+
+–  *O P S I  ( --flag )*
+
+┌  ◦  *--warna* : warna teks (hitam, merah, #ff0000)
+│  ◦  *--latar* : warna latar (putih, kuning, #000, transparan)
+│  ◦  *--font* : ${Object.keys(FONTS).slice(0, 8).join(", ")}, atau nama font terpasang
+│  ◦  *--animasi* : ${ANIMS.join(" | ")}  (bratvid)
+│  ◦  *--kecepatan* : detik per kata/huruf (mis. 0.3)
+│  ◦  *--blur* : 0-6 (efek kabur ala brat asli)
+│  ◦  *--akhir* : kiri (baris terakhir rata kiri)
+│  ◦  *--video* : sama dengan bratvid
+│  ◦  *--simpan* : jadikan opsi gaya ini bawaanmu
+│  ◦  *${p}brat set --flag…* : simpan opsi bawaan  |  *${p}brat reset*
+│  ◦  *--kapital* : HURUF BESAR   *--asli* : huruf sesuai ketikan
+└  ◦  *--fps* : 8-30
+
+Contoh: ${p}bratvid halo semua --animasi huruf --warna merah --latar hitam`);
+    }
+    if (text.length > 300) return ctx.fail("Teks terlalu panjang (maks 300 karakter).");
     try {
-      const prefix = ctx.prefix || ".";
-      const cmd = (ctx.command || ctx.cmd || "").toLowerCase();
-      let rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
-      if (!rawQuery && ctx.quoted?.text) {
-        rawQuery = ctx.quoted.text.trim();
-      }
-      const { flags, cleanText } = parseBratFlags(rawQuery);
-      const isVideoAlias = ["bratvideo", "bratvid", "bratanim", "bratgif"].includes(cmd);
-      const isVideoMode = Boolean(flags.video || isVideoAlias);
-      if (!cleanText || flags.help) {
-        return ctx.reply(`–  *B R A T*
-
-Silakan tentukan teks yang ingin dibuat stiker gaya Brat.
-
-┌  ◦  *Static* : ${prefix}brat <teks>
-│  ◦  *Animated* : ${prefix}bratvid <teks>
-│  ◦  *Watermark* : ${prefix}brat <teks> | <pack> | <author>
-└  ◦  *Example* : ${prefix}brat teks disini
-
-–  *F L A G S*
-
-┌  ◦  *--video* : Mode animasi video bergerak
-│  ◦  *--host* : Pilihan server host (1-7)
-└  ◦  *--fps* : Frame rate animasi video (10-30)`);
-      }
       await ctx.react("⏳");
-      let [mainText, customPack, customAuthor] = cleanText.split("|").map(s => s.trim());
-      if (!mainText) mainText = cleanText;
-      const exif = {
-        packname: flags.pack || customPack || app.config?.name || "Wudysoft Bot",
-        author: flags.author || customAuthor || app.config?.author?.name || "Brat Maker",
+      const meta = {
+        packname: flags.pack || pack || app.config?.name || "Wudysoft Bot",
+        author: flags.author || author || app.config?.author?.name || "Brat Maker",
         categories: flags.emojis ? String(flags.emojis).split(",") : ["🟩"]
       };
-      let mediaBuffer = null;
-      if (isVideoMode) {
-        const hostNum = Number(flags.host) || 1;
-        const res = await axios.post(
-          BASE_URL_VIDEO,
-          {
-            text: mainText,
-            host: hostNum
-          },
-          {
-            responseType: "arraybuffer",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            timeout: 6e4
-          }
-        );
-        mediaBuffer = Buffer.from(res.data);
-        if (!mediaBuffer || mediaBuffer.length === 0) {
-          await ctx.react("❌");
-          return ctx.fail("Gagal membuat animasi Brat dari server.");
-        }
-        const stickerBuffer = await exifMod.writeExifVid(mediaBuffer, exif, {
-          fps: flags.fps || 16,
-          ...flags
-        });
-        await ctx.send.to(
-          ctx.id,
-          {
-            sticker: stickerBuffer
-          },
-          {
-            quoted: msg
-          }
-        );
-      } else {
-        const hostNum = Number(flags.host) || 1;
-        const res = await axios.post(
-          BASE_URL_STATIC,
-          {
-            text: mainText,
-            host: hostNum
-          },
-          {
-            responseType: "arraybuffer",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            timeout: 3e4
-          }
-        );
-        mediaBuffer = Buffer.from(res.data);
-        if (!mediaBuffer || mediaBuffer.length === 0) {
-          await ctx.react("❌");
-          return ctx.fail("Gagal membuat gambar Brat dari server.");
-        }
-        const stickerBuffer = await exifMod.writeExifImg(mediaBuffer, exif, flags);
-        await ctx.send.to(
-          ctx.id,
-          {
-            sticker: stickerBuffer
-          },
-          {
-            quoted: msg
-          }
-        );
-      }
+      const merged = { ...prefs, ...Object.fromEntries(Object.entries(flags).filter(([, v]) => v !== undefined)) };
+      const val = k => (merged[k] === true && !["upper", "keepCase"].includes(k) ? undefined : merged[k]);
+      const opts = Object.fromEntries(STYLE.map(k => [k, val(k)]));
+      opts.meta = meta;
+      const sticker = video ? await bratvid(text, opts) : await brat(text, opts);
+      await ctx.send.to(ctx.id, { sticker }, { quoted: msg });
       await ctx.react("✅");
-    } catch (error) {
-      console.error("[Brat Error]:", error?.message || error);
+    } catch (e) {
+      console.error("[brat]", e?.message || e);
       await ctx.react("❌");
-      let errorMessage = error.message;
-      if (error.response?.data) {
-        try {
-          const parsed =
-            typeof error.response.data === "string"
-              ? JSON.parse(error.response.data)
-              : error.response.data;
-          errorMessage = parsed.message || parsed.error || errorMessage;
-        } catch {}
-      }
-      ctx.fail(`Brat Error: ${errorMessage}`);
+      ctx.fail(`Brat gagal: ${e?.message || e}`);
     }
   }
 };

@@ -1,6 +1,37 @@
 # Changelog
 
 
+
+
+
+
+## RPG: bahan lengkap & saling terhubung
+- Plugin baru `.farm` (alias kebun/panen): panen buah, sayur, rempah, kendi air (cooldown 10 menit, exp lewat inti RPG).
+- Toko menjual rempah, kendi air, buah dan sayur; bursa `.market` kini juga memperdagangkan platinum, kayu, kulit, daging, tuna, apel, wortel.
+- `.cook` punya resep Salad Buah dan Sup Sayur Rempah (memakai buah/sayur/rempah).
+- Kartu `.inv` menampilkan bagian bahan (kayu, kulit, daging, buah, sayur, rempah, kendi, air).
+- `.item` ikut mencantumkan sumber buah/sayur/rempah (farm, shop).
+- Belum diuji ke WhatsApp asli; `.farm` dan `.item` diuji dengan simulasi.
+
+## RPG sinkron (inti bersama)
+- Modul baru `rpg/core.js`: satu skema inventory, satu rumus exp (`level × 100`), satu kenaikan status per level (`LEVEL_GAIN`), dan fungsi `add/take/count/has/gainExp/gainMoney/spend/ensure`. `db.ensureUser` dan `tools.ensureUser` memanggil `ensure` sehingga pemain lama otomatis dilengkapi.
+- Bug yang diperbaiki: handler (auto level up) memakai `100×1.5^(n-1)`, plugin `level×100`, `.levelup` `level×500`; kini semua `level×100`. Kategori `material.*` (kayu, kulit, daging) dipakai craft/cook/quest/rest tetapi tidak ada di skema (cook bisa crash, item hilang); kini ada dan `nature.wood/leather` lama dipindah otomatis. Adventure menaruh kulit di `nature.leather` padahal craft memakai `material.leather`; disamakan. Daging kini bisa didapat dari adventure dan dungeon. `addInventoryNested` dan `checkLevelUp` yang disalin di 6 plugin diganti pemanggilan ke inti.
+- Plugin baru `.item` (alias resource/bahan/cariitem): ringkasan sumber daya, dan `.item iron` menampilkan jumlah milikmu + perintah penghasilnya.
+- Catatan: `nature.spice`, `nature.water_jug`, buah dan sayur belum punya sumber di plugin mana pun (ditandai "belum ada sumber" di `.item`).
+- Belum diuji ke WhatsApp asli.
+
+## RPG/Game ringkas ala level up
+- Modul baru `ui/compact.js`, dipanggil di `ctx.sendCta` untuk perintah berkategori RPG/Game: sapaan dan kalimat penutup dibuang, bingkai `┌│└ ◦` jadi baris `*Kunci* : nilai`, judul bersela huruf jadi `*Judul*`, maks 3 bagian dan ±10 baris, baris panjang dipotong. Papan permainan dan kode tidak diubah.
+- Tombol: `bottom_sheet` diabaikan, semua tombol balasan dilipat jadi satu daftar "Pilih Aksi" (maks 5 baris, tanpa deskripsi), maks 1 tombol tautan.
+- Matikan dengan `app.config.compact = false` atau `options.noCompact`.
+- Belum diuji ke WhatsApp asli; baru diuji pada contoh teks dan tombol.
+
+## brat / bratvid (ffmpeg)
+- Modul baru `media/brat.js`: latar putih, teks hitam, kotak persegi, teks rata kiri-kanan (justify), ukuran huruf otomatis (lebar huruf diukur dari tabel font). Animasi per kata (`kata`), `huruf`, `fade`, `slide`. Murni ffmpeg drawtext, tanpa API.
+- Plugin `maker/brat.js` ditulis ulang memakai modul itu. Opsi lewat flag: `--warna --latar --font --animasi --kecepatan --blur --akhir kiri --kapital --asli --fps --video --pack --author`; `.brat --help` menampilkan daftar.
+- Opsi bawaan per pengguna: `.brat set --warna merah --font impact`, `--simpan` saat membuat, `.brat reset`. brat dan bratvid selalu dikirim sebagai stiker (bratvid = stiker animasi).
+- Belum diuji ke WhatsApp asli.
+
 ## Lebih banyak bawaan zapo-js
 - Sticker pack (`media/pack.js`) kini memakai tipe bawaan `sticker-pack` zapo: zip, upload, enkripsi dan proto diurus zapo. `buildZip`, `uploadToServer` dan HTTPS agent manual dihapus. Cover JPEG 252x252 dibuat lewat ffmpeg (wajib bagi zapo), nama berkas stiker dibuat unik.
 - `.addai` memakai konstanta `WA_BOT_KNOWN_JIDS.META_AI_FBID` dari zapo.

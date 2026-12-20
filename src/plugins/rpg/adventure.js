@@ -1,3 +1,4 @@
+import { add as rpgAdd, levelUp as rpgLevelUp } from "@/rpg/core.js";
 const DUNGEON_MONSTERS = [
   {
     name: "Goblin Thief",
@@ -72,26 +73,7 @@ function getEquipmentStats(user) {
 }
 
 function checkLevelUp(user) {
-  let isLevelUp = false;
-  const oldLevel = user.level || 1;
-  let expRequired = oldLevel * 100;
-  while (user.exp >= expRequired) {
-    user.exp -= expRequired;
-    user.level += 1;
-    user.hpMax += 15;
-    user.manaMax += 10;
-    user.atk += 4;
-    user.def += 2;
-    user.hp = user.hpMax;
-    user.mana = user.manaMax;
-    isLevelUp = true;
-    expRequired = user.level * 100;
-  }
-  return {
-    isLevelUp,
-    oldLevel,
-    newLevel: user.level
-  };
+  return rpgLevelUp(user);
 }
 
 function ensureUserInventory(user) {
@@ -334,7 +316,8 @@ Kamu berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
           if (m.ore) user.inventory.ores[m.ore] = (user.inventory.ores[m.ore] || 0) + 1;
           if (m.crate) user.inventory.crate[m.crate] = (user.inventory.crate[m.crate] || 0) + 1;
           if (Math.random() < 0.5)
-            user.inventory.nature.leather = (user.inventory.nature.leather || 0) + 1;
+            rpgAdd(user, "material.leather", 1);
+            if (Math.random() < 0.4) rpgAdd(user, "material.meat", 1); // daging untuk .cook
           const lvlResult = checkLevelUp(user);
           db.write(app.db);
           await ctx.react("🏆");

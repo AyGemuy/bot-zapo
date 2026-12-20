@@ -1,3 +1,4 @@
+import { LEVEL_GAIN, expNeeded } from "@/rpg/core.js";
 import axios from "axios";
 
 import { getRankTitle } from "@/helper/utils/util.js";
@@ -26,7 +27,7 @@ export default {
       const userName = user.name || ctx.pushname || senderNum;
       const currentLevel = Number(user.level) || 1;
       const currentExp = Number(user.exp) || 0;
-      const requiredExp = currentLevel * 500;
+      const requiredExp = expNeeded(currentLevel);
       if (currentExp < requiredExp) {
         await ctx.react?.("❌");
         const missingExp = requiredExp - currentExp;
@@ -105,12 +106,9 @@ Kumpulkan EXP tambahan melalui petualangan atau daily reward.`;
       user.exp = expRemaining;
       user.money = (user.money || 0) + bonusMoney;
       user.limit = (user.limit || 0) + bonusLimit;
-      user.hpMax = (user.hpMax || 100) + 15;
-      user.manaMax = (user.manaMax || 50) + 10;
+      for (const [k, v] of Object.entries(LEVEL_GAIN)) user[k] = (user[k] || 0) + v;
       user.hp = user.hpMax;
       user.mana = user.manaMax;
-      user.atk = (user.atk || 10) + 3;
-      user.def = (user.def || 5) + 2;
       await db.write(app.db).catch(() => {});
       let avatarUrl = app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
       try {

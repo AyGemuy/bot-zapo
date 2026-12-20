@@ -1,3 +1,4 @@
+import { add as rpgAdd, levelUp as rpgLevelUp } from "@/rpg/core.js";
 import { renderHtml } from "@/render/index.js";
 const FISH_TABLE = [
   {
@@ -91,33 +92,11 @@ const FISH_TABLE = [
 ];
 
 function addInventoryNested(inv, dotKey, qty) {
-  const [cat, item] = dotKey.split(".");
-  if (inv && inv[cat]) {
-    inv[cat][item] = (inv[cat][item] || 0) + qty;
-  }
+  rpgAdd({ inventory: inv }, dotKey, qty);
 }
 
 function checkLevelUp(user) {
-  let isLevelUp = false;
-  const oldLevel = user.level;
-  let expRequired = user.level * 100;
-  while (user.exp >= expRequired) {
-    user.exp -= expRequired;
-    user.level += 1;
-    user.hpMax += 15;
-    user.manaMax += 10;
-    user.atk += 4;
-    user.def += 2;
-    user.hp = user.hpMax;
-    user.mana = user.manaMax;
-    isLevelUp = true;
-    expRequired = user.level * 100;
-  }
-  return {
-    isLevelUp,
-    oldLevel,
-    newLevel: user.level
-  };
+  return rpgLevelUp(user);
 }
 
 function generateFishingHTML(data) {

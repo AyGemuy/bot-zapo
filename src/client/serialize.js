@@ -12,6 +12,7 @@ import * as vault from "@/db/vault.js";
 import * as compress from "@/media/compress.js";
 import * as brand from "@/ui/brand.js";
 import * as buttonsMod from "@/ui/buttons.js";
+import { compactCta, compactEnabled } from "@/ui/compact.js";
 import { thumb } from "@/media/thumb.js";
 import { UnifiedRich, sendUnified } from "@/client/unified.js";
 import { relayRich } from "@/client/wa/rich-relay.js";
@@ -2985,6 +2986,13 @@ async function smsg(sock, msg) {
       !ctx.userPhoneJid.endsWith("@lid")
     ) {
       jid = ctx.userPhoneJid;
+    }
+    // RPG/Game: pesan diringkas ala level up (teks pendek, satu daftar pilihan)
+    if (options.__compacted !== true && compactEnabled(app.config ?? {}, options)) {
+      const c = compactCta(body, buttons, options);
+      body = c.body;
+      buttons = c.buttons;
+      options = { ...c.options, __compacted: true };
     }
     // penempatan teks tombol: diatur dari web (Pengaturan → Teks tombol), bisa per perintah
     if (options.__textPlaced !== true) {

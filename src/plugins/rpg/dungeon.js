@@ -1,3 +1,4 @@
+import { add as rpgAdd, levelUp as rpgLevelUp } from "@/rpg/core.js";
 import { renderHtml } from "@/render/index.js";
 const DUNGEON_MONSTERS = [
   {
@@ -71,26 +72,7 @@ const ARMOR_BONUS = {
 const SESSION_TIMEOUT = 2 * 60 * 1e3;
 
 function checkLevelUp(user) {
-  let isLevelUp = false;
-  const oldLevel = user.level || 1;
-  let expRequired = oldLevel * 100;
-  while (user.exp >= expRequired) {
-    user.exp -= expRequired;
-    user.level += 1;
-    user.hpMax += 15;
-    user.manaMax += 10;
-    user.atk += 4;
-    user.def += 2;
-    user.hp = user.hpMax;
-    user.mana = user.manaMax;
-    isLevelUp = true;
-    expRequired = user.level * 100;
-  }
-  return {
-    isLevelUp,
-    oldLevel,
-    newLevel: user.level
-  };
+  return rpgLevelUp(user);
 }
 
 function calcFullFightStats(user) {
@@ -508,6 +490,7 @@ export default {
           user.inventory.crate = user.inventory.crate || {};
           if (m.ore) user.inventory.ores[m.ore] = (user.inventory.ores[m.ore] || 0) + 1;
           if (m.crate) user.inventory.crate[m.crate] = (user.inventory.crate[m.crate] || 0) + 1;
+          if (Math.random() < 0.5) rpgAdd(user, "material.meat", 1); // daging untuk .cook
           const lvlResult = checkLevelUp(user);
           db.write(app.db);
           await ctx.react("🏆");

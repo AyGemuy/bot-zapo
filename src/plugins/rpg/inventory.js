@@ -79,6 +79,7 @@ function genInventoryHTML(data) {
     ores,
     fish,
     crates,
+    mats = {},
     baitCount,
     consumableCount
   } = data;
@@ -281,6 +282,18 @@ function genInventoryHTML(data) {
           <div class="item-pill"><span>🐟 Lele</span><span>${fish.catfish || 0}</span></div>
           <div class="item-pill"><span>🐠 Tuna</span><span>${fish.tuna || 0}</span></div>
           <div class="item-pill"><span>🍣 Salmon</span><span>${fish.salmon || 0}</span></div>
+        </div>
+
+        <div class="cat-title" style="margin-top: 4px;">🧺 BAHAN MASAK & CRAFT (.farm / .adv / .rest)</div>
+        <div class="item-grid">
+          <div class="item-pill"><span>🪵 Kayu</span><span>${mats.wood || 0}</span></div>
+          <div class="item-pill"><span>🟫 Kulit</span><span>${mats.leather || 0}</span></div>
+          <div class="item-pill"><span>🥩 Daging</span><span>${mats.meat || 0}</span></div>
+          <div class="item-pill"><span>🍎 Buah</span><span>${mats.fruit || 0}</span></div>
+          <div class="item-pill"><span>🥕 Sayur</span><span>${mats.vegetable || 0}</span></div>
+          <div class="item-pill"><span>🧂 Rempah</span><span>${mats.spice || 0}</span></div>
+          <div class="item-pill"><span>🏺 Kendi</span><span>${mats.water_jug || 0}</span></div>
+          <div class="item-pill"><span>💧 Air</span><span>${mats.water || 0}</span></div>
         </div>
       </div>
     </div>
@@ -489,6 +502,14 @@ export default {
         ores: user.inventory.ores,
         fish: user.inventory.fish,
         crates: user.inventory.crate,
+        mats: {
+          ...user.inventory.material,
+          fruit: Object.values(user.inventory.fruit || {}).reduce((a, b) => a + (Number(b) || 0), 0),
+          vegetable: Object.values(user.inventory.vegetable || {}).reduce((a, b) => a + (Number(b) || 0), 0),
+          spice: user.inventory.nature?.spice || 0,
+          water_jug: user.inventory.nature?.water_jug || 0,
+          water: user.inventory.drink?.water || 0
+        },
         baitCount: user.inventory.nature.bait || 0,
         consumableCount
       });

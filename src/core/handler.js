@@ -18,7 +18,7 @@ import { runWithStyle } from "@/ui/style.js";
 import { isDisabled as isFeatureDisabled } from "@/core/custom.js";
 import * as magic from "@/core/magic.js";
 import { app } from "@/core/state.js";
-import { getExpNeeded } from "@/helper/utils/tools.js";
+import { LEVEL_GAIN, expNeeded } from "@/rpg/core.js";
 import { msgTypeLabel } from "@/helper/utils/util.js";
 
 const cooldowns = new Map();
@@ -1398,7 +1398,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
       userData.manaMax = Number(userData.manaMax) || 50;
       userData.atk = Number(userData.atk) || 10;
       userData.def = Number(userData.def) || 5;
-      let needed = typeof getExpNeeded === "function" ? getExpNeeded(userData.level) : 1e3;
+      let needed = expNeeded(userData.level);
       let hasLeveledUp = false;
       while (needed > 0 && userData.exp >= needed) {
         hasLeveledUp = true;
@@ -1406,10 +1406,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
         userData.exp -= needed;
         userData.level += 1;
         const newLevel = userData.level;
-        userData.hpMax += 20;
-        userData.manaMax += 10;
-        userData.atk += 3;
-        userData.def += 2;
+        for (const [k, v] of Object.entries(LEVEL_GAIN)) userData[k] += v;
         userData.hp = userData.hpMax;
         userData.mana = userData.manaMax;
         const quotedMsg =
@@ -1428,7 +1425,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
           `*Level* : Lv. ${oldLevel} ➔ *Lv. ${newLevel}*\n` +
           `*Rank* : ${rankName}\n` +
           `*EXP* : +${needed}\n\n` +
-          `HP +20 (${userData.hpMax}) • Mana +10 (${userData.manaMax}) • ATK +3 (${userData.atk}) • DEF +2 (${userData.def})\n\n` +
+          `HP +${LEVEL_GAIN.hpMax} (${userData.hpMax}) • Mana +${LEVEL_GAIN.manaMax} (${userData.manaMax}) • ATK +${LEVEL_GAIN.atk} (${userData.atk}) • DEF +${LEVEL_GAIN.def} (${userData.def})\n\n` +
           `_Pilih aksi di daftar bawah._`;
         const listSections = [
           {
@@ -1500,7 +1497,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
           },
           quotedMsg
         );
-        needed = typeof getExpNeeded === "function" ? getExpNeeded(userData.level) : 1e3;
+        needed = expNeeded(userData.level);
       }
       if (hasLeveledUp) {
         db.write(app.db).catch(() => {});

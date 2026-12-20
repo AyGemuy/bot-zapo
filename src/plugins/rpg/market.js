@@ -36,6 +36,13 @@ const COMMODITIES = {
     cat: "fish",
     icon: "🐟"
   },
+  platinum: { name: "Platinum", base: 4e4, cat: "ores", icon: "💠" },
+  wood: { name: "Kayu", base: 300, cat: "material", icon: "🪵" },
+  leather: { name: "Kulit", base: 900, cat: "material", icon: "🟫" },
+  meat: { name: "Daging", base: 700, cat: "material", icon: "🥩" },
+  tuna: { name: "Ikan Tuna", base: 1800, cat: "fish", icon: "🐟" },
+  apple: { name: "Apel", base: 250, cat: "fruit", icon: "🍎" },
+  carrot: { name: "Wortel", base: 200, cat: "vegetable", icon: "🥕" },
   salmon: {
     name: "Ikan Salmon",
     base: 2800,

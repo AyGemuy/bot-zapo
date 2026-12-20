@@ -1,5 +1,16 @@
 import { renderHtml } from "@/render/index.js";
 const SHOP_ITEMS = {
+  spice: { name: "Rempah Dapur", category: "nature", emoji: "🧂", price: 400, sell: 120, desc: "Bahan masak (.cook)." },
+  water_jug: { name: "Kendi Air", category: "nature", emoji: "🏺", price: 600, sell: 180, desc: "Bahan masak & minum." },
+  strawberry: { name: "Stroberi", category: "fruit", emoji: "🍓", price: 300, sell: 90, desc: "Buah segar (.cook)." },
+  banana: { name: "Pisang", category: "fruit", emoji: "🍌", price: 250, sell: 75, desc: "Buah segar (.cook)." },
+  grape: { name: "Anggur", category: "fruit", emoji: "🍇", price: 350, sell: 100, desc: "Buah segar (.cook)." },
+  apple: { name: "Apel", category: "fruit", emoji: "🍎", price: 250, sell: 75, desc: "Buah segar (.cook)." },
+  orange: { name: "Jeruk", category: "fruit", emoji: "🍊", price: 250, sell: 75, desc: "Buah segar (.cook)." },
+  carrot: { name: "Wortel", category: "vegetable", emoji: "🥕", price: 200, sell: 60, desc: "Sayur segar (.cook)." },
+  potato: { name: "Kentang", category: "vegetable", emoji: "🥔", price: 200, sell: 60, desc: "Sayur segar (.cook)." },
+  tomato: { name: "Tomat", category: "vegetable", emoji: "🍅", price: 220, sell: 65, desc: "Sayur segar (.cook)." },
+  corn: { name: "Jagung", category: "vegetable", emoji: "🌽", price: 220, sell: 65, desc: "Sayur segar (.cook)." },
   bait: {
     name: "Umpan Cacing",
     category: "nature",

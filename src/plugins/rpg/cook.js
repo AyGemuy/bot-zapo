@@ -1,6 +1,22 @@
 import { renderHtml } from "@/render/index.js";
 const RECIPES = [
   {
+    id: "fruit_salad",
+    name: "Salad Buah Segar",
+    icon: "🥗",
+    desc: "Campuran buah kaya vitamin untuk menambah EXP.",
+    ingredients: { "fruit.apple": 1, "fruit.banana": 1, "fruit.orange": 1 },
+    buff: { type: "exp", val: 25, duration: 36e5, label: "+25% Bonus EXP (1 Jam)" }
+  },
+  {
+    id: "veggie_stew",
+    name: "Sup Sayur Rempah",
+    icon: "🥘",
+    desc: "Sup hangat berbumbu yang mengeraskan pertahanan.",
+    ingredients: { "vegetable.carrot": 1, "vegetable.potato": 1, "nature.spice": 1, "drink.water": 1 },
+    buff: { type: "def", val: 15, duration: 36e5, label: "+15 DEF Shield (1 Jam)" }
+  },
+  {
     id: "roast_meat",
     name: "Steak Panggang Barbarian",
     icon: "🥩",

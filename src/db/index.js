@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { defaultInventory, ensure as rpgEnsure } from "@/rpg/core.js";
 import path from "node:path";
 
 import Database from "better-sqlite3";
@@ -254,90 +255,7 @@ function DEFAULT_USER(name = "User") {
       weapon: null,
       armor: null
     },
-    inventory: {
-      ores: {
-        coal: 0,
-        stone: 0,
-        iron: 0,
-        gold: 0,
-        diamond: 0,
-        platinum: 0
-      },
-      nature: {
-        wood: 0,
-        leather: 0,
-        spice: 0,
-        water_jug: 0,
-        bait: 0
-      },
-      fruit: {
-        strawberry: 0,
-        banana: 0,
-        grape: 0,
-        apple: 0,
-        orange: 0
-      },
-      vegetable: {
-        carrot: 0,
-        potato: 0,
-        cabbage: 0,
-        onion: 0,
-        tomato: 0,
-        corn: 0
-      },
-      fish: {
-        anchovy: 0,
-        catfish: 0,
-        carp: 0,
-        tuna: 0,
-        salmon: 0,
-        swordfish: 0,
-        pufferfish: 0,
-        squid: 0,
-        shrimp: 0,
-        clownfish: 0
-      },
-      food: {
-        bread: 0,
-        rice: 0,
-        grilled_fish: 0,
-        steak: 0,
-        fruit_salad: 0,
-        roast_chicken: 0
-      },
-      drink: {
-        water: 0,
-        juice: 0,
-        herbal_tea: 0,
-        mana_potion: 0,
-        elixir: 0
-      },
-      tools: {
-        pickaxe_iron: 0,
-        pickaxe_diamond: 0,
-        rod_wood: 0,
-        rod_premium: 0
-      },
-      weapon: {
-        sword_stone: 0,
-        sword_iron: 0,
-        sword_diamond: 0,
-        sword_light: 0,
-        sword_dark: 0
-      },
-      armor: {
-        armor_leather: 0,
-        armor_iron: 0,
-        armor_crystal: 0
-      },
-      crate: {
-        common: 0,
-        uncommon: 0,
-        legendary: 0,
-        mythic: 0,
-        secret: 0
-      }
-    },
+    inventory: defaultInventory(),
     cooldown: {
       daily: 0,
       adventure: 0,
@@ -627,6 +545,7 @@ const db = {
       fish: 0,
       rest: 0
     };
+    rpgEnsure(u);
     u.afk ||= {
       status: false,
       reason: "",
