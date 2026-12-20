@@ -39,13 +39,15 @@ const DEMOS = {
   rich: ["airich", "Rich message | tabel, kode, latex dalam satu bubble", "Rich message"],
   widget: ["richwidget", "", "Widget blocks geser"],
   bloks: ["bloks", "", "Widget Bloks / A2UI"],
-  list: ["listmsg", "", "Pesan daftar klasik"]
+  list: ["listmsg", "", "Pesan daftar klasik"],
+  viewonce: ["toviewonce", "", "Kirim ulang media jadi View Once (reply gambar/video/audio)"],
+  rvo: ["rvo", "", "Buka View Once (reply pesan sekali lihat)"]
 };
 
 export default {
   name: "script",
   aliases: ["sc", "sourcecode", "source", "repo"],
-  description: "Info source code + demo semua fitur (poll, quiz, sticker pack, lottie, AI, premium, rich, widget)",
+  description: "Info source code + demo semua fitur (poll, quiz, sticker pack, lottie, AI, premium, rich, widget, view once)",
   category: "Info",
   example: ".sc  |  .sc poll  |  .sc widget",
   async execute({ ctx, sock, msg, app }) {
@@ -96,7 +98,7 @@ export default {
         fields,
         code: { lang: "bash", code: `git clone ${d?.clone_url || url + ".git"}` },
         links: [{ text: "🌐 Buka di GitHub", url: d?.html_url || url }],
-        footer: `Demo fitur: ${P}sc <poll|quiz|pollimage|pack|lottie|ai|premium|rich|widget|bloks|list>`
+        footer: `Demo fitur: ${P}sc <poll|quiz|pollimage|pack|lottie|ai|premium|rich|widget|bloks|list|viewonce|rvo>`
       });
       await ctx.send.cta("Pilih fitur untuk dicoba.", app.config?.footer || "", [
         `list:Demo Fitur|Fitur>${rows}`

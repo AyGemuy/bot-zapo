@@ -4,6 +4,7 @@
 import https from "node:https";
 import axios from "axios";
 import { apiBase } from "@/render/api-base.js";
+import { skinHtml } from "@/render/templates/gameui/skin.js";
 
 const agent = new https.Agent({ keepAlive: true, maxSockets: 6 });
 
@@ -229,7 +230,7 @@ async function renderHtml(
   html,
   { fullPage = true, quality = 100, fit = true, timeout = 15e3, wantBuffer = true, extra = {} } = {}
 ) {
-  const payload = { html: fit ? fitHtml(html) : html, fullPage, quality, ...extra };
+  const payload = { html: fit ? fitHtml(skinHtml(html)) : skinHtml(html), fullPage, quality, ...extra };
   await acquire();
   try {
     const { url } = await renderViaApi(payload, { timeout });

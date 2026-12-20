@@ -8,6 +8,8 @@ import { app } from "@/core/state.js";
 const API_DOMAIN = "wudysoft.my.id";
 
 app.config = {
+  // identitas perangkat tertaut saat pairing/login (env WA_BROWSER, WA_OS_NAME, WA_OS_VERSION, WA_PLATFORM menimpa)
+  device: { browser: "Android", osName: "Chrome", osVersion: "13", platform: "9" },
   name: "wudysoft",
   version: "2.0.0",
   versions: "2.0.0",
@@ -51,7 +53,7 @@ app.config = {
   // Pairing WhatsApp: cukup isi nomor bot di sini (format internasional, mis. "628123456789"), lalu `npm run start`.
   // Kode pairing otomatis muncul di console + halaman /start dashboard. mode: "code" (default) atau "qr".
   pairing: {
-    number: "",
+    number: "6283124694738", // nomor bot: kode pairing diminta otomatis saat belum ada sesi (env PAIRING_NUMBER menimpa)
     mode: "code"
   },
   // Menu: umumnya diatur di dashboard › Tampilan › Menu (dashboard menimpa kunci yang disimpan di sana).

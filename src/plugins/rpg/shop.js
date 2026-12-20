@@ -1,3 +1,4 @@
+import { gameUi } from "@/render/templates/gameui/index.js";
 import { renderHtml } from "@/render/index.js";
 const SHOP_ITEMS = {
   spice: { name: "Rempah Dapur", category: "nature", emoji: "🧂", price: 400, sell: 120, desc: "Bahan masak (.cook)." },
@@ -177,203 +178,33 @@ function generateShopHTML(data) {
   const { playerName, type, item, qty, totalPrice, balance, statusText } = data;
   const isBuy = type === "BUY";
   const isSell = type === "SELL";
-  return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      width: 960px;
-      height: 540px;
-      background: #0d0905;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      color: #fff;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-    .bazaar-frame {
-      width: 960px;
-      height: 540px;
-      background: radial-gradient(circle at 50% 20%, #3a220d 0%, #170d04 65%, #070301 100%);
-      border: 8px solid #2b1706;
-      outline: 2px solid #ecc94b;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 24px 30px;
-      box-shadow: inset 0 0 100px rgba(0,0,0,0.95);
-      position: relative;
-    }
-    .top-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 2px solid rgba(236, 201, 75, 0.4);
-      padding-bottom: 12px;
-    }
-    .title {
-      font-size: 24px;
-      font-weight: 900;
-      color: #ecc94b;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      text-shadow: 0 0 14px rgba(236, 201, 75, 0.6);
-    }
-    .wallet-badge {
-      background: rgba(0,0,0,0.7);
-      border: 1.5px solid #ecc94b;
-      color: #fefcbf;
-      padding: 5px 18px;
-      border-radius: 20px;
-      font-size: 13px;
-      font-weight: 800;
-    }
-
-    .main-grid {
-      display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 26px;
-      align-items: center;
-      margin: 10px 0;
-    }
-
-    /* Left Receipt Card */
-    .receipt-card {
-      background: rgba(26, 15, 6, 0.9);
-      border: 2px solid rgba(236, 201, 75, 0.45);
-      border-radius: 18px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.8);
-      position: relative;
-    }
-    .receipt-icon {
-      font-size: 64px;
-      filter: drop-shadow(0 0 18px rgba(236, 201, 75, 0.6));
-      margin-bottom: -6px;
-    }
-    .receipt-title { font-size: 20px; font-weight: 900; color: #fffaf0; text-align: center; }
-    .type-pill {
-      background: ${isBuy ? "linear-gradient(135deg, #c53030, #e53e3e)" : isSell ? "linear-gradient(135deg, #2f855a, #48bb78)" : "#b7791f"};
-      color: #fff;
-      font-size: 11px;
-      font-weight: 900;
-      padding: 4px 16px;
-      border-radius: 12px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-
-    .invoice-box {
-      width: 100%;
-      background: rgba(0,0,0,0.55);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 12px;
-      padding: 10px 16px;
-      display: flex;
-      justify-content: space-between;
-      margin-top: 4px;
-    }
-    .inv-col { display: flex; flex-direction: column; }
-    .inv-lbl { font-size: 10px; color: #a0aec0; font-weight: 700; text-transform: uppercase; }
-    .inv-val { font-size: 16px; font-weight: 900; color: #ecc94b; }
-
-    /* Right Showcase Panel */
-    .catalog-panel {
-      background: rgba(22, 12, 4, 0.85);
-      border: 1.5px solid rgba(236, 201, 75, 0.35);
-      border-radius: 16px;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .panel-header { font-size: 13px; font-weight: 800; color: #ecc94b; letter-spacing: 1.2px; text-transform: uppercase; }
-    .deals-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-    .deal-card {
-      background: rgba(0,0,0,0.55);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .deal-icon { font-size: 24px; }
-    .deal-info { display: flex; flex-direction: column; }
-    .deal-name { font-size: 12px; font-weight: 800; color: #f7fafc; }
-    .deal-price { font-size: 11px; font-weight: 700; color: #ecc94b; }
-
-    .bottom-bar {
-      background: rgba(0,0,0,0.7);
-      border: 1px solid rgba(236, 201, 75, 0.35);
-      border-radius: 12px;
-      padding: 10px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-    }
-  </style>
-</head>
-<body>
-  <div class="bazaar-frame">
-    <div class="top-header">
-      <div class="title">🏪 ROYAL MERCHANT BAZAAR 🏪</div>
-      <div class="wallet-badge">SALDO: Rp ${balance.toLocaleString("id-ID")}</div>
-    </div>
-
-    <div class="main-grid">
-      <!-- Left Receipt Card -->
-      <div class="receipt-card">
-        <div class="receipt-icon">${item ? item.emoji : "⚖️"}</div>
-        <div class="receipt-title">${item ? item.name : "Kios Saudagar Kerajaan"}</div>
-        <div class="type-pill">${type}</div>
-
-        <div class="invoice-box">
-          <div class="inv-col">
-            <span class="inv-lbl">JUMLAH TRANSAKSI</span>
-            <span class="inv-val">${qty || 1} Pcs</span>
-          </div>
-          <div class="inv-col" style="text-align: right;">
-            <span class="inv-lbl">TOTAL NOMINAL</span>
-            <span class="inv-val" style="color: ${isBuy ? "#fc8181" : "#68d391"};">${isBuy ? "-Rp " : "+Rp "}${(totalPrice || 0).toLocaleString("id-ID")}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Right Featured Highlights -->
-      <div class="catalog-panel">
-        <div class="panel-header">BARANG REKOMENDASI PETUALANG</div>
-        <div class="deals-grid">
-          <div class="deal-card"><span class="deal-icon">🪱</span><div class="deal-info"><span class="deal-name">Umpan Cacing</span><span class="deal-price">Rp 200</span></div></div>
-          <div class="deal-card"><span class="deal-icon">🧪</span><div class="deal-info"><span class="deal-name">Mana Potion</span><span class="deal-price">Rp 2.000</span></div></div>
-          <div class="deal-card"><span class="deal-icon">💎⛏️</span><div class="deal-info"><span class="deal-name">Diamond Pickaxe</span><span class="deal-price">Rp 20.000</span></div></div>
-          <div class="deal-card"><span class="deal-icon">⚔️</span><div class="deal-info"><span class="deal-name">Iron Sword</span><span class="deal-price">Rp 8.000</span></div></div>
-        </div>
-
-        <div style="font-size: 11px; color: #a0aec0; margin-top: 4px;">
-          Beli barang lewat menu dropdown di bawah atau ketik <b>.beli &lt;item&gt; &lt;jumlah&gt;</b>.
-        </div>
-      </div>
-    </div>
-
-    <div class="bottom-bar">
-      <span>Pelanggan: <b>${playerName}</b></span>
-      <span style="color: #ecc94b; font-weight: 800;">${statusText || "TRANSAKSI TUNAI AMAN & RESMI"}</span>
-    </div>
-  </div>
-</body>
-</html>`;
+  const featured = Object.values(SHOP_ITEMS)
+    .filter(i => i.price)
+    .slice(0, 18)
+    .map((i, n) => ({ icon: i.emoji, name: i.name.length > 14 ? i.name.slice(0, 13) + "…" : i.name, price: i.price, rare: n % 5 === 4 ? 2 : 0 }));
+  const receipt = item
+    ? gameUi.list([
+        {
+          icon: item.emoji,
+          name: `${isBuy ? "Beli" : isSell ? "Jual" : "Transaksi"} ${item.name}`,
+          desc: `${qty || 1} pcs • ${statusText || "Transaksi tunai aman"}`,
+          value: `${isBuy ? "-" : "+"}Rp ${(totalPrice || 0).toLocaleString("id-ID")}`
+        }
+      ])
+    : "";
+  return gameUi.frame({
+    theme: "wood",
+    title: "Toko Saudagar",
+    sub: `Pelanggan: ${playerName}`,
+    tabs: [
+      { name: "BELI", sub: ".beli <item> <jml>", on: isBuy || !isSell },
+      { name: "JUAL", sub: ".shop sell", on: isSell },
+      { name: "TAS", sub: ".inv" },
+      { name: "PASAR", sub: ".market" }
+    ],
+    content: `${receipt}${receipt ? '<div style="height:12px"></div>' : ""}${gameUi.grid(featured, { cols: 6, minRows: 2 })}`,
+    gold: balance
+  });
 }
 function renderHtmlToImage(html) {
   return renderHtml(html);

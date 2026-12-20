@@ -5,6 +5,28 @@
 
 
 
+
+
+
+## Pairing terlihat & nomor bot otomatis
+- `config.pairing.number = "6283124694738"`: kode pairing diminta otomatis saat belum ada sesi (env `PAIRING_NUMBER` menimpa).
+- Kode pairing kini dicetak satu baris tegas `[ PAIRING ] PAIRING CODE : XXXX-XXXX …` (tidak lagi kotak multi-baris) sehingga muncul di konsol, panel startup, dan log web; juga dicatat untuk kode dari server WhatsApp (`auth_pairing_code`).
+- Dashboard `/start`: tidak lagi menolak (409) bila `auth_pairing_required` belum datang; mencoba ulang ±12 dtk sampai socket siap, dan mencatat kode ke log.
+- Rich: log `[ RICH ] terkirim (...)` dan `[ RICH ] edit terkirim ...` untuk diagnosis (matikan: `RICH_DEBUG=0`).
+- Belum diuji ke WhatsApp asli.
+
+## Patch zapo-js otomatis, identitas perangkat Android, demo View Once
+- `scripts/patch-zapo.mjs`: mencari folder `zapo-js` sendiri (resolusi Node + naik ke atas mencari `node_modules`), menambah platform `android` / `android phone` / `androidphone` ke `resolveDevicePropsPlatformType` pada build CJS dan ESM. Idempoten. Jalan otomatis lewat `postinstall`, `npm run patch:zapo`, dan setiap bot start (`index.js`, gagal tidak menghentikan bot).
+- Identitas perangkat saat login: `config.device` (bawaan Android / Chrome / 13 / platform 9), bisa ditimpa env `WA_BROWSER`, `WA_OS_NAME`, `WA_OS_VERSION`, `WA_PLATFORM`. Berlaku untuk bot utama dan jadibot (`socket.deviceOptions`). Sesi yang sudah tertaut mungkin perlu login ulang agar identitas baru terpakai.
+- `.sc` menambah demo `viewonce` (toviewonce) dan `rvo` (buka View Once).
+- Belum diuji ke WhatsApp asli.
+
+## Tampilan game (gambar html2img)
+- Template baru `render/templates/gameui` (bingkai oranye/perkamen/kayu, lencana level heksagon, bar HP/MP/XP, tab, kisi slot item, bar status, koin). Dipakai `.inv` (kartu tas), `.shop` dan `.market`.
+- Kulit otomatis `render/templates/gameui/skin.js` dipasang di `renderHtml` untuk perintah RPG/Game yang belum memakai template: bingkai oranye + permata sudut + font judul tebal. Susunan isi layar lain tidak diubah.
+- Belum dipindah ke template penuh: cook, craft, quest, leaderboard, hero, equip, dan layar game lain (baru berkulit bingkai).
+- Diuji dengan render Chromium lokal; belum dengan renderer html2img sebenarnya dan WhatsApp asli (font Google dimuat bila renderer mengizinkan, jika tidak memakai font cadangan).
+
 ## RPG: bahan lengkap & saling terhubung
 - Plugin baru `.farm` (alias kebun/panen): panen buah, sayur, rempah, kendi air (cooldown 10 menit, exp lewat inti RPG).
 - Toko menjual rempah, kendi air, buah dan sayur; bursa `.market` kini juga memperdagangkan platinum, kayu, kulit, daging, tuna, apel, wortel.
@@ -22,7 +44,7 @@
 
 ## RPG/Game ringkas ala level up
 - Modul baru `ui/compact.js`, dipanggil di `ctx.sendCta` untuk perintah berkategori RPG/Game: sapaan dan kalimat penutup dibuang, bingkai `┌│└ ◦` jadi baris `*Kunci* : nilai`, judul bersela huruf jadi `*Judul*`, maks 3 bagian dan ±10 baris, baris panjang dipotong. Papan permainan dan kode tidak diubah.
-- Tombol: `bottom_sheet` diabaikan, semua tombol balasan dilipat jadi satu daftar "Pilih Aksi" (maks 5 baris, tanpa deskripsi), maks 1 tombol tautan.
+- Tombol: `bottom_sheet` diabaikan, semua tombol balasan dilipat jadi satu daftar "Pilih Aksi" (jumlah pilihan dipertahankan, maks 10 baris sesuai batas WhatsApp, deskripsi tetap), tombol tautan tetap tampil.
 - Matikan dengan `app.config.compact = false` atau `options.noCompact`.
 - Belum diuji ke WhatsApp asli; baru diuji pada contoh teks dan tombol.
 

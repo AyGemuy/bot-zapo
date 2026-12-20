@@ -548,7 +548,7 @@ async function zipSession(sessionDir) {
         sessionId: "main_session",
         logger,
         mediaProcessor,
-        config: { deviceBrowser: "chrome", deviceOs: "Ubuntu" }
+        config: {}
       });
     }
     const sock = mainSock;
@@ -582,6 +582,7 @@ async function zipSession(sessionDir) {
       sock.client.on("auth_pairing_code", ({ code }) => {
         state.app.runtime.pairing.code = code;
         state.app.runtime.pairing.codeAt = Date.now();
+        console.log(`[ PAIRING ] PAIRING CODE : ${code} (dari server WhatsApp)`);
       });
     }
     // Prioritas login = PAIRING CODE (otomatis). QR hanya bila dipaksa: PAIRING_MODE=qr / config.pairing.mode="qr",
@@ -676,10 +677,10 @@ async function zipSession(sessionDir) {
         state.app.runtime.pairing.code = code;
         state.app.runtime.pairing.codeAt = Date.now();
         savePairNum(number);
+        state.app.runtime.pairing.required = true;
+        // satu baris tegas (muncul di konsol, panel startup, dan log web); tidak lagi kotak multi-baris
         console.log(
-          chalk.cyan(`\n┌  ◦  PAIRING CODE : `) +
-            chalk.bold.white(code) +
-            chalk.cyan(`\n└  ◦  WhatsApp → Perangkat tertaut → Tautkan dengan nomor telepon.\n`)
+          `[ PAIRING ] PAIRING CODE : ${code} — nomor ${number.slice(0, 4)}…${number.slice(-3)} · WhatsApp › Perangkat tertaut › Tautkan dengan nomor telepon`
         );
         return code;
       }

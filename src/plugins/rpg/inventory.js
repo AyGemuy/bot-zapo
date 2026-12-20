@@ -1,3 +1,4 @@
+import { gameUi } from "@/render/templates/gameui/index.js";
 import { renderHtml } from "@/render/index.js";
 const CRATE_REWARDS = {
   common: {
@@ -61,250 +62,42 @@ const ARMOR_BONUS = {
 
 function genInventoryHTML(data) {
   const {
-    playerName,
-    level,
-    exp,
-    expReq,
-    hp,
-    hpMax,
-    mana,
-    manaMax,
-    money,
-    wpnName,
-    wpnRefine,
-    armName,
-    armRefine,
-    totalAtk,
-    totalDef,
-    ores,
-    fish,
-    crates,
-    mats = {},
-    baitCount,
-    consumableCount
+    playerName, level, exp, expReq, hp, hpMax, mana, manaMax, money,
+    wpnName, wpnRefine, armName, armRefine, totalAtk, totalDef,
+    ores = {}, fish = {}, crates = {}, mats = {}, baitCount, consumableCount
   } = data;
-  const expPct = Math.max(0, Math.min(100, Math.round((exp / expReq) * 100)));
-  const hpPct = Math.max(0, Math.min(100, Math.round((hp / hpMax) * 100)));
-  const mpPct = Math.max(0, Math.min(100, Math.round((mana / manaMax) * 100)));
-  return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      width: 960px;
-      height: 540px;
-      background: #08090d;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      color: #fff;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-    .bag-frame {
-      width: 960px;
-      height: 540px;
-      background: radial-gradient(circle at 30% 20%, #151d2a 0%, #0c111a 70%, #05070a 100%);
-      border: 8px solid #1c2636;
-      outline: 2px solid #ecc94b;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 24px 30px;
-      box-shadow: inset 0 0 100px rgba(0,0,0,0.95);
-      position: relative;
-    }
-    .top-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 2px solid rgba(236, 201, 75, 0.4);
-      padding-bottom: 12px;
-    }
-    .title {
-      font-size: 24px;
-      font-weight: 900;
-      color: #ecc94b;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      text-shadow: 0 0 14px rgba(236, 201, 75, 0.6);
-    }
-    .wallet-badge {
-      background: rgba(0,0,0,0.7);
-      border: 1.5px solid #ecc94b;
-      color: #fefcbf;
-      padding: 5px 18px;
-      border-radius: 20px;
-      font-size: 13px;
-      font-weight: 800;
-    }
-
-    .main-grid {
-      display: grid;
-      grid-template-columns: 310px 1fr;
-      gap: 24px;
-      align-items: center;
-      margin: 10px 0;
-    }
-
-    /* Left Hero Stats Panel */
-    .hero-panel {
-      background: rgba(18, 26, 38, 0.9);
-      border: 2px solid rgba(236, 201, 75, 0.35);
-      border-radius: 16px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.8);
-    }
-    .hero-name { font-size: 18px; font-weight: 900; color: #f7fafc; }
-    .bar-box { display: flex; flex-direction: column; gap: 3px; }
-    .bar-lbl { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; }
-    .bar-shell {
-      width: 100%;
-      height: 12px;
-      background: #0a0e14;
-      border-radius: 6px;
-      border: 1px solid rgba(255,255,255,0.15);
-      overflow: hidden;
-    }
-    .hp-fill { height: 100%; background: linear-gradient(90deg, #c53030, #e53e3e); border-radius: 6px; }
-    .mp-fill { height: 100%; background: linear-gradient(90deg, #2b6cb0, #4299e1); border-radius: 6px; }
-
-    .gear-card {
-      background: rgba(0,0,0,0.5);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 8px;
-      padding: 6px 10px;
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    /* Right Inventory Grid */
-    .storage-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .cat-title { font-size: 11px; font-weight: 800; color: #ecc94b; letter-spacing: 1.2px; text-transform: uppercase; }
-    .item-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-    .item-pill {
-      background: rgba(0,0,0,0.6);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 8px;
-      padding: 8px 10px;
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 800;
-      color: #e2e8f0;
-    }
-
-    .bottom-bar {
-      background: rgba(0,0,0,0.7);
-      border: 1px solid rgba(236, 201, 75, 0.35);
-      border-radius: 12px;
-      padding: 10px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-    }
-  </style>
-</head>
-<body>
-  <div class="bag-frame">
-    <div class="top-header">
-      <div class="title">🎒 MASTER ADVENTURER BACKPACK 🎒</div>
-      <div class="wallet-badge">💰 Rp ${money.toLocaleString("id-ID")}</div>
-    </div>
-
-    <div class="main-grid">
-      <!-- Player Status Overview -->
-      <div class="hero-panel">
-        <div class="hero-name">${playerName} (Lv. ${level})</div>
-
-        <div class="bar-box">
-          <div class="bar-lbl"><span style="color: #feb2b2;">HEALTH</span><span>${hp} / ${hpMax}</span></div>
-          <div class="bar-shell"><div class="hp-fill" style="width: ${hpPct}%;"></div></div>
-        </div>
-
-        <div class="bar-box">
-          <div class="bar-lbl"><span style="color: #bee3f8;">MANA</span><span>${mana} / ${manaMax}</span></div>
-          <div class="bar-shell"><div class="mp-fill" style="width: ${mpPct}%;"></div></div>
-        </div>
-
-        <div class="gear-card">
-          <span>⚔️ ${wpnName}</span>
-          <span style="color: #ecc94b;">${wpnRefine > 0 ? `+${wpnRefine}` : "Std"}</span>
-        </div>
-
-        <div class="gear-card">
-          <span>🛡️ ${armName}</span>
-          <span style="color: #ecc94b;">${armRefine > 0 ? `+${armRefine}` : "Std"}</span>
-        </div>
-
-        <div class="gear-card" style="border-color: #48bb78;">
-          <span>OUTPUT COMBAT</span>
-          <span style="color: #48bb78;">${totalAtk} ATK | ${totalDef} DEF</span>
-        </div>
-      </div>
-
-      <!-- Inventory Contents -->
-      <div class="storage-panel">
-        <div class="cat-title">💎 MINERAL & TAMBANG (.mine / .cavern)</div>
-        <div class="item-grid">
-          <div class="item-pill"><span>🪨 Batu</span><span>${ores.stone || 0}</span></div>
-          <div class="item-pill"><span>⬛ Coal</span><span>${ores.coal || 0}</span></div>
-          <div class="item-pill"><span>⛓️ Iron</span><span>${ores.iron || 0}</span></div>
-          <div class="item-pill"><span>🪙 Gold</span><span>${ores.gold || 0}</span></div>
-          <div class="item-pill"><span>💎 Diamond</span><span>${ores.diamond || 0}</span></div>
-          <div class="item-pill"><span>💠 Platinum</span><span>${ores.platinum || 0}</span></div>
-          <div class="item-pill"><span>🪱 Bait</span><span>${baitCount}</span></div>
-          <div class="item-pill"><span>🍱 Bekal</span><span>${consumableCount}</span></div>
-        </div>
-
-        <div class="cat-title" style="margin-top: 4px;">📦 CRATE & HASIL LAUT (.open / .fish)</div>
-        <div class="item-grid">
-          <div class="item-pill"><span>📦 Common</span><span>${crates.common || 0}</span></div>
-          <div class="item-pill"><span>🎁 Uncom</span><span>${crates.uncommon || 0}</span></div>
-          <div class="item-pill"><span>🏆 Legend</span><span>${crates.legendary || 0}</span></div>
-          <div class="item-pill"><span>👑 Mythic</span><span>${crates.mythic || 0}</span></div>
-          <div class="item-pill"><span>🐟 Teri</span><span>${fish.anchovy || 0}</span></div>
-          <div class="item-pill"><span>🐟 Lele</span><span>${fish.catfish || 0}</span></div>
-          <div class="item-pill"><span>🐠 Tuna</span><span>${fish.tuna || 0}</span></div>
-          <div class="item-pill"><span>🍣 Salmon</span><span>${fish.salmon || 0}</span></div>
-        </div>
-
-        <div class="cat-title" style="margin-top: 4px;">🧺 BAHAN MASAK & CRAFT (.farm / .adv / .rest)</div>
-        <div class="item-grid">
-          <div class="item-pill"><span>🪵 Kayu</span><span>${mats.wood || 0}</span></div>
-          <div class="item-pill"><span>🟫 Kulit</span><span>${mats.leather || 0}</span></div>
-          <div class="item-pill"><span>🥩 Daging</span><span>${mats.meat || 0}</span></div>
-          <div class="item-pill"><span>🍎 Buah</span><span>${mats.fruit || 0}</span></div>
-          <div class="item-pill"><span>🥕 Sayur</span><span>${mats.vegetable || 0}</span></div>
-          <div class="item-pill"><span>🧂 Rempah</span><span>${mats.spice || 0}</span></div>
-          <div class="item-pill"><span>🏺 Kendi</span><span>${mats.water_jug || 0}</span></div>
-          <div class="item-pill"><span>💧 Air</span><span>${mats.water || 0}</span></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="bottom-bar">
-      <span>Progress EXP: <b>${exp} / ${expReq} XP (${expPct}%)</b></span>
-      <span style="color: #ecc94b; font-weight: 800;">SELURUH DATA TERSINKRONISASI</span>
-    </div>
-  </div>
-</body>
-</html>`;
+  const pct = (a, b) => (b ? (a / b) * 100 : 0);
+  const it = (icon, name, qty, rare = 0) => ({ icon, name, qty: qty || 0, rare });
+  const items = [
+    it("🪨", "Batu", ores.stone), it("⬛", "Coal", ores.coal), it("⛓️", "Iron", ores.iron, 1),
+    it("🪙", "Gold", ores.gold, 2), it("💎", "Diamond", ores.diamond, 3), it("💠", "Platinum", ores.platinum, 4),
+    it("🪵", "Kayu", mats.wood), it("🟫", "Kulit", mats.leather), it("🥩", "Daging", mats.meat),
+    it("🍎", "Buah", mats.fruit), it("🥕", "Sayur", mats.vegetable), it("🧂", "Rempah", mats.spice),
+    it("🏺", "Kendi", mats.water_jug), it("💧", "Air", mats.water), it("🪱", "Bait", baitCount), it("🍱", "Bekal", consumableCount),
+    it("📦", "Common", crates.common), it("🎁", "Uncom", crates.uncommon, 1), it("🏆", "Legend", crates.legendary, 3), it("👑", "Mythic", crates.mythic, 4),
+    it("🐟", "Teri", fish.anchovy), it("🐟", "Lele", fish.catfish), it("🐠", "Tuna", fish.tuna, 1), it("🍣", "Salmon", fish.salmon, 2)
+  ].filter(i => i.qty > 0);
+  const wpn = `${wpnName}${wpnRefine ? ` +${wpnRefine}` : ""}`;
+  const arm = `${armName}${armRefine ? ` +${armRefine}` : ""}`;
+  return gameUi.frame({
+    theme: "dark",
+    title: "Inventory",
+    sub: `${playerName} • ⚔️ ${wpn} • 🛡️ ${arm}`,
+    level,
+    hpPct: pct(hp, hpMax), hpLabel: `${hp}/${hpMax}`,
+    mpPct: pct(mana, manaMax), mpLabel: `${mana}/${manaMax}`,
+    xpPct: pct(exp, expReq), xpLabel: `${exp}/${expReq}`,
+    tabs: [
+      { name: "TAS", sub: ".inv", on: true },
+      { name: "TOKO", sub: ".shop" },
+      { name: "CRAFT", sub: ".craft" },
+      { name: "MASAK", sub: ".cook" }
+    ],
+    content: gameUi.grid(items.slice(0, 24), { cols: 6, minRows: 3 }),
+    stats: [["⚔️", totalAtk], ["🛡️", totalDef]],
+    footer: items.length > 24 ? `+${items.length - 24} item lain` : "",
+    gold: money
+  });
 }
 function renderHtmlToImage(html) {
   return renderHtml(html);

@@ -109,6 +109,8 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
     throw lastErr;
   }
   if (needsSignature(fullMsg.message)) modeFor.set(kind, used);
+  if (process.env.RICH_DEBUG !== "0")
+    console.log(`[ RICH ] terkirim (${kind}, ${used}) ${fullMsg.key.id} → ${jid}`);
 
   if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
     try {
@@ -128,6 +130,7 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
         editMsg = mkEdit(); // id baru; edit juga membawa node <bot> bila relay pertama memakainya
         await sock.relayMessage(jid, editMsg.message, { ...signed, messageId: editMsg.key.id });
       }
+      if (process.env.RICH_DEBUG !== "0") console.log(`[ RICH ] edit terkirim ${editMsg.key.id} → ${fullMsg.key.id}`);
     } catch (e) {
       // edit susulan opsional: gagal tidak boleh menggagalkan pengiriman utama
       console.warn("[rich] edit susulan gagal:", e?.message || e);

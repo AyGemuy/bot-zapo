@@ -34,7 +34,7 @@ const DOMAINS = [
 /** socket: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class SocketService {
   constructor() {
-    for (const k of ["mkStore", "unsupported", "mapGroup", "makeWASocket"]) this[k] = this[k].bind(this);
+    for (const k of ["mkStore", "unsupported", "mapGroup", "makeWASocket", "deviceOptions"]) this[k] = this[k].bind(this);
   }
 
   async mkStore({ file, cacheLayer = true } = {}) {
@@ -93,6 +93,17 @@ class SocketService {
     };
   }
 
+  /** Identitas perangkat: opsi eksplisit > env > app.config.device > bawaan Android/Chrome 13/platform 9. */
+  deviceOptions(config = {}) {
+    const d = app.config?.device || {};
+    return {
+      deviceBrowser: config.deviceBrowser || process.env.WA_BROWSER || d.browser || "Android",
+      deviceOsDisplayName: config.deviceOs || process.env.WA_OS_NAME || d.osName || "Chrome",
+      deviceOsVersion: String(config.deviceOsVersion || process.env.WA_OS_VERSION || d.osVersion || "13"),
+      devicePlatform: String(config.devicePlatform || process.env.WA_PLATFORM || d.platform || "9")
+    };
+  }
+
   /** Membuat client zapo + fasad. Tidak otomatis connect(). */
   async makeWASocket({
     store,
@@ -115,8 +126,8 @@ class SocketService {
         plugins,
         store,
         sessionId,
-        deviceBrowser: config.deviceBrowser || "chrome",
-        deviceOsDisplayName: config.deviceOs || "Ubuntu",
+        // identitas perangkat tertaut (bisa diubah di config.device / env WA_BROWSER, WA_OS_NAME, WA_OS_VERSION, WA_PLATFORM)
+        ...this.deviceOptions(config),
         markOnlineOnConnect: false,
         history: { enabled: false },
         addons: { autoDecrypt: true, persistAllSecrets: true },

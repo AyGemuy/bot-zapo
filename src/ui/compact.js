@@ -1,4 +1,4 @@
-// Ringkas pesan RPG/Game ala pesan level up: teks pendek (judul + beberapa baris), satu daftar pilihan.
+// Ringkas pesan RPG/Game ala pesan level up: teks pendek (judul + beberapa baris); tombol dilipat jadi satu daftar pilihan.
 import { currentStyle } from "@/ui/style.js";
 import * as buttonsMod from "@/ui/buttons.js";
 
@@ -6,7 +6,6 @@ const CATEGORIES = new Set(["rpg", "game", "games"]);
 const MAX_LINES = 10; // baris isi (di luar judul)
 const MAX_SECTIONS = 3;
 const LINE_MAX = 80;
-const ROWS = 5; // baris daftar pilihan
 const FILLER = /^_?(gunakan|pilih|ketik|klik|tekan|silakan|silahkan|tap|ketuk|balas)\b/i;
 const BOARD = /```|[⬛⬜🟥🟦🟩🟨🟧🟪🟫]{4,}|(?:[1-9]️⃣\s*){3,}|[┌┬┐├┼┤└┴┘]{2,}|[─━]{6,}/u;
 
@@ -88,28 +87,9 @@ class CompactService {
     return out.filter(Boolean).join("\n\n");
   }
 
-  /** Semua tombol balasan masuk satu daftar (maks ROWS baris), maks satu tombol tautan. */
+  /** Jumlah tombol dipertahankan: semua tombol balasan dilipat jadi satu daftar pilihan (single_select), tidak dibuang. */
   buttons(list) {
-    const tidy = buttonsMod.tidyButtons(list, { fold: true });
-    let cta = 0;
-    const res = [];
-    for (const b of tidy) {
-      if (b?.name === "single_select") {
-        try {
-          const p = JSON.parse(b.buttonParamsJson);
-          let left = ROWS;
-          p.sections = (p.sections || [])
-            .map(s => ({ ...s, rows: (s.rows || []).slice(0, Math.max(left, 0)).map(r => ({ ...r, description: "" })) }))
-            .map(s => ((left -= s.rows.length), s))
-            .filter(s => s.rows.length);
-          res.push({ ...b, buttonParamsJson: JSON.stringify(p) });
-          continue;
-        } catch {}
-      }
-      if (b?.name?.startsWith?.("cta_") && ++cta > 1) continue;
-      res.push(b);
-    }
-    return res;
+    return buttonsMod.tidyButtons(list, { fold: true });
   }
 
   /** Terapkan ke argumen sendCta; mengembalikan { body, buttons, options }. */

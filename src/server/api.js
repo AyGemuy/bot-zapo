@@ -384,8 +384,6 @@ async function sessionPair({ body }) {
   if (!s) bad("Socket belum siap.", 503);
   if (app.runtime.pairing.registered)
     bad("Bot sudah terhubung ke akun. Logout dulu untuk pairing ulang.");
-  if (!app.runtime.pairing.required)
-    bad("Belum siap menerima pairing code — tunggu sampai QR tampil, lalu coba lagi.", 409);
   let number =
     digits(body.number) ||
     digits(
@@ -395,7 +393,17 @@ async function sessionPair({ body }) {
   if (number.startsWith("0")) number = "62" + number.slice(1);
   if (number.length < 8 || number.length > 15)
     bad("Nomor tidak valid (format internasional tanpa +, mis. 62812xxxx).");
-  const raw = await s.requestPairingCode(number);
+  // socket bisa belum selesai tersambung: coba ulang sebentar (maks ±12 dtk) alih-alih menolak
+  let raw;
+  for (let i = 0; i < 24; i++) {
+    try {
+      raw = await s.requestPairingCode(number);
+      break;
+    } catch (e) {
+      if (i === 23 || !/connect|credential|not ready|closed|socket/i.test(String(e?.message || e))) throw e;
+      await new Promise(r => setTimeout(r, 500));
+    }
+  }
   try {
     fs.mkdirSync(path.dirname(PAIR_FILE), { recursive: true });
     fs.writeFileSync(PAIR_FILE, number + "\n", { mode: 0o600 });
@@ -403,6 +411,8 @@ async function sessionPair({ body }) {
   const code = raw?.match(/.{1,4}/g)?.join("-") || raw;
   app.runtime.pairing.code = code;
   app.runtime.pairing.codeAt = Date.now();
+  app.runtime.pairing.required = true;
+  console.log(`[ PAIRING ] PAIRING CODE : ${code} (nomor ${number.slice(0, 4)}…${number.slice(-3)}, dari dashboard)`);
   return { code };
 }
 

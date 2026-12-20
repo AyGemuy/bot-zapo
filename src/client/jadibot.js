@@ -186,7 +186,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
     sessionId,
     logger: createNoopLogger(),
     mediaProcessor: app.stores.mediaProcessor,
-    config: { deviceBrowser: "chrome", deviceOs: "Ubuntu" }
+    config: {}
   });
   const savedCreds = await store
     .session(sessionId)

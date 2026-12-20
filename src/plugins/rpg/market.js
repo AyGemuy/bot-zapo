@@ -1,3 +1,4 @@
+import { gameUi } from "@/render/templates/gameui/index.js";
 import { renderHtml } from "@/render/index.js";
 const COMMODITIES = {
   stone: {
@@ -72,52 +73,28 @@ function getDailyMarket() {
 }
 
 function generateMarketHTML(prices, userInv) {
-  let rowsHTML = "";
-  for (const [key, item] of Object.entries(COMMODITIES)) {
-    const market = prices[key];
+  const rows = Object.entries(COMMODITIES).map(([key, item]) => {
+    const m = prices[key];
     const owned = userInv?.[item.cat]?.[key] || 0;
-    const isUp = market.trend === "UP";
-    rowsHTML += `
-      <div class="market-row">
-        <div class="item-id">${item.icon} ${item.name}</div>
-        <div class="item-owned">${owned} Pcs</div>
-        <div class="item-price">Rp ${market.price.toLocaleString("id-ID")}</div>
-        <div class="item-trend ${isUp ? "up" : "down"}">${isUp ? "▲ +" : "▼ -"}${market.pct}%</div>
-      </div>
-    `;
-  }
-  return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { width: 960px; height: 540px; background: #0b0f14; font-family: 'Segoe UI', sans-serif; color: #fff; display: flex; justify-content: center; align-items: center; }
-    .canvas { width: 960px; height: 540px; background: radial-gradient(circle at 50% 10%, #152232 0%, #0c141d 70%, #060a0f 100%); border: 8px solid #1c2b3d; outline: 2px solid #00b4d8; padding: 24px 32px; display: flex; flex-direction: column; justify-content: space-between; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid rgba(0, 180, 216, 0.4); padding-bottom: 12px; }
-    .title { font-size: 24px; font-weight: 900; color: #90e0ef; letter-spacing: 2px; }
-    .table { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
-    .market-row { display: grid; grid-template-columns: 2fr 1.2fr 1.5fr 1fr; align-items: center; background: rgba(16, 27, 40, 0.85); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px 16px; font-size: 13px; font-weight: 700; }
-    .item-price { color: #f6e27a; font-weight: 900; }
-    .item-trend.up { color: #48bb78; }
-    .item-trend.down { color: #f56565; }
-    .footer { background: rgba(0,0,0,0.7); border: 1px solid rgba(0, 180, 216, 0.3); border-radius: 10px; padding: 8px 16px; font-size: 12px; display: flex; justify-content: space-between; }
-  </style>
-</head>
-<body>
-  <div class="canvas">
-    <div class="header">
-      <div class="title">📈 BURSA KOMODITAS PASAR BEBAS 📉</div>
-      <div style="font-weight: 800; color: #90e0ef;">UPDATE REALTIME</div>
-    </div>
-    <div class="table">${rowsHTML}</div>
-    <div class="footer">
-      <span>Gunakan <b>.market sell <item> <jumlah></b> untuk melepas barang.</span>
-      <span style="color: #48bb78; font-weight: 800;">HARGA BERUBAH TIAP 24 JAM</span>
-    </div>
-  </div>
-</body>
-</html>`;
+    const up = m.trend === "UP";
+    return {
+      icon: item.icon,
+      name: item.name,
+      desc: `${up ? "▲ naik" : "▼ turun"} ${m.pct}% • milikmu ${owned}`,
+      value: `Rp ${m.price.toLocaleString("id-ID")}`
+    };
+  });
+  return gameUi.frame({
+    theme: "parchment",
+    title: "Bursa Komoditas",
+    sub: "Harga berubah tiap 24 jam",
+    tabs: [
+      { name: "JUAL", sub: ".market sell <item> <jml>", on: true },
+      { name: "TOKO", sub: ".shop" },
+      { name: "TAS", sub: ".inv" }
+    ],
+    content: gameUi.list(rows)
+  });
 }
 function renderHtmlToImage(html) {
   return renderHtml(html);
