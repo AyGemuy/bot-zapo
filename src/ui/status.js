@@ -119,48 +119,148 @@ const CANON = {
 const ONE_EMOJI =
   /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation})(?:[\u{1F3FB}-\u{1F3FF}️]|‍(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}))*$/u;
 
-function clamp(n, a, b) {
-  return Math.max(a, Math.min(b, Number.isFinite(+n) ? +n : a));
-}
+/** status: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
+class StatusService {
+  constructor() {
+    for (const k of ["clamp", "glyphs", "makeBar", "estimate", "renderLoading", "finishMode", "startLoading", "finishLoading", "plain", "normalize", "layer", "getReactions", "reactBase", "isEmoji", "reactionKey", "mapReaction"]) this[k] = this[k].bind(this);
+  }
 
-function glyphs(L) {
-  const f = [...String(L.fill ?? "")][0],
-    e = [...String(L.empty ?? "")][0];
-  const base = BAR_STYLES[L.style] || BAR_STYLES.block;
-  return [f || base[0], e || base[1]];
-}
+  clamp(n, a, b) {
+    return Math.max(a, Math.min(b, Number.isFinite(+n) ? +n : a));
+  }
 
-/** Bar teks: pct 0–100, lebar `width`. */
-function makeBar(pct, L = {}) {
-  const w = clamp(L.width ?? 10, 4, 30);
-  const [f, e] = glyphs(L);
-  const n = Math.round((w * clamp(pct, 0, 100)) / 100);
-  return f.repeat(n) + e.repeat(w - n);
-}
+  glyphs(L) {
+    const f = [...String(L.fill ?? "")][0],
+      e = [...String(L.empty ?? "")][0];
+    const base = BAR_STYLES[L.style] || BAR_STYLES.block;
+    return [f || base[0], e || base[1]];
+  }
 
-// persen perkiraan (tak ada progres nyata): naik cepat lalu melandai, tak pernah mencapai 100 sebelum selesai
-function estimate(sec) {
-  return Math.min(95, Math.round(95 * (1 - Math.exp(-sec / 6))));
-}
+  /** Bar teks: pct 0–100, lebar `width`. */
+  makeBar(pct, L = {}) {
+    const w = this.clamp(L.width ?? 10, 4, 30);
+    const [f, e] = this.glyphs(L);
+    const n = Math.round((w * this.clamp(pct, 0, 100)) / 100);
+    return f.repeat(n) + e.repeat(w - n);
+  }
 
-/** Teks pesan loading dari konfigurasi `L` (getReactions().loading). */
-function renderLoading(L, { key = "wait", sec = 0, pct, tick = 0, icon = "⏳" } = {}) {
-  const p = pct ?? estimate(sec);
-  const text = L.texts?.[key] || L.text;
-  return String(L.template ?? "")
-    .replaceAll("{icon}", icon)
-    .replaceAll("{text}", text)
-    .replaceAll("{dots}", DOTS[tick % 4])
-    .replaceAll("{bar}", makeBar(p, L))
-    .replaceAll("{pct}", String(p))
-    .replaceAll("{sec}", String(Math.floor(sec)));
-}
+  // persen perkiraan (tak ada progres nyata): naik cepat lalu melandai, tak pernah mencapai 100 sebelum selesai
+  estimate(sec) {
+    return Math.min(95, Math.round(95 * (1 - Math.exp(-sec / 6))));
+  }
 
-function finishMode(L, kind) {
-  return (
-    (typeof L.finish === "object" ? L.finish?.[kind] || L.finish?.default : L.finish) || "delete"
-  );
+  /** Teks pesan loading dari konfigurasi `L` (this.getReactions().loading). */
+  renderLoading(L, { key = "wait", sec = 0, pct, tick = 0, icon = "⏳" } = {}) {
+    const p = pct ?? this.estimate(sec);
+    const text = L.texts?.[key] || L.text;
+    return String(L.template ?? "")
+      .replaceAll("{icon}", icon)
+      .replaceAll("{text}", text)
+      .replaceAll("{dots}", DOTS[tick % 4])
+      .replaceAll("{bar}", this.makeBar(p, L))
+      .replaceAll("{pct}", String(p))
+      .replaceAll("{sec}", String(Math.floor(sec)));
+  }
+
+  finishMode(L, kind) {
+    return (
+      (typeof L.finish === "object" ? L.finish?.[kind] || L.finish?.default : L.finish) || "delete"
+    );
+  }
+
+  /** Mulai loading untuk perintah ini (sekali; panggilan berikutnya diabaikan selama masih aktif). */
+  startLoading(ctx, key = "wait") {
+    if (ctx._loader && !ctx._loader.done) return ctx._loader;
+    return (ctx._loader = new Loader(ctx, WAIT_KEYS.includes(key) ? key : "wait"));
+  }
+
+  /** Tutup loading (status: success | error | warn | info | deny). Aman dipanggil tanpa loading aktif. */
+  finishLoading(ctx, kind = "success") {
+    return ctx._loader && !ctx._loader.done ? ctx._loader.finish(kind) : Promise.resolve();
+  }
+
+  plain(v) {
+    return v && typeof v === "object" && !Array.isArray(v);
+  }
+
+  normalize(r) {
+    const mode = r.enabled === false ? "off" : REACTION_MODES.includes(r.mode) ? r.mode : "react";
+    const L = { ...LOADING_DEFAULTS, ...(this.plain(r.loading) ? r.loading : {}) };
+    L.texts = { ...LOADING_DEFAULTS.texts, ...(this.plain(r.loading?.texts) ? r.loading.texts : {}) };
+    L.done = { ...LOADING_DEFAULTS.done, ...(this.plain(r.loading?.done) ? r.loading.done : {}) };
+    return { ...r, mode, enabled: mode !== "off", loading: L };
+  }
+
+  layer(db = true) {
+    const c = app.config?.react ?? {},
+      d = (db && app.db?.custom?.reactions) || {};
+    return this.normalize({
+      ...REACTION_DEFAULTS,
+      ...c,
+      ...d,
+      // loading digabung per tingkat: bawaan < config < dashboard
+      loading: {
+        ...(c.loading ?? {}),
+        ...(d.loading ?? {}),
+        texts: { ...(c.loading?.texts ?? {}), ...(d.loading?.texts ?? {}) },
+        done: { ...(c.loading?.done ?? {}), ...(d.loading?.done ?? {}) }
+      }
+    });
+  }
+
+  getReactions() {
+    return this.layer(true);
+  }
+
+  /** Pengaturan tanpa tindihan dashboard (bawaan + app.config.react) — dasar untuk "kembalikan bawaan" & simpan selisih. */
+  reactBase() {
+    return this.layer(false);
+  }
+
+  isEmoji(s) {
+    return typeof s === "string" && s.length <= 16 && ONE_EMOJI.test(s);
+  }
+
+  /** Kunci status untuk emoji kanonik atau nama; selain itu null. */
+  reactionKey(e) {
+    return REACTION_KEYS.includes(e) ? e : (CANON[e] ?? null);
+  }
+
+  /**
+   * Emoji yang benar-benar dikirim: dipetakan sesuai pengaturan; null = jangan kirim.
+   * mode "off" membuang SEMUA reaksi bot (kecuali "" = hapus reaksi); mode "edit" tidak mengubah emoji
+   * (penanganan loading ada di ctx.react → core/loading.js); emoji non-status lewat apa adanya.
+   */
+  mapReaction(e) {
+    const r = this.getReactions();
+    if (r.mode === "off") return e === "" ? e : null;
+    const key = typeof e === "string" ? this.reactionKey(e) : null;
+    if (!key) return e;
+    return this.isEmoji(r[key]) ? r[key] : REACTION_DEFAULTS[key];
+  }
 }
+const statusService = new StatusService();
+const clamp = statusService.clamp;
+const glyphs = statusService.glyphs;
+const makeBar = statusService.makeBar;
+const estimate = statusService.estimate;
+const renderLoading = statusService.renderLoading;
+const finishMode = statusService.finishMode;
+const startLoading = statusService.startLoading;
+const finishLoading = statusService.finishLoading;
+const plain = statusService.plain;
+const normalize = statusService.normalize;
+const layer = statusService.layer;
+const getReactions = statusService.getReactions;
+const reactBase = statusService.reactBase;
+const isEmoji = statusService.isEmoji;
+const reactionKey = statusService.reactionKey;
+const mapReaction = statusService.mapReaction;
+
+
+
+
+
 
 class Loader {
   constructor(ctx, key) {
@@ -230,76 +330,15 @@ class Loader {
   }
 }
 
-/** Mulai loading untuk perintah ini (sekali; panggilan berikutnya diabaikan selama masih aktif). */
-function startLoading(ctx, key = "wait") {
-  if (ctx._loader && !ctx._loader.done) return ctx._loader;
-  return (ctx._loader = new Loader(ctx, WAIT_KEYS.includes(key) ? key : "wait"));
-}
 
-/** Tutup loading (status: success | error | warn | info | deny). Aman dipanggil tanpa loading aktif. */
-function finishLoading(ctx, kind = "success") {
-  return ctx._loader && !ctx._loader.done ? ctx._loader.finish(kind) : Promise.resolve();
-}
 
-function plain(v) {
-  return v && typeof v === "object" && !Array.isArray(v);
-}
 
-function normalize(r) {
-  const mode = r.enabled === false ? "off" : REACTION_MODES.includes(r.mode) ? r.mode : "react";
-  const L = { ...LOADING_DEFAULTS, ...(plain(r.loading) ? r.loading : {}) };
-  L.texts = { ...LOADING_DEFAULTS.texts, ...(plain(r.loading?.texts) ? r.loading.texts : {}) };
-  L.done = { ...LOADING_DEFAULTS.done, ...(plain(r.loading?.done) ? r.loading.done : {}) };
-  return { ...r, mode, enabled: mode !== "off", loading: L };
-}
 
-function layer(db = true) {
-  const c = app.config?.react ?? {},
-    d = (db && app.db?.custom?.reactions) || {};
-  return normalize({
-    ...REACTION_DEFAULTS,
-    ...c,
-    ...d,
-    // loading digabung per tingkat: bawaan < config < dashboard
-    loading: {
-      ...(c.loading ?? {}),
-      ...(d.loading ?? {}),
-      texts: { ...(c.loading?.texts ?? {}), ...(d.loading?.texts ?? {}) },
-      done: { ...(c.loading?.done ?? {}), ...(d.loading?.done ?? {}) }
-    }
-  });
-}
 
-function getReactions() {
-  return layer(true);
-}
 
-/** Pengaturan tanpa tindihan dashboard (bawaan + app.config.react) — dasar untuk "kembalikan bawaan" & simpan selisih. */
-function reactBase() {
-  return layer(false);
-}
 
-function isEmoji(s) {
-  return typeof s === "string" && s.length <= 16 && ONE_EMOJI.test(s);
-}
 
-/** Kunci status untuk emoji kanonik atau nama; selain itu null. */
-function reactionKey(e) {
-  return REACTION_KEYS.includes(e) ? e : (CANON[e] ?? null);
-}
 
-/**
- * Emoji yang benar-benar dikirim: dipetakan sesuai pengaturan; null = jangan kirim.
- * mode "off" membuang SEMUA reaksi bot (kecuali "" = hapus reaksi); mode "edit" tidak mengubah emoji
- * (penanganan loading ada di ctx.react → core/loading.js); emoji non-status lewat apa adanya.
- */
-function mapReaction(e) {
-  const r = getReactions();
-  if (r.mode === "off") return e === "" ? e : null;
-  const key = typeof e === "string" ? reactionKey(e) : null;
-  if (!key) return e;
-  return isEmoji(r[key]) ? r[key] : REACTION_DEFAULTS[key];
-}
 
 export {
   BAR_STYLES,
@@ -319,3 +358,5 @@ export {
   reactionKey,
   mapReaction
 };
+
+export { statusService };

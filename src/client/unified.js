@@ -28,20 +28,43 @@ const md = text => ({
   }
 });
 
-/** Tebak jenis media dari mime / ekstensi. */
-function kindOf(src, mime = "", name = "") {
-  const t = `${mime} ${name} ${typeof src === "string" ? src.split("?")[0] : ""}`.toLowerCase();
-  if (/audio|\.(mp3|m4a|ogg|opus|wav|aac|flac)\b/.test(t)) return "audio";
-  if (/video|\.(mp4|mkv|webm|mov|3gp)\b/.test(t)) return "video";
-  if (/image|\.(jpe?g|png|webp|gif)\b/.test(t)) return "image";
-  return "document";
+/** unified: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
+class UnifiedService {
+  constructor() {
+    for (const k of ["kindOf", "sendUnified"]) this[k] = this[k].bind(this);
+  }
+
+  /** Tebak jenis media dari mime / ekstensi. */
+  kindOf(src, mime = "", name = "") {
+    const t = `${mime} ${name} ${typeof src === "string" ? src.split("?")[0] : ""}`.toLowerCase();
+    if (/audio|\.(mp3|m4a|ogg|opus|wav|aac|flac)\b/.test(t)) return "audio";
+    if (/video|\.(mp4|mkv|webm|mov|3gp)\b/.test(t)) return "video";
+    if (/image|\.(jpe?g|png|webp|gif)\b/.test(t)) return "image";
+    return "document";
+  }
+
+  /** Jalan pintas: kirim teks + media sekaligus. items: [src | { src, type, name, caption, mimetype }] */
+  async sendUnified(sock, jid, { title, text, items = [], footer, ...options } = {}) {
+    const u = new UnifiedRich(sock);
+    if (title) u.setTitle(title);
+    if (text) u.addText(text);
+    for (const it of items) {
+      if (it && typeof it === "object" && !Buffer.isBuffer(it) && it.src != null)
+        u.addMedia(it.src, it);
+      else u.addMedia(it);
+    }
+    if (footer) u.setFooter(footer);
+    return u.send(jid, options);
+  }
 }
+const unifiedService = new UnifiedService();
+const kindOf = unifiedService.kindOf;
+const sendUnified = unifiedService.sendUnified;
 
 class UnifiedRich {
-  #sock;
   constructor(sock) {
     if (!sock) throw new Error("Socket is required");
-    this.#sock = sock;
+    this._sock = sock;
     this._title = "";
     this._sections = [];
     this._items = []; // media menunggu unggah
@@ -93,7 +116,7 @@ class UnifiedRich {
   }
 
   /** Unggah semua media → { files, details, lines }. */
-  async #upload() {
+  async _upload() {
     const files = {};
     const details = [];
     const lines = [];
@@ -103,7 +126,7 @@ class UnifiedRich {
       i++;
       const m = await wa.prepMedia(
         { [it.kind]: it.src, ...(it.mimetype ? { mimetype: it.mimetype } : {}) },
-        { client: this.#sock.client }
+        { client: this._sock.client }
       );
       const node = m[`${it.kind}Message`];
       const mt = node.mimetype || it.mimetype || MIME[it.kind];
@@ -152,7 +175,7 @@ class UnifiedRich {
   }
 
   async build(jid, options = {}) {
-    const { files, details, lines } = await this.#upload();
+    const { files, details, lines } = await this._upload();
     const text = [...this._intro, ...lines].join("\n\n");
     const sections = [...this._sections];
     for (const l of lines) sections.push(md(l.replace(/^!\[(.*?)\].*$/, "$1")));
@@ -246,7 +269,7 @@ class UnifiedRich {
   }
 
   /** Bubble rich NATIVE (teks saja, persis format relayMessage acuan); media dikirim sebagai pesan biasa. */
-  #nativeContent(options = {}) {
+  _nativeContent(options = {}) {
     const q = options.quoted;
     const quoted = q?.key
       ? {
@@ -281,7 +304,7 @@ class UnifiedRich {
   }
 
   /** Kirim media (audio/gambar/video/dokumen) sebagai pesan biasa setelah bubble rich. */
-  async #sendMedia(jid, options = {}) {
+  async _sendMedia(jid, options = {}) {
     for (const it of this._items) {
       const content = {
         [it.kind]: it.src,
@@ -290,7 +313,7 @@ class UnifiedRich {
         ...(it.caption && it.kind !== "audio" ? { caption: it.caption } : {})
       };
       try {
-        await this.#sock.sendMessage(jid, content, { quoted: options.quoted });
+        await this._sock.sendMessage(jid, content, { quoted: options.quoted });
       } catch (e) {
         console.warn("[unified] media gagal terkirim:", e?.message || e);
       }
@@ -300,17 +323,17 @@ class UnifiedRich {
   /** Kirim: native (bubble teks + media biasa) — atau format lama (unifiedResponse + edit susulan) bila RICH_NATIVE=0. */
   async send(jid, options = {}) {
     if (nativeOn(options)) {
-      const fullMsg = wa.buildMsg(jid, this.#nativeContent(options), {
-        userJid: this.#sock.user?.id,
+      const fullMsg = wa.buildMsg(jid, this._nativeContent(options), {
+        userJid: this._sock.user?.id,
         ...options
       });
-      await relayRich(this.#sock, jid, fullMsg, options);
-      await this.#sendMedia(jid, options);
+      await relayRich(this._sock, jid, fullMsg, options);
+      await this._sendMedia(jid, options);
       return fullMsg;
     }
     const content = await this.build(jid, options);
-    const fullMsg = wa.buildMsg(jid, content, { userJid: this.#sock.user?.id, ...options });
-    await relayRich(this.#sock, jid, fullMsg, options);
+    const fullMsg = wa.buildMsg(jid, content, { userJid: this._sock.user?.id, ...options });
+    await relayRich(this._sock, jid, fullMsg, options);
     return fullMsg;
   }
 
@@ -319,10 +342,10 @@ class UnifiedRich {
     const id = key?.id ?? key;
     if (!id) throw new Error("key/id pesan yang diedit wajib");
     const native = nativeOn(options);
-    const content = native ? this.#nativeContent(options) : await this.build(jid, options);
+    const content = native ? this._nativeContent(options) : await this.build(jid, options);
     const editMsg = wa.buildMsg(jid, editEnvelope(jid, id, content), {
-      userJid: this.#sock.user?.id,
-      messageId: newMsgId(this.#sock, jid)
+      userJid: this._sock.user?.id,
+      messageId: newMsgId(this._sock, jid)
     });
     const relayOpts = {
       messageId: editMsg.key.id,
@@ -330,7 +353,7 @@ class UnifiedRich {
         ? options.additionalNodes
         : wa.signNodes(options.additionalNodes, wa.richSignOn(options))
     };
-    await this.#sock.relayMessage(jid, editMsg.message, relayOpts);
+    await this._sock.relayMessage(jid, editMsg.message, relayOpts);
     return editMsg;
   }
   async run(jid, sock, options = {}) {
@@ -338,18 +361,7 @@ class UnifiedRich {
   }
 }
 
-/** Jalan pintas: kirim teks + media sekaligus. items: [src | { src, type, name, caption, mimetype }] */
-async function sendUnified(sock, jid, { title, text, items = [], footer, ...options } = {}) {
-  const u = new UnifiedRich(sock);
-  if (title) u.setTitle(title);
-  if (text) u.addText(text);
-  for (const it of items) {
-    if (it && typeof it === "object" && !Buffer.isBuffer(it) && it.src != null)
-      u.addMedia(it.src, it);
-    else u.addMedia(it);
-  }
-  if (footer) u.setFooter(footer);
-  return u.send(jid, options);
-}
 
 export { UnifiedRich, sendUnified, kindOf };
+
+export { unifiedService };

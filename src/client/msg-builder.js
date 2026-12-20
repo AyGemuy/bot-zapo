@@ -245,16 +245,16 @@ async function awaitAll(input) {
   return deep(await input);
 }
 // relay rich: lihat client/wa/rich-relay.js (relay + edit susulan, satu implementasi untuk semua jalur)
-class Toolkit {
-  static waitAllPromises(input) {
+class ToolkitService {
+  waitAllPromises(input) {
     return awaitAll(input);
   }
   /** JSON.stringify dengan karakter non-ASCII di-escape (\\uXXXX) — dipakai unifiedResponse. */
-  static stringifyEscaped(obj) {
+  stringifyEscaped(obj) {
     return JSON.stringify(obj).replace(/[\u007f-\uffff]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
   }
   constructor() {}
-  static extractIE(text, { extract = true, hyperlink = true, citation = true, latex = true } = {}) {
+  extractIE(text, { extract = true, hyperlink = true, citation = true, latex = true } = {}) {
     return extractIE(text, {
       extract,
       hyperlink,
@@ -262,13 +262,13 @@ class Toolkit {
       latex
     });
   }
-  static async resize(buffer, x, y, fit = "cover") {
+  async resize(buffer, x, y, fit = "cover") {
     return await thumb(buffer, x, y, { fit, mime: "image/jpeg" });
   }
-  static async awaitAll(input) {
+  async awaitAll(input) {
     return await awaitAll(input);
   }
-  static async fetchBuffer(url, options = {}, config = {}) {
+  async fetchBuffer(url, options = {}, config = {}) {
     try {
       const response = await fetch(url, options);
       if (!response.ok) throw Error(`HTTP ${response.status}`);
@@ -278,7 +278,7 @@ class Toolkit {
       throw error;
     }
   }
-  static async resolveLatexDimensions(url, font_height) {
+  async resolveLatexDimensions(url, font_height) {
     const fh = font_height || 45;
     if (latexCache.has(url)) {
       const cached = latexCache.get(url);
@@ -346,7 +346,7 @@ class Toolkit {
       height: fh
     };
   }
-  static async toUrl(_client, path, mediaType = "document") {
+  async toUrl(_client, path, mediaType = "document") {
     if (!path) throw new Error("Url or buffer needed");
     const media = await wa.prepMedia(
       {
@@ -363,7 +363,7 @@ class Toolkit {
     );
     return Object.values(media)[0]?.url;
   }
-  static async resolveMedia(
+  async resolveMedia(
     _client,
     media,
     mediaType = "image",
@@ -455,7 +455,7 @@ class Toolkit {
     }
     return Toolkit.toUrl(_client, media, mediaType);
   }
-  static getMp4Duration(buffer, { silent = true } = {}) {
+  getMp4Duration(buffer, { silent = true } = {}) {
     try {
       if (!Buffer.isBuffer(buffer) || buffer.length < 8) {
         if (silent) return 0;
@@ -512,7 +512,7 @@ class Toolkit {
       throw err;
     }
   }
-  static getMp4Preview(
+  getMp4Preview(
     videoBuffer,
     { time, result = "buffer", resize = true, width = 300, height = 300, silent = true } = {}
   ) {
@@ -549,6 +549,7 @@ class Toolkit {
     });
   }
 }
+const Toolkit = new ToolkitService();
 class BaseBuilder {
   constructor() {
     this._title = "";
@@ -600,21 +601,14 @@ class BaseBuilder {
     Object.assign(this._extraPayload, obj);
     return this;
   }
-  static async resize(buffer, x, y, fit = "cover") {
-    return await Toolkit.resize(buffer, x, y, fit);
-  }
-  static async fetchBuffer(url, options = {}, config = {}) {
-    return await Toolkit.fetchBuffer(url, options, config);
-  }
 }
 class Button extends BaseBuilder {
-  #client;
   constructor(client) {
     super();
     if (!client) {
       throw new Error("Socket is required");
     }
-    this.#client = client;
+    this._client = client;
     this._buttons = [];
     this._data;
     this._currentSelectionIndex = -1;
@@ -678,7 +672,7 @@ class Button extends BaseBuilder {
     if (thumbnail) {
       const buf = Buffer.isBuffer(thumbnail)
         ? thumbnail
-        : await BaseBuilder.fetchBuffer(
+        : await Toolkit.fetchBuffer(
             thumbnail,
             {},
             {
@@ -686,7 +680,7 @@ class Button extends BaseBuilder {
             }
           );
       if (buf.length > 0) {
-        jpegThumbnail = await BaseBuilder.resize(buf, LOCATION_THUMB, LOCATION_THUMB);
+        jpegThumbnail = await Toolkit.resize(buf, LOCATION_THUMB, LOCATION_THUMB);
       }
     }
     this._data = {
@@ -1243,7 +1237,7 @@ class Button extends BaseBuilder {
     };
     return this;
   }
-  static paramsList = {
+  paramsList = {
     limited_time_offer: {
       text: "string",
       url: "string",
@@ -1272,7 +1266,7 @@ class Button extends BaseBuilder {
     let hasMedia = !!this._data;
     if (this._data) {
       try {
-        media = await wa.prepMedia(this._data, { upload: this.#client.waUploadToServer });
+        media = await wa.prepMedia(this._data, { upload: this._client.waUploadToServer });
       } catch (e) {
         if (String(e).includes("Invalid media type")) media = this._data;
         else {
@@ -1359,7 +1353,7 @@ class Button extends BaseBuilder {
       ],
       ...options
     };
-    return await relayRich(this.#client, msg.key.remoteJid, msg, relayOpts);
+    return await relayRich(this._client, msg.key.remoteJid, msg, relayOpts);
   }
   setButton(name, params) {
     return this.addButton(name, params);
@@ -1369,13 +1363,12 @@ class Button extends BaseBuilder {
   }
 }
 class ButtonV2 extends BaseBuilder {
-  #client;
   constructor(client) {
     super();
     if (!client) {
       throw new Error("Socket is required");
     }
-    this.#client = client;
+    this._client = client;
     this._image;
     this._data;
     this._buttons = [];
@@ -1473,7 +1466,7 @@ class ButtonV2 extends BaseBuilder {
     if (thumbnail) {
       const buf = Buffer.isBuffer(thumbnail)
         ? thumbnail
-        : await BaseBuilder.fetchBuffer(
+        : await Toolkit.fetchBuffer(
             thumbnail,
             {},
             {
@@ -1481,7 +1474,7 @@ class ButtonV2 extends BaseBuilder {
             }
           );
       if (buf.length > 0) {
-        jpegThumbnail = await BaseBuilder.resize(buf, LOCATION_THUMB, LOCATION_THUMB);
+        jpegThumbnail = await Toolkit.resize(buf, LOCATION_THUMB, LOCATION_THUMB);
       }
     }
     this._title = name;
@@ -1493,10 +1486,10 @@ class ButtonV2 extends BaseBuilder {
     const _thumbnail = this._rawThumb
       ? this._rawThumb
       : this._image
-      ? await BaseBuilder.resize(
+      ? await Toolkit.resize(
           Buffer.isBuffer(this._image)
             ? this._image
-            : await BaseBuilder.fetchBuffer(
+            : await Toolkit.fetchBuffer(
                 this._image,
                 {},
                 {
@@ -1542,7 +1535,7 @@ class ButtonV2 extends BaseBuilder {
   async send(jid, { ...options } = {}) {
     if (this._buttons.length < 1) throw new Error("ButtonV2 requires at least one button");
     const msg = await this.build(jid, options);
-    await this.#client.relayMessage(msg.key.remoteJid, msg.message, {
+    await this._client.relayMessage(msg.key.remoteJid, msg.message, {
       messageId: msg.key.id,
       additionalNodes: [
         {
@@ -1577,13 +1570,12 @@ class ButtonV2 extends BaseBuilder {
   }
 }
 class Carousel extends BaseBuilder {
-  #client;
   constructor(client) {
     super();
     if (!client) {
       throw new Error("Socket is required");
     }
-    this.#client = client;
+    this._client = client;
     this._cards = [];
   }
   loadFrom(msg) {
@@ -1669,7 +1661,7 @@ class Carousel extends BaseBuilder {
   }
   async send(jid, { ...options } = {}) {
     const msg = this.build(jid, options);
-    await this.#client.relayMessage(msg.key.remoteJid, msg.message, {
+    await this._client.relayMessage(msg.key.remoteJid, msg.message, {
       messageId: msg.key.id,
       additionalNodes: [
         {
@@ -1703,217 +1695,10 @@ class Carousel extends BaseBuilder {
     return this.send(jid, options);
   }
 }
-class AIRich extends BaseBuilder {
-  #client;
-  constructor(client) {
-    if (!client) {
-      throw new Error("Socket is required");
-    }
-    super();
-    this.#client = client;
-    this._contextInfo = {};
-    this._submessages = [];
-    this._sections = [];
-    this._richResponseSources = [];
-    this._pendingUploads = [];
-    this._attachments = []; // media (video) dikirim sebagai pesan biasa setelah bubble rich
-    this._ids = new Map(); // id → section (API ID/edit gaya AIRich 4.7)
-    this._responseId = crypto.randomUUID();
-    this._botResponseId = crypto.randomUUID();
-    this._lastMessageKey = null;
-    this._needsUnified = false; // widget dll. hanya tampil di unifiedResponse
-    this._dynamic = true; // id respons baru tiap build()
-  }
-  // ───────── API ID / edit / muat ulang (porting AIRich 4.7) ─────────
-  setResponseId(id) {
-    if (typeof id !== "string") throw new TypeError("ID must be a string");
-    this._responseId = id;
-    this._dynamic = false;
-    return this;
-  }
-  refreshResponseId() {
-    this._responseId = crypto.randomUUID();
-    return this;
-  }
-  setBotResponseId(id) {
-    if (typeof id !== "string") throw new TypeError("ID must be a string");
-    this._botResponseId = id;
-    this._dynamic = false;
-    return this;
-  }
-  refreshBotResponseId() {
-    this._botResponseId = crypto.randomUUID();
-    return this;
-  }
-  createAlert(type) {
-    return { messageType: 2, messageText: `[ UNSUPPORTED_TYPE - ${type}]` };
-  }
-  hasId(id) {
-    return typeof id === "string" && this._ids.has(id);
-  }
-  getIds() {
-    return [...this._ids.keys()];
-  }
-  #target(target) {
-    const [id, offset = 0] = Array.isArray(target) ? target : [target, 0];
-    if (typeof id !== "string" || !id) throw new TypeError("Target harus id atau [id, offset]");
-    if (!Number.isInteger(offset)) throw new TypeError("Offset harus bilangan bulat");
-    const sec = this._ids.get(id);
-    if (!sec) throw new Error(`Item "${id}" tidak ditemukan (ada: ${this.getIds().join(", ") || "-"})`);
-    const base = this._sections.indexOf(sec);
-    if (base < 0) throw new Error(`Item "${id}" sudah tidak ada di daftar section`);
-    const index = base + offset;
-    if (index < 0 || index >= this._sections.length)
-      throw new RangeError(`Target "${id}" offset ${offset} di luar jangkauan`);
-    return { id, offset, index };
-  }
-  /** Beri id pada section ke-`index` agar bisa dirujuk replace / insertAt / delete / peek. */
-  assignId(index, id) {
-    if (!Number.isInteger(index) || index < 0 || index >= this._sections.length)
-      throw new RangeError(`Index ${index} di luar jangkauan (0-${this._sections.length - 1})`);
-    if (typeof id !== "string" || !id) throw new TypeError("Id harus string");
-    if (this._ids.has(id)) throw new Error(`Id "${id}" sudah dipakai`);
-    for (const [k, v] of this._ids) if (v === this._sections[index]) this._ids.delete(k);
-    this._ids.set(id, this._sections[index]);
-    return this;
-  }
-  peek(id) {
-    const section = this._ids.get(id);
-    if (!section) return null;
-    const i = this._sections.indexOf(section);
-    const aligned = this._submessages.length === this._sections.length;
-    return { id, index: i, section, submessage: aligned ? this._submessages[i] : null };
-  }
-  delete(target) {
-    const { id, index } = this.#target(target);
-    const aligned = this._submessages.length === this._sections.length;
-    this._sections.splice(index, 1);
-    if (aligned) this._submessages.splice(index, 1);
-    for (const [k, v] of this._ids) if (!this._sections.includes(v)) this._ids.delete(k);
-    void id;
-    return this;
-  }
-  get sections() {
-    return this._sections;
-  }
-  get items() {
-    return this._sections.flatMap(sec => {
-      const vm = sec?.view_model;
-      return Array.isArray(vm?.primitives) ? vm.primitives : vm?.primitive ? [vm.primitive] : [];
-    });
-  }
-  /** Dipakai wrapper add*: pindahkan hasil tambah (ekor array) ke posisi replace/insertAt dan daftarkan id. */
-  _place(before, { id, replace, insertAt } = {}) {
-    const newS = this._sections.splice(before.s);
-    const newM = this._submessages.splice(before.m);
-    const aligned = before.s === before.m; // sebelum menambah, section & submessage sejajar
-    const put = (index, remove) => {
-      this._sections.splice(index, remove, ...newS);
-      if (aligned) this._submessages.splice(index, remove, ...newM);
-      else this._submessages.push(...newM);
-    };
-    if (replace !== undefined && replace !== null && replace !== "") {
-      const t = this.#target(replace);
-      const old = this._sections[t.index];
-      const oldId = [...this._ids].find(([, v]) => v === old)?.[0];
-      this._ids.delete(oldId);
-      put(t.index, 1);
-      if (!id && oldId && newS[0]) this._ids.set(oldId, newS[0]);
-    } else if (insertAt !== undefined && insertAt !== null && insertAt !== "") {
-      const t = this.#target(insertAt);
-      put(t.offset < 0 ? t.index : t.index + 1, 0);
-    } else {
-      this._sections.push(...newS);
-      this._submessages.push(...newM);
-    }
-    if (id) {
-      if (typeof id !== "string") throw new TypeError("Id harus string");
-      if (this._ids.has(id) && this._ids.get(id) !== newS[0]) throw new Error(`Id "${id}" sudah dipakai`);
-      if (newS[0]) this._ids.set(id, newS[0]);
-    }
-    return this;
-  }
-  /** Muat pesan rich yang sudah ada (hasil build/relay) supaya bisa diubah lalu di-edit. */
-  loadFrom(msg) {
-    if (!msg) throw new Error("AI Rich message needed");
-    const message = msg.message ?? msg;
-    const rich =
-      message?.botForwardedMessage?.message?.richResponseMessage ??
-      message?.botForwardedMessage?.richResponseMessage ??
-      message?.richResponseMessage;
-    if (!rich) throw new Error("richResponseMessage not found");
-    this._title = message?.messageContextInfo?.botMetadata?.messageDisclaimerText ?? "";
-    this._contextInfo = structuredClone(rich.contextInfo ?? {});
-    this._submessages = Array.isArray(rich.submessages) ? structuredClone(rich.submessages) : [];
-    this._sections = [];
-    try {
-      const data = rich.unifiedResponse?.data;
-      if (data) {
-        const json = JSON.parse(Buffer.from(data, "base64").toString("utf8"));
-        if (Array.isArray(json?.sections)) this._sections = structuredClone(json.sections);
-        if (json?.response_id) this._responseId = json.response_id;
-      }
-    } catch {}
-    const botId = message?.messageContextInfo?.botMetadata?.botResponseId;
-    if (botId) this._botResponseId = botId;
-    this._dynamic = false;
-    this._ids = new Map();
-    this._extraPayload = {};
-    for (const [k, v] of Object.entries(message))
-      if (!["messageContextInfo", "botForwardedMessage", "richResponseMessage"].includes(k))
-        this._extraPayload[k] = structuredClone(v);
-    return this;
-  }
-  addFOAText(text) {
-    if (typeof text !== "string") throw new TypeError("Text must be a string");
-    this._submessages.push({ messageType: 2, messageText: text });
-    this._sections.push(AIRich.newLayout("Single", { text, __typename: "FOATextPrimitive" }));
-    return this;
-  }
-  addMetadata(text) {
-    if (typeof text !== "string") throw new TypeError("Text must be a string");
-    this._submessages.push({ messageType: 2, messageText: text });
-    this._sections.push(AIRich.newLayout("Single", { text, __typename: "GenAIMetadataTextPrimitive" }));
-    return this;
-  }
-  /** Widget (GenAI3PExtWidget): data = objek atau array objek { title, header, sections, actions:[{label,id,state,kind,toast}], body }. */
-  addWidget(data, { layout, ...options } = {}) {
-    const ok = d => d && typeof d === "object" && !Array.isArray(d);
-    if (!(ok(data) || (Array.isArray(data) && data.length && data.every(ok))))
-      throw new TypeError("Widget must be an object or an array of objects");
-    const isArray = Array.isArray(data);
-    const widgets = (isArray ? data : [data]).map(item => ({
-      __typename: "GenAI3PExtWidgetPrimitive",
-      header: {
-        __typename: "GenAI3PExtWidgetStandardHeader",
-        title: item.title ?? "",
-        ...(item.header ?? {})
-      },
-      body: {
-        __typename: "GenAI3PExtCalendarEventList",
-        sections: item.sections ?? [],
-        ctas: (item.actions ?? []).map(a => ({
-          __typename: "GenAI3PExtWidgetCTA",
-          label: a.label ?? "",
-          state: a.state ?? "PENDING",
-          kind: a.kind ?? "OTHER",
-          tool_call_id: String(a.tool_call_id ?? a.id ?? ""),
-          ...(a.toast && {
-            toast: { __typename: "GenAI3PExtWidgetToast", label: a.toast.label ?? a.label ?? "" }
-          })
-        })),
-        ...(item.body ?? {})
-      }
-    }));
-    this._needsUnified = true;
-    this._submessages.push(this.createAlert("GenAI3PExtWidgetStandardHeader"));
-    this._sections.push(
-      AIRich.newLayout(layout ?? (isArray ? "HScroll" : "Single"), isArray ? widgets : widgets[0], options)
-    );
-    return this;
-  }
+/** Pembantu layout/tabel/kode untuk pesan rich (instance, tanpa static) — dipakai AIRich & serialize. */
+class RichLayout {
   /** metadata verifikasi respons bot (porting AIRich 4.7): bukti tanda tangan + rantai sertifikat berbentuk bot-asli. */
-  static generateVerificationMetadata() {
+  generateVerificationMetadata() {
     const sigHead = Buffer.from(`BOT.MessageBuilderV${MESSAGE_BUILDER_VERSION}-VerificationSignature.Metadata`);
     const certHead = Buffer.from(`BOT.MessageBuilderV${MESSAGE_BUILDER_VERSION}-CertificateChain.Metadata`);
     const fill = (head, n) => Buffer.concat([head, crypto.randomBytes(n - head.length)]).toString("base64");
@@ -1923,25 +1708,7 @@ class AIRich extends BaseBuilder {
       ]
     };
   }
-  /** Bangun pesan EDIT (botForwardedMessage → protocolMessage MESSAGE_EDIT) untuk pesan rich berid `targetId`. */
-  async buildEdit(targetJid, targetId, { msg, messageId, ...options } = {}) {
-    const built = msg ?? (await this.build(options));
-    return wa.buildMsg(targetJid, editEnvelope(targetJid, targetId, built), {
-      userJid: this.#client.user?.id,
-      messageId: messageId || newMsgId(this.#client, targetJid)
-    });
-  }
-  /** Edit pesan rich terkirim; jid/id default ke pesan terakhir yang dikirim instans ini. */
-  async sendEdit(jid, id, { msg, messageId, additionalNodes, ...options } = {}) {
-    jid = jid ?? this._lastMessageKey?.remoteJid;
-    id = id ?? this._lastMessageKey?.id;
-    if (!jid) throw new Error("JID is required");
-    if (!id) throw new Error("Message id is required");
-    const e = await this.buildEdit(jid, id, { msg, messageId, ...options });
-    await this.#client.relayMessage(jid, e.message, { messageId: e.key.id, additionalNodes });
-    return e;
-  }
-  static newLayout(name, data, extra = {}) {
+  newLayout(name, data, extra = {}) {
     return {
       ...extra,
       view_model: {
@@ -1950,709 +1717,7 @@ class AIRich extends BaseBuilder {
       }
     };
   }
-  addSubmessage(submessage) {
-    const items = Array.isArray(submessage) ? submessage : [submessage];
-    for (const item of items) {
-      if (typeof item !== "object" || item === null || Array.isArray(item)) {
-        throw new TypeError("Submessage must be a plain object or array of plain objects");
-      }
-      this._submessages.push(item);
-    }
-    return this;
-  }
-  addSection(section) {
-    const items = Array.isArray(section) ? section : [section];
-    for (const item of items) {
-      if (typeof item !== "object" || item === null || Array.isArray(item)) {
-        throw new TypeError("Section must be a plain object or array of plain objects");
-      }
-      this._sections.push(item);
-    }
-    return this;
-  }
-  addText(text, { hyperlink = true, citation = true, latex = true } = {}) {
-    if (typeof text != "string") {
-      throw new TypeError("Text must be a string");
-    }
-    const extractedIE = extractIE(text, {
-      hyperlink,
-      citation,
-      latex
-    });
-    this._submessages.push({
-      messageType: 2,
-      messageText: readable(text)
-    });
-    if (this._sections.length > 0) {
-      const last = this._sections.at(-1);
-      const lastType = last?.view_model?.primitive?.__typename;
-      const lastText = last?.view_model?.primitive?.text;
-      if (lastType && lastType !== "GenAIMarkdownTextUXPrimitive" && lastText !== " ") {
-        this._sections.push(
-          AIRich.newLayout("Single", {
-            text: " ",
-            __typename: "GenAIMarkdownTextUXPrimitive"
-          })
-        );
-      }
-    }
-    this._sections.push(
-      AIRich.newLayout("Single", {
-        text: extractedIE.text,
-        ...(extractedIE.inline_entities.length && {
-          inline_entities: extractedIE.inline_entities
-        }),
-        __typename: "GenAIMarkdownTextUXPrimitive"
-      })
-    );
-    return this;
-  }
-  addCode(language, code) {
-    if (typeof language !== "string" || typeof code !== "string") {
-      throw new TypeError("Language and code must be a string");
-    }
-    const cleanCode = code.replaceAll(/^[\r\n]+|[\r\n]+$/g, "");
-    const meta = AIRich.tokenizer(cleanCode, language);
-    this._submessages.push({
-      messageType: 5,
-      codeMetadata: {
-        codeLanguage: language,
-        codeBlocks: meta.codeBlock
-      }
-    });
-    this._sections.push(
-      AIRich.newLayout("Single", {
-        language,
-        code_blocks: meta.unified_codeBlock,
-        __typename: "GenAICodeUXPrimitive"
-      })
-    );
-    return this;
-  }
-  addTable(table, { hyperlink = true, citation = true, latex = true } = {}) {
-    if (!Array.isArray(table)) {
-      throw new TypeError("Table must be an array");
-    }
-    const meta = AIRich.toTableMetadata(table, {
-      hyperlink,
-      citation,
-      latex
-    });
-    this._submessages.push({
-      messageType: 4,
-      tableMetadata: {
-        title: meta.title,
-        rows: meta.rows.map(r => ({ ...r, items: r.items.map(readable) }))
-      }
-    });
-    this._sections.push(
-      AIRich.newLayout("Single", {
-        rows: meta.unified_rows,
-        __typename: "GenATableUXPrimitive"
-      })
-    );
-    return this;
-  }
-  addSource(sources = []) {
-    if (!(
-      Array.isArray(sources) &&
-      (sources.every(item => typeof item === "string") ||
-        sources.every(item => Array.isArray(item) && item.every(v => typeof v === "string")))
-    )) {
-      throw new TypeError("Sources must be a string array or an array of string arrays");
-    }
-    if (sources.every(item => typeof item === "string")) {
-      sources = [sources];
-    }
-    this._submessages.push({
-      messageType: 2,
-      messageText: sources
-        .map(([, url, text]) => `🔗 ${text ? `${text}: ` : ""}${url ?? ""}`.trim())
-        .join("\n")
-    });
-    const source = sources.map(([icon, url, text]) => ({
-      source_type: "THIRD_PARTY",
-      source_display_name: text ?? "",
-      source_subtitle: "AI",
-      source_url: url ?? "",
-      favicon: {
-        url: Toolkit.resolveMedia(this.#client, icon ?? "", "image"),
-        mime_type: "image/jpeg",
-        width: 16,
-        height: 16
-      }
-    }));
-    this._sections.push(
-      AIRich.newLayout("Single", {
-        sources: source,
-        __typename: "GenAISearchResultPrimitive"
-      })
-    );
-    return this;
-  }
-  addReels(reelsItems = []) {
-    if (!(
-      (reelsItems && typeof reelsItems === "object" && !Array.isArray(reelsItems)) ||
-      (Array.isArray(reelsItems) &&
-        reelsItems.every(item => item && typeof item === "object" && !Array.isArray(item)))
-    )) {
-      throw new TypeError("Reels items must be an object or an array of objects");
-    }
-    if (!Array.isArray(reelsItems)) {
-      reelsItems = [reelsItems];
-    }
-    const reels = reelsItems.map(item => ({
-      ...item,
-      _avatar: Toolkit.resolveMedia(
-        this.#client,
-        item.profileIconUrl ?? item.profile_url ?? item.profile ?? "",
-        "image"
-      ),
-      _thumbnail: Toolkit.resolveMedia(
-        this.#client,
-        item.thumbnailUrl ?? item.thumbnail ?? "",
-        "image"
-      )
-    }));
-    this._submessages.push({
-      messageType: 9,
-      contentItemsMetadata: {
-        contentType: 1,
-        itemsMetadata: reels.map(item => ({
-          reelItem: {
-            title: item.username ?? "",
-            profileIconUrl: item._avatar,
-            thumbnailUrl: item._thumbnail,
-            videoUrl: item.videoUrl ?? item.url ?? ""
-          }
-        }))
-      }
-    });
-    reels.forEach((item, idx) => {
-      this._richResponseSources.push({
-        provider: "KARL",
-        thumbnailCDNURL: item._thumbnail,
-        sourceProviderURL: item.videoUrl ?? item.url ?? "",
-        sourceQuery: "",
-        faviconCDNURL: item._avatar,
-        citationNumber: idx + 1,
-        sourceTitle: item.username ?? ""
-      });
-    });
-    this._sections.push(
-      AIRich.newLayout(
-        "HScroll",
-        reels.map(item => ({
-          reels_url: item.videoUrl ?? item.url ?? "",
-          thumbnail_url: item._thumbnail,
-          creator: item.username ?? item.title ?? "",
-          avatar_url: item._avatar,
-          reels_title: item.reels_title ?? item.title ?? "",
-          likes_count: item.likes_count ?? item.like ?? 0,
-          shares_count: item.shares_count ?? item.share ?? 0,
-          view_count: item.view_count ?? item.view ?? 0,
-          reel_source: item.reel_source ?? item.source ?? "IG",
-          is_verified: !!(item.is_verified || item.verified),
-          __typename: "GenAIReelPrimitive"
-        }))
-      )
-    );
-    return this;
-  }
-  addImage(imageUrl, { resolveUrl = false } = {}) {
-    if (!(
-      typeof imageUrl === "string" ||
-      Buffer.isBuffer(imageUrl) ||
-      (Array.isArray(imageUrl) && imageUrl.every(v => typeof v === "string" || Buffer.isBuffer(v)))
-    )) {
-      throw new TypeError("imageUrl must be string | buffer | array of string/buffer");
-    }
-    const list = Array.isArray(imageUrl)
-      ? imageUrl.map(v => {
-          const url = Toolkit.resolveMedia(this.#client, v, "image", {
-            resolveUrl
-          });
-          return {
-            imagePreviewUrl: url,
-            imageHighResUrl: url,
-            sourceUrl: url
-          };
-        })
-      : (() => {
-          const url = Toolkit.resolveMedia(this.#client, imageUrl, "image", {
-            resolveUrl
-          });
-          return [
-            {
-              imagePreviewUrl: url,
-              imageHighResUrl: url,
-              sourceUrl: url
-            }
-          ];
-        })();
-    this._submessages.push({
-      messageType: 1,
-      gridImageMetadata: {
-        gridImageUrl: {
-          imagePreviewUrl: list[0]?.imagePreviewUrl
-        },
-        imageUrls: list
-      }
-    });
-    list.forEach(({ imagePreviewUrl }) => {
-      this._sections.push(
-        AIRich.newLayout("Single", {
-          media: {
-            url: imagePreviewUrl,
-            mime_type: "image/png"
-          },
-          imagine_type: "IMAGE",
-          status: {
-            status: "READY"
-          },
-          __typename: "GenAIImaginePrimitive"
-        })
-      );
-    });
-    return this;
-  }
-  addVideo(videoUrl, { autoFill = false } = {}) {
-    function isObjectVideo(v) {
-      return v && typeof v === "object" && v.url;
-    }
-    const isValidPrimitive =
-      typeof videoUrl === "string" ||
-      Buffer.isBuffer(videoUrl) ||
-      isObjectVideo(videoUrl) ||
-      (Array.isArray(videoUrl) &&
-        videoUrl.every(v => typeof v === "string" || Buffer.isBuffer(v) || isObjectVideo(v)));
-    if (!isValidPrimitive) {
-      throw new TypeError("videoUrl must be string | buffer | object | array");
-    }
-    const items = Array.isArray(videoUrl) ? videoUrl : [videoUrl];
-    items.forEach(item => {
-      const isObject = isObjectVideo(item);
-      this._attachments.push({
-        kind: "video",
-        src: Buffer.isBuffer(item) ? item : isObject ? item.url : { url: item }
-      });
-      const url = isObject
-        ? Toolkit.resolveMedia(this.#client, item.url ?? "", "video")
-        : Toolkit.resolveMedia(this.#client, item, "video");
-      const bufferPromise = autoFill
-        ? Promise.resolve(url).then(u => Toolkit.fetchBuffer(u))
-        : null;
-      const file_length =
-        isObject && item.file_length != null
-          ? item.file_length
-          : autoFill
-            ? bufferPromise.then(b => b?.length ?? 0)
-            : 0;
-      const duration =
-        isObject && item.duration != null
-          ? item.duration
-          : autoFill
-            ? bufferPromise.then(b =>
-                Toolkit.getMp4Duration(b, {
-                  silent: true
-                })
-              )
-            : 0;
-      const thumbnail =
-        isObject && item.thumbnail
-          ? Toolkit.resolveMedia(this.#client, item.thumbnail, "image", {
-              result: "base64",
-              resize: true,
-              width: 300,
-              height: 300
-            })
-          : autoFill
-            ? bufferPromise
-              ? bufferPromise.then(b =>
-                  Toolkit.getMp4Preview(b, {
-                    time: 0,
-                    result: "base64"
-                  })
-                )
-              : null
-            : null;
-      this._sections.push(
-        AIRich.newLayout("Single", {
-          media: {
-            url,
-            mime_type: isObject ? (item.mime_type ?? "video/mp4") : "video/mp4",
-            file_length,
-            duration
-          },
-          imagine_type: "ANIMATE",
-          status: {
-            status: "READY"
-          },
-          thumbnail: {
-            raw_media: thumbnail
-          },
-          __typename: "GenAIImaginePrimitive"
-        })
-      );
-    });
-    return this;
-  }
-  addProduct(data = {}) {
-    if (!(
-      (data && typeof data === "object" && !Array.isArray(data)) ||
-      (Array.isArray(data) &&
-        data.every(item => item && typeof item === "object" && !Array.isArray(item)))
-    )) {
-      throw new TypeError("Product items must be an object or an array of objects");
-    }
-    const items = Array.isArray(data) ? data : [data];
-    this._submessages.push({
-      messageType: 2,
-      messageText: items
-        .map(it =>
-          [
-            `🛍️ **${it.title ?? ""}**${it.brand ? ` — ${it.brand}` : ""}`,
-            it.sale_price ? `${it.sale_price} (normal ${it.price ?? "-"})` : it.price,
-            it.product_url ?? it.url
-          ]
-            .filter(Boolean)
-            .join("\n")
-        )
-        .join("\n\n")
-    });
-    const product = items.map(item => ({
-      title: item.title,
-      brand: item.brand,
-      price: item.price,
-      sale_price: item.sale_price,
-      product_url: item.product_url ?? item.url,
-      image: {
-        url: Toolkit.resolveMedia(this.#client, item.image_url ?? item.image, "image")
-      },
-      additional_images: [
-        {
-          url: Toolkit.resolveMedia(this.#client, item.icon_url ?? item.icon, "image")
-        }
-      ],
-      __typename: "GenAIProductItemCardPrimitive"
-    }));
-    if (this._sections.length > 0) {
-      this._sections.push(
-        AIRich.newLayout("Single", {
-          text: " ",
-          __typename: "GenAIMarkdownTextUXPrimitive"
-        })
-      );
-    }
-    this._sections.push(
-      AIRich.newLayout(
-        Array.isArray(data) ? "HScroll" : "Single",
-        Array.isArray(data) ? product : product[0]
-      )
-    );
-    return this;
-  }
-  addPost(data = {}) {
-    if (!(
-      (data && typeof data === "object" && !Array.isArray(data)) ||
-      (Array.isArray(data) &&
-        data.every(item => item && typeof item === "object" && !Array.isArray(item)))
-    )) {
-      throw new TypeError("Post items must be an object or an array of objects");
-    }
-    const posts = Array.isArray(data) ? data : [data];
-    this._submessages.push({
-      messageType: 2,
-      messageText: posts
-        .map(p =>
-          [
-            `**${p.title ?? ""}**${p.username ? ` (${p.username})` : ""}`,
-            p.subtitle,
-            p.post_caption ?? p.caption,
-            p.post_url ?? p.url
-          ]
-            .filter(Boolean)
-            .join("\n")
-        )
-        .join("\n\n")
-    });
-    const primitives = posts.map(p => ({
-      title: p.title ?? "",
-      subtitle: p.subtitle ?? "",
-      username: p.username ?? "",
-      profile_picture_url: Toolkit.resolveMedia(
-        this.#client,
-        p.profile_picture_url ?? p.profile_url ?? p.profile ?? "",
-        "image"
-      ),
-      is_verified: !!(p.is_verified || p.verified),
-      thumbnail_url: Toolkit.resolveMedia(
-        this.#client,
-        p.thumbnail_url ?? p.thumbnail ?? "",
-        "image"
-      ),
-      post_caption: p.post_caption ?? p.caption ?? "",
-      likes_count: p.likes_count ?? p.like ?? 0,
-      comments_count: p.comments_count ?? p.comment ?? 0,
-      shares_count: p.shares_count ?? p.share ?? 0,
-      post_url: p.post_url ?? p.url ?? "",
-      post_deeplink: p.post_deeplink ?? p.deeplink ?? "",
-      source_app: p.source_app || p.source || "INSTAGRAM",
-      footer_label: p.footer_label ?? p.footer ?? "",
-      footer_icon: Toolkit.resolveMedia(this.#client, p.footer_icon ?? p.icon ?? "", "image"),
-      is_carousel: posts.length > 1,
-      orientation: p.orientation ?? "LANDSCAPE",
-      post_type: p.post_type ?? "VIDEO",
-      __typename: "GenAIPostPrimitive"
-    }));
-    this._sections.push(AIRich.newLayout("HScroll", primitives));
-    return this;
-  }
-  addTip(text) {
-    this._submessages.push({
-      messageType: 2,
-      messageText: text
-    });
-    this._sections.push(
-      AIRich.newLayout("Single", {
-        text,
-        __typename: "GenAIMetadataTextPrimitive"
-      })
-    );
-    return this;
-  }
-  addSuggest(suggestion, { scroll = true, layout } = {}) {
-    if (!(
-      typeof suggestion === "string" ||
-      (Array.isArray(suggestion) && suggestion.every(v => typeof v === "string"))
-    )) {
-      throw new TypeError("Suggestion must be a string or array of strings");
-    }
-    const suggest = Array.isArray(suggestion)
-      ? suggestion.map(text => ({
-          prompt_text: text,
-          prompt_type: "SUGGESTED_PROMPT",
-          __typename: "GenAIFollowUpSuggestionPillPrimitive"
-        }))
-      : [
-          {
-            prompt_text: suggestion,
-            prompt_type: "SUGGESTED_PROMPT",
-            __typename: "GenAIFollowUpSuggestionPillPrimitive"
-          }
-        ];
-    this._submessages.push({
-      messageType: 2,
-      messageText: `💡 ${suggest.map(x => x.prompt_text).join(" • ")}`
-    });
-    const type = layout ?? (suggest.length === 1 ? "Single" : scroll ? "HScroll" : "ActionRow");
-    this._sections.push(
-      AIRich.newLayout(type, type === "Single" ? suggest[0] : suggest, {
-        __typename: "GenAIUnifiedResponseSection"
-      })
-    );
-    return this;
-  }
-  addHeading(text) {
-    if (typeof text !== "string" || !text)
-      throw new TypeError("addHeading(text) requires a non-empty string");
-    this._submessages.push({
-      messageType: 2,
-      messageText: text
-    });
-    this._sections.push(
-      AIRich.newLayout("Single", {
-        text,
-        __typename: "FOATextPrimitive"
-      })
-    );
-    return this;
-  }
-  addDivider() {
-    this._submessages.push({
-      messageType: 2,
-      messageText: "---"
-    });
-    this._sections.push(
-      AIRich.newLayout("Single", {
-        __typename: "GenAIDividerPrimitive"
-      })
-    );
-    return this;
-  }
-  addSpacer(spacing = 1) {
-    if (typeof spacing !== "number" || spacing < 0)
-      throw new TypeError("addSpacer(spacing) requires a non-negative number");
-    this._sections.push(
-      AIRich.newLayout("Single", {
-        spacing,
-        __typename: "GenAISpacerPrimitive"
-      })
-    );
-    return this;
-  }
-  addLatex(expression) {
-    if (expression && typeof expression === "object")
-      expression = expression.expression ?? expression.latex ?? "";
-    if (typeof expression !== "string" || !expression)
-      throw new TypeError("addLatex(expression) requires a non-empty string");
-    this._submessages.push({
-      messageType: 8,
-      latexMetadata: {
-        text: expression,
-        expressions: [
-          {
-            latexExpression: expression
-          }
-        ]
-      }
-    });
-    this._sections.push(
-      AIRich.newLayout("Single", {
-        latex_expression: expression,
-        __typename: "GenAILatexUXPrimitive"
-      })
-    );
-    return this;
-  }
-  addTask(data = {}) {
-    if (!data?.title) throw new TypeError('addTask() requires a "title"');
-    this._submessages.push({
-      messageType: 2,
-      messageText: `Tugas: ${data.title}`
-    });
-    this._sections.push(
-      AIRich.newLayout("Single", {
-        task_id: data.task_id ?? "",
-        title: data.title,
-        subtitle: data.subtitle ?? "",
-        status: data.status ?? "IN_PROGRESS",
-        __typename: "GenAITaskPrimitive"
-      })
-    );
-    if (data.textFallback !== false) {
-      const fallbackText = data.subtitle ? `${data.title} — ${data.subtitle}` : data.title;
-      this._sections.push(
-        AIRich.newLayout("Single", {
-          text: `Tugas: ${fallbackText}`,
-          __typename: "FOATextPrimitive"
-        })
-      );
-    }
-    return this;
-  }
-  addThinkingStatus(
-    title,
-    {
-      icon = "THINKING",
-      is_in_progress = true,
-      target_secondary_screen_id,
-      target_secondary_screen_tab_id,
-      textFallback = true
-    } = {}
-  ) {
-    if (typeof title !== "string" || !title)
-      throw new TypeError("addThinkingStatus(title) requires a non-empty string");
-    this._submessages.push({
-      messageType: 2,
-      messageText: title
-    });
-    const primitive = {
-      title,
-      icon,
-      is_in_progress,
-      meta_search_apps: [],
-      __typename: "GenAIBotThinkingStatusPrimitive"
-    };
-    if (target_secondary_screen_id != null)
-      primitive.target_secondary_screen_id = target_secondary_screen_id;
-    if (target_secondary_screen_tab_id != null)
-      primitive.target_secondary_screen_tab_id = target_secondary_screen_tab_id;
-    this._sections.push(AIRich.newLayout("Single", primitive));
-    if (textFallback) {
-      this._sections.push(
-        AIRich.newLayout("Single", {
-          text: title,
-          __typename: "FOATextPrimitive"
-        })
-      );
-    }
-    return this;
-  }
-  addProgressStatus(
-    title,
-    {
-      icon = "SEARCH",
-      is_in_progress = true,
-      target_secondary_screen_id,
-      target_secondary_screen_tab_id
-    } = {}
-  ) {
-    if (typeof title !== "string" || !title)
-      throw new TypeError("addProgressStatus(title) requires a non-empty string");
-    this._submessages.push({
-      messageType: 2,
-      messageText: title
-    });
-    const primitive = {
-      title,
-      icon,
-      is_in_progress,
-      meta_search_apps: [],
-      __typename: "GenAIBotProgressStatusPrimitive"
-    };
-    if (target_secondary_screen_id != null)
-      primitive.target_secondary_screen_id = target_secondary_screen_id;
-    if (target_secondary_screen_tab_id != null)
-      primitive.target_secondary_screen_tab_id = target_secondary_screen_tab_id;
-    this._sections.push(AIRich.newLayout("Single", primitive));
-    return this;
-  }
-  addGenerating({ imagine_type = "IMAGE", estimated_completion_time, textFallback = true } = {}) {
-    this._submessages.push({
-      messageType: 2,
-      messageText: "[ Sedang diproses... ]"
-    });
-    this._sections.push(
-      AIRich.newLayout("Single", {
-        media: {
-          url: "",
-          mime_type: imagine_type === "ANIMATE" ? "video/mp4" : "image/png"
-        },
-        imagine_type,
-        status: {
-          status: "GENERATING",
-          estimated_completion_time: estimated_completion_time ?? Math.floor(Date.now() / 1e3) + 30
-        },
-        __typename: "GenAIImaginePrimitive"
-      })
-    );
-    if (textFallback) {
-      this._sections.push(
-        AIRich.newLayout("Single", {
-          text: "[ Sedang diproses... ]",
-          __typename: "FOATextPrimitive"
-        })
-      );
-    }
-    return this;
-  }
-  addFooterAction(actions) {
-    const items = Array.isArray(actions) ? actions : [actions];
-    this._submessages.push({
-      messageType: 2,
-      messageText: items.map(item => `🔗 ${item.text}: ${item.url}`).join("\n")
-    });
-    const primitives = items.map(item => ({
-      cta_text: item.text,
-      cta_type: item.type ?? "OPEN_URL",
-      cta_url: item.url,
-      __typename: "GenAIFooterActionPrimitive"
-    }));
-    this._sections.push(AIRich.newLayout("HScroll", primitives));
-    return this;
-  }
-  static async sendSupportPayload(
+  async sendSupportPayload(
     client,
     jid,
     text,
@@ -2691,7 +1756,7 @@ class AIRich extends BaseBuilder {
       ]
     });
   }
-  static async sendPairedMedia(client, jid, { image, video } = {}) {
+  async sendPairedMedia(client, jid, { image, video } = {}) {
     if (!client) throw new Error("Socket is required");
     if (!image || !video)
       throw new TypeError('sendPairedMedia() requires both "image" and "video"');
@@ -2758,162 +1823,7 @@ class AIRich extends BaseBuilder {
     );
     return imageMsg.key;
   }
-  async build({
-    forwarded = true,
-    notification = false,
-    includesUnifiedResponse = true,
-    includesSubmessages = true,
-    quoted,
-    quotedParticipant,
-    ...options
-  } = {}) {
-    const native = nativeOn(options);
-    const forward = forwarded
-      ? native
-        ? nativeForward()
-        : {
-            forwardingScore: 1,
-            isForwarded: true,
-            forwardedAiBotMessageInfo: {
-              botJid: "0@bot"
-            },
-            forwardOrigin: 4
-          }
-      : {};
-    const notif = notification
-      ? {
-          sessionTransparencyMetadata: {
-            disclaimerText: "~ Ahmad tumbuh kembang",
-            hcaId: `hca_${Date.now()}`,
-            sessionTransparencyType: 1
-          }
-        }
-      : {};
-    const qObj = quoted
-      ? {
-          stanzaId: quoted?.key?.id || quoted?.id,
-          participant: quotedParticipant || quoted?.key?.participant || quoted?.key?.remoteJid,
-          quotedType: 0,
-          quotedMessage:
-            typeof quoted === "object" && quoted !== null ? (quoted.message ?? quoted) : undefined
-        }
-      : {};
-    const sections = this._footer
-      ? [
-          ...(await awaitAll(this._sections)),
-          AIRich.newLayout("Single", {
-            text: this._footer,
-            __typename: "GenAIMetadataTextPrimitive"
-          })
-        ]
-      : [...(await awaitAll(this._sections))];
-    const richResponseSources = await awaitAll(this._richResponseSources);
-    if (this._dynamic) {
-      this.refreshResponseId();
-      this.refreshBotResponseId();
-    }
-    if (native && !sectionsHaveHtml(sections) && !this._needsUnified) {
-      // NATIVE: submessages saja (persis relayMessage acuan) — tanpa unifiedResponse/botMetadata/edit.
-      const subs = await awaitAll(this._submessages);
-      const out = [];
-      if (this._title) out.push({ messageType: 2, messageText: `**${this._title}**` });
-      out.push(...subs);
-      if (this._footer) out.push({ messageType: 2, messageText: `_${this._footer}_` });
-      if (!out.length) out.push({ messageType: 2, messageText: " " });
-      return {
-        messageContextInfo: {
-          deviceListMetadata: {},
-          deviceListMetadataVersion: 2,
-          botMetadata: {
-            verificationMetadata: AIRich.generateVerificationMetadata(),
-            botResponseId: this._botResponseId
-          }
-        },
-        ...this._extraPayload,
-        botForwardedMessage: {
-          message: {
-            richResponseMessage: {
-              messageType: 1,
-              submessages: out,
-              contextInfo: { ...forward, ...qObj, ...this._contextInfo }
-            }
-          }
-        }
-      };
-    }
-    return wa.signContent(
-      {
-        messageContextInfo: {
-          deviceListMetadata: {},
-          deviceListMetadataVersion: 2,
-          botMetadata: {
-            messageDisclaimerText: this._title,
-            verificationMetadata: AIRich.generateVerificationMetadata(),
-            botResponseId: this._botResponseId,
-            richResponseSourcesMetadata: {
-              sources: richResponseSources
-            },
-            ...notif
-          }
-        },
-        ...this._extraPayload,
-        botForwardedMessage: {
-          message: {
-            richResponseMessage: {
-              messageType: 1,
-              submessages: includesSubmessages ? await awaitAll(this._submessages) : [],
-              unifiedResponse: {
-                data: includesUnifiedResponse
-                  ? Buffer.from(
-                      Toolkit.stringifyEscaped({
-                        response_id: this._responseId,
-                        sections
-                      })
-                    ).toString("base64")
-                  : ""
-              },
-              contextInfo: {
-                ...forward,
-                ...qObj,
-                ...this._contextInfo
-              }
-            }
-          }
-        }
-      },
-      wa.richSignOn(options)
-    );
-  }
-  async send(
-    jid,
-    { forwarded, notification, includesUnifiedResponse, includesSubmessages, ...options } = {}
-  ) {
-    const content = await this.build({
-      forwarded,
-      notification,
-      includesUnifiedResponse,
-      includesSubmessages,
-      ...options
-    });
-    const fullMsg = wa.buildMsg(jid, content, {
-      userJid: this.#client.user?.id,
-      ...options
-    });
-    const sent = await relayRich(this.#client, jid, fullMsg, options);
-    this._lastMessageKey = fullMsg.key;
-    for (const a of this._attachments) {
-      try {
-        await this.#client.sendMessage(jid, { [a.kind]: a.src }, { quoted: options.quoted });
-      } catch (e) {
-        console.warn("[rich] lampiran gagal:", e?.message || e);
-      }
-    }
-    return sent;
-  }
-  async run(jid, sock, options = {}) {
-    return this.send(jid, options);
-  }
-  static tokenizer(code, lang = "javascript") {
+  tokenizer(code, lang = "javascript") {
     const keywordsMap = {
       javascript: new Set([
         "break",
@@ -3527,7 +2437,7 @@ class AIRich extends BaseBuilder {
       }))
     };
   }
-  static toTableMetadata(arr, { hyperlink = true, citation = true, latex = true } = {}) {
+  toTableMetadata(arr, { hyperlink = true, citation = true, latex = true } = {}) {
     if (
       !Array.isArray(arr) ||
       !arr.every(row => Array.isArray(row) && row.every(cell => typeof cell === "string"))
@@ -3588,6 +2498,1091 @@ class AIRich extends BaseBuilder {
     };
   }
 }
+const richKit = new RichLayout();
+class AIRich extends BaseBuilder {
+  constructor(client) {
+    if (!client) {
+      throw new Error("Socket is required");
+    }
+    super();
+    this._client = client;
+    this._contextInfo = {};
+    this._submessages = [];
+    this._sections = [];
+    this._richResponseSources = [];
+    this._pendingUploads = [];
+    this._attachments = []; // media (video) dikirim sebagai pesan biasa setelah bubble rich
+    this._ids = new Map(); // id → section (API ID/edit gaya AIRich 4.7)
+    this._responseId = crypto.randomUUID();
+    this._botResponseId = crypto.randomUUID();
+    this._lastMessageKey = null;
+    this._needsUnified = false; // widget dll. hanya tampil di unifiedResponse
+    this._dynamic = true; // id respons baru tiap build()
+  }
+  // ───────── API ID / edit / muat ulang (porting AIRich 4.7) ─────────
+  setResponseId(id) {
+    if (typeof id !== "string") throw new TypeError("ID must be a string");
+    this._responseId = id;
+    this._dynamic = false;
+    return this;
+  }
+  refreshResponseId() {
+    this._responseId = crypto.randomUUID();
+    return this;
+  }
+  setBotResponseId(id) {
+    if (typeof id !== "string") throw new TypeError("ID must be a string");
+    this._botResponseId = id;
+    this._dynamic = false;
+    return this;
+  }
+  refreshBotResponseId() {
+    this._botResponseId = crypto.randomUUID();
+    return this;
+  }
+  createAlert(type) {
+    return { messageType: 2, messageText: `[ UNSUPPORTED_TYPE - ${type}]` };
+  }
+  hasId(id) {
+    return typeof id === "string" && this._ids.has(id);
+  }
+  getIds() {
+    return [...this._ids.keys()];
+  }
+  _target(target) {
+    const [id, offset = 0] = Array.isArray(target) ? target : [target, 0];
+    if (typeof id !== "string" || !id) throw new TypeError("Target harus id atau [id, offset]");
+    if (!Number.isInteger(offset)) throw new TypeError("Offset harus bilangan bulat");
+    const sec = this._ids.get(id);
+    if (!sec) throw new Error(`Item "${id}" tidak ditemukan (ada: ${this.getIds().join(", ") || "-"})`);
+    const base = this._sections.indexOf(sec);
+    if (base < 0) throw new Error(`Item "${id}" sudah tidak ada di daftar section`);
+    const index = base + offset;
+    if (index < 0 || index >= this._sections.length)
+      throw new RangeError(`Target "${id}" offset ${offset} di luar jangkauan`);
+    return { id, offset, index };
+  }
+  /** Beri id pada section ke-`index` agar bisa dirujuk replace / insertAt / delete / peek. */
+  assignId(index, id) {
+    if (!Number.isInteger(index) || index < 0 || index >= this._sections.length)
+      throw new RangeError(`Index ${index} di luar jangkauan (0-${this._sections.length - 1})`);
+    if (typeof id !== "string" || !id) throw new TypeError("Id harus string");
+    if (this._ids.has(id)) throw new Error(`Id "${id}" sudah dipakai`);
+    for (const [k, v] of this._ids) if (v === this._sections[index]) this._ids.delete(k);
+    this._ids.set(id, this._sections[index]);
+    return this;
+  }
+  peek(id) {
+    const section = this._ids.get(id);
+    if (!section) return null;
+    const i = this._sections.indexOf(section);
+    const aligned = this._submessages.length === this._sections.length;
+    return { id, index: i, section, submessage: aligned ? this._submessages[i] : null };
+  }
+  delete(target) {
+    const { id, index } = this._target(target);
+    const aligned = this._submessages.length === this._sections.length;
+    this._sections.splice(index, 1);
+    if (aligned) this._submessages.splice(index, 1);
+    for (const [k, v] of this._ids) if (!this._sections.includes(v)) this._ids.delete(k);
+    void id;
+    return this;
+  }
+  get sections() {
+    return this._sections;
+  }
+  get items() {
+    return this._sections.flatMap(sec => {
+      const vm = sec?.view_model;
+      return Array.isArray(vm?.primitives) ? vm.primitives : vm?.primitive ? [vm.primitive] : [];
+    });
+  }
+  /** Dipakai wrapper add*: pindahkan hasil tambah (ekor array) ke posisi replace/insertAt dan daftarkan id. */
+  _place(before, { id, replace, insertAt } = {}) {
+    const newS = this._sections.splice(before.s);
+    const newM = this._submessages.splice(before.m);
+    const aligned = before.s === before.m; // sebelum menambah, section & submessage sejajar
+    const put = (index, remove) => {
+      this._sections.splice(index, remove, ...newS);
+      if (aligned) this._submessages.splice(index, remove, ...newM);
+      else this._submessages.push(...newM);
+    };
+    if (replace !== undefined && replace !== null && replace !== "") {
+      const t = this._target(replace);
+      const old = this._sections[t.index];
+      const oldId = [...this._ids].find(([, v]) => v === old)?.[0];
+      this._ids.delete(oldId);
+      put(t.index, 1);
+      if (!id && oldId && newS[0]) this._ids.set(oldId, newS[0]);
+    } else if (insertAt !== undefined && insertAt !== null && insertAt !== "") {
+      const t = this._target(insertAt);
+      put(t.offset < 0 ? t.index : t.index + 1, 0);
+    } else {
+      this._sections.push(...newS);
+      this._submessages.push(...newM);
+    }
+    if (id) {
+      if (typeof id !== "string") throw new TypeError("Id harus string");
+      if (this._ids.has(id) && this._ids.get(id) !== newS[0]) throw new Error(`Id "${id}" sudah dipakai`);
+      if (newS[0]) this._ids.set(id, newS[0]);
+    }
+    return this;
+  }
+  /** Muat pesan rich yang sudah ada (hasil build/relay) supaya bisa diubah lalu di-edit. */
+  loadFrom(msg) {
+    if (!msg) throw new Error("AI Rich message needed");
+    const message = msg.message ?? msg;
+    const rich =
+      message?.botForwardedMessage?.message?.richResponseMessage ??
+      message?.botForwardedMessage?.richResponseMessage ??
+      message?.richResponseMessage;
+    if (!rich) throw new Error("richResponseMessage not found");
+    this._title = message?.messageContextInfo?.botMetadata?.messageDisclaimerText ?? "";
+    this._contextInfo = structuredClone(rich.contextInfo ?? {});
+    this._submessages = Array.isArray(rich.submessages) ? structuredClone(rich.submessages) : [];
+    this._sections = [];
+    try {
+      const data = rich.unifiedResponse?.data;
+      if (data) {
+        const json = JSON.parse(Buffer.from(data, "base64").toString("utf8"));
+        if (Array.isArray(json?.sections)) this._sections = structuredClone(json.sections);
+        if (json?.response_id) this._responseId = json.response_id;
+      }
+    } catch {}
+    const botId = message?.messageContextInfo?.botMetadata?.botResponseId;
+    if (botId) this._botResponseId = botId;
+    this._dynamic = false;
+    this._ids = new Map();
+    this._extraPayload = {};
+    for (const [k, v] of Object.entries(message))
+      if (!["messageContextInfo", "botForwardedMessage", "richResponseMessage"].includes(k))
+        this._extraPayload[k] = structuredClone(v);
+    return this;
+  }
+  addFOAText(text) {
+    if (typeof text !== "string") throw new TypeError("Text must be a string");
+    this._submessages.push({ messageType: 2, messageText: text });
+    this._sections.push(richKit.newLayout("Single", { text, __typename: "FOATextPrimitive" }));
+    return this;
+  }
+  addMetadata(text) {
+    if (typeof text !== "string") throw new TypeError("Text must be a string");
+    this._submessages.push({ messageType: 2, messageText: text });
+    this._sections.push(richKit.newLayout("Single", { text, __typename: "GenAIMetadataTextPrimitive" }));
+    return this;
+  }
+  /** Widget (GenAI3PExtWidget): data = objek atau array objek { title, header, sections, actions:[{label,id,state,kind,toast}], body }. */
+  addWidget(data, { layout, ...options } = {}) {
+    const ok = d => d && typeof d === "object" && !Array.isArray(d);
+    if (!(ok(data) || (Array.isArray(data) && data.length && data.every(ok))))
+      throw new TypeError("Widget must be an object or an array of objects");
+    const isArray = Array.isArray(data);
+    const widgets = (isArray ? data : [data]).map(item => ({
+      __typename: "GenAI3PExtWidgetPrimitive",
+      header: {
+        __typename: "GenAI3PExtWidgetStandardHeader",
+        title: item.title ?? "",
+        ...(item.header ?? {})
+      },
+      body: {
+        __typename: "GenAI3PExtCalendarEventList",
+        sections: item.sections ?? [],
+        ctas: (item.actions ?? []).map(a => ({
+          __typename: "GenAI3PExtWidgetCTA",
+          label: a.label ?? "",
+          state: a.state ?? "PENDING",
+          kind: a.kind ?? "OTHER",
+          tool_call_id: String(a.tool_call_id ?? a.id ?? ""),
+          ...(a.toast && {
+            toast: { __typename: "GenAI3PExtWidgetToast", label: a.toast.label ?? a.label ?? "" }
+          })
+        })),
+        ...(item.body ?? {})
+      }
+    }));
+    this._needsUnified = true;
+    this._submessages.push(this.createAlert("GenAI3PExtWidgetStandardHeader"));
+    this._sections.push(
+      richKit.newLayout(layout ?? (isArray ? "HScroll" : "Single"), isArray ? widgets : widgets[0], options)
+    );
+    return this;
+  }
+  /** Bangun pesan EDIT (botForwardedMessage → protocolMessage MESSAGE_EDIT) untuk pesan rich berid `targetId`. */
+  async buildEdit(targetJid, targetId, { msg, messageId, ...options } = {}) {
+    const built = msg ?? (await this.build(options));
+    return wa.buildMsg(targetJid, editEnvelope(targetJid, targetId, built), {
+      userJid: this._client.user?.id,
+      messageId: messageId || newMsgId(this._client, targetJid)
+    });
+  }
+  /** Edit pesan rich terkirim; jid/id default ke pesan terakhir yang dikirim instans ini. */
+  async sendEdit(jid, id, { msg, messageId, additionalNodes, ...options } = {}) {
+    jid = jid ?? this._lastMessageKey?.remoteJid;
+    id = id ?? this._lastMessageKey?.id;
+    if (!jid) throw new Error("JID is required");
+    if (!id) throw new Error("Message id is required");
+    const e = await this.buildEdit(jid, id, { msg, messageId, ...options });
+    await this._client.relayMessage(jid, e.message, { messageId: e.key.id, additionalNodes });
+    return e;
+  }
+  addSubmessage(submessage) {
+    const items = Array.isArray(submessage) ? submessage : [submessage];
+    for (const item of items) {
+      if (typeof item !== "object" || item === null || Array.isArray(item)) {
+        throw new TypeError("Submessage must be a plain object or array of plain objects");
+      }
+      this._submessages.push(item);
+    }
+    return this;
+  }
+  addSection(section) {
+    const items = Array.isArray(section) ? section : [section];
+    for (const item of items) {
+      if (typeof item !== "object" || item === null || Array.isArray(item)) {
+        throw new TypeError("Section must be a plain object or array of plain objects");
+      }
+      this._sections.push(item);
+    }
+    return this;
+  }
+  addText(text, { hyperlink = true, citation = true, latex = true } = {}) {
+    if (typeof text != "string") {
+      throw new TypeError("Text must be a string");
+    }
+    const extractedIE = extractIE(text, {
+      hyperlink,
+      citation,
+      latex
+    });
+    this._submessages.push({
+      messageType: 2,
+      messageText: readable(text)
+    });
+    if (this._sections.length > 0) {
+      const last = this._sections.at(-1);
+      const lastType = last?.view_model?.primitive?.__typename;
+      const lastText = last?.view_model?.primitive?.text;
+      if (lastType && lastType !== "GenAIMarkdownTextUXPrimitive" && lastText !== " ") {
+        this._sections.push(
+          richKit.newLayout("Single", {
+            text: " ",
+            __typename: "GenAIMarkdownTextUXPrimitive"
+          })
+        );
+      }
+    }
+    this._sections.push(
+      richKit.newLayout("Single", {
+        text: extractedIE.text,
+        ...(extractedIE.inline_entities.length && {
+          inline_entities: extractedIE.inline_entities
+        }),
+        __typename: "GenAIMarkdownTextUXPrimitive"
+      })
+    );
+    return this;
+  }
+  addCode(language, code) {
+    if (typeof language !== "string" || typeof code !== "string") {
+      throw new TypeError("Language and code must be a string");
+    }
+    const cleanCode = code.replaceAll(/^[\r\n]+|[\r\n]+$/g, "");
+    const meta = richKit.tokenizer(cleanCode, language);
+    this._submessages.push({
+      messageType: 5,
+      codeMetadata: {
+        codeLanguage: language,
+        codeBlocks: meta.codeBlock
+      }
+    });
+    this._sections.push(
+      richKit.newLayout("Single", {
+        language,
+        code_blocks: meta.unified_codeBlock,
+        __typename: "GenAICodeUXPrimitive"
+      })
+    );
+    return this;
+  }
+  addTable(table, { hyperlink = true, citation = true, latex = true } = {}) {
+    if (!Array.isArray(table)) {
+      throw new TypeError("Table must be an array");
+    }
+    const meta = richKit.toTableMetadata(table, {
+      hyperlink,
+      citation,
+      latex
+    });
+    this._submessages.push({
+      messageType: 4,
+      tableMetadata: {
+        title: meta.title,
+        rows: meta.rows.map(r => ({ ...r, items: r.items.map(readable) }))
+      }
+    });
+    this._sections.push(
+      richKit.newLayout("Single", {
+        rows: meta.unified_rows,
+        __typename: "GenATableUXPrimitive"
+      })
+    );
+    return this;
+  }
+  addSource(sources = []) {
+    if (!(
+      Array.isArray(sources) &&
+      (sources.every(item => typeof item === "string") ||
+        sources.every(item => Array.isArray(item) && item.every(v => typeof v === "string")))
+    )) {
+      throw new TypeError("Sources must be a string array or an array of string arrays");
+    }
+    if (sources.every(item => typeof item === "string")) {
+      sources = [sources];
+    }
+    this._submessages.push({
+      messageType: 2,
+      messageText: sources
+        .map(([, url, text]) => `🔗 ${text ? `${text}: ` : ""}${url ?? ""}`.trim())
+        .join("\n")
+    });
+    const source = sources.map(([icon, url, text]) => ({
+      source_type: "THIRD_PARTY",
+      source_display_name: text ?? "",
+      source_subtitle: "AI",
+      source_url: url ?? "",
+      favicon: {
+        url: Toolkit.resolveMedia(this._client, icon ?? "", "image"),
+        mime_type: "image/jpeg",
+        width: 16,
+        height: 16
+      }
+    }));
+    this._sections.push(
+      richKit.newLayout("Single", {
+        sources: source,
+        __typename: "GenAISearchResultPrimitive"
+      })
+    );
+    return this;
+  }
+  addReels(reelsItems = []) {
+    if (!(
+      (reelsItems && typeof reelsItems === "object" && !Array.isArray(reelsItems)) ||
+      (Array.isArray(reelsItems) &&
+        reelsItems.every(item => item && typeof item === "object" && !Array.isArray(item)))
+    )) {
+      throw new TypeError("Reels items must be an object or an array of objects");
+    }
+    if (!Array.isArray(reelsItems)) {
+      reelsItems = [reelsItems];
+    }
+    const reels = reelsItems.map(item => ({
+      ...item,
+      _avatar: Toolkit.resolveMedia(
+        this._client,
+        item.profileIconUrl ?? item.profile_url ?? item.profile ?? "",
+        "image"
+      ),
+      _thumbnail: Toolkit.resolveMedia(
+        this._client,
+        item.thumbnailUrl ?? item.thumbnail ?? "",
+        "image"
+      )
+    }));
+    this._submessages.push({
+      messageType: 9,
+      contentItemsMetadata: {
+        contentType: 1,
+        itemsMetadata: reels.map(item => ({
+          reelItem: {
+            title: item.username ?? "",
+            profileIconUrl: item._avatar,
+            thumbnailUrl: item._thumbnail,
+            videoUrl: item.videoUrl ?? item.url ?? ""
+          }
+        }))
+      }
+    });
+    reels.forEach((item, idx) => {
+      this._richResponseSources.push({
+        provider: "KARL",
+        thumbnailCDNURL: item._thumbnail,
+        sourceProviderURL: item.videoUrl ?? item.url ?? "",
+        sourceQuery: "",
+        faviconCDNURL: item._avatar,
+        citationNumber: idx + 1,
+        sourceTitle: item.username ?? ""
+      });
+    });
+    this._sections.push(
+      richKit.newLayout(
+        "HScroll",
+        reels.map(item => ({
+          reels_url: item.videoUrl ?? item.url ?? "",
+          thumbnail_url: item._thumbnail,
+          creator: item.username ?? item.title ?? "",
+          avatar_url: item._avatar,
+          reels_title: item.reels_title ?? item.title ?? "",
+          likes_count: item.likes_count ?? item.like ?? 0,
+          shares_count: item.shares_count ?? item.share ?? 0,
+          view_count: item.view_count ?? item.view ?? 0,
+          reel_source: item.reel_source ?? item.source ?? "IG",
+          is_verified: !!(item.is_verified || item.verified),
+          __typename: "GenAIReelPrimitive"
+        }))
+      )
+    );
+    return this;
+  }
+  addImage(imageUrl, { resolveUrl = false } = {}) {
+    if (!(
+      typeof imageUrl === "string" ||
+      Buffer.isBuffer(imageUrl) ||
+      (Array.isArray(imageUrl) && imageUrl.every(v => typeof v === "string" || Buffer.isBuffer(v)))
+    )) {
+      throw new TypeError("imageUrl must be string | buffer | array of string/buffer");
+    }
+    const list = Array.isArray(imageUrl)
+      ? imageUrl.map(v => {
+          const url = Toolkit.resolveMedia(this._client, v, "image", {
+            resolveUrl
+          });
+          return {
+            imagePreviewUrl: url,
+            imageHighResUrl: url,
+            sourceUrl: url
+          };
+        })
+      : (() => {
+          const url = Toolkit.resolveMedia(this._client, imageUrl, "image", {
+            resolveUrl
+          });
+          return [
+            {
+              imagePreviewUrl: url,
+              imageHighResUrl: url,
+              sourceUrl: url
+            }
+          ];
+        })();
+    this._submessages.push({
+      messageType: 1,
+      gridImageMetadata: {
+        gridImageUrl: {
+          imagePreviewUrl: list[0]?.imagePreviewUrl
+        },
+        imageUrls: list
+      }
+    });
+    list.forEach(({ imagePreviewUrl }) => {
+      this._sections.push(
+        richKit.newLayout("Single", {
+          media: {
+            url: imagePreviewUrl,
+            mime_type: "image/png"
+          },
+          imagine_type: "IMAGE",
+          status: {
+            status: "READY"
+          },
+          __typename: "GenAIImaginePrimitive"
+        })
+      );
+    });
+    return this;
+  }
+  addVideo(videoUrl, { autoFill = false } = {}) {
+    function isObjectVideo(v) {
+      return v && typeof v === "object" && v.url;
+    }
+    const isValidPrimitive =
+      typeof videoUrl === "string" ||
+      Buffer.isBuffer(videoUrl) ||
+      isObjectVideo(videoUrl) ||
+      (Array.isArray(videoUrl) &&
+        videoUrl.every(v => typeof v === "string" || Buffer.isBuffer(v) || isObjectVideo(v)));
+    if (!isValidPrimitive) {
+      throw new TypeError("videoUrl must be string | buffer | object | array");
+    }
+    const items = Array.isArray(videoUrl) ? videoUrl : [videoUrl];
+    items.forEach(item => {
+      const isObject = isObjectVideo(item);
+      this._attachments.push({
+        kind: "video",
+        src: Buffer.isBuffer(item) ? item : isObject ? item.url : { url: item }
+      });
+      const url = isObject
+        ? Toolkit.resolveMedia(this._client, item.url ?? "", "video")
+        : Toolkit.resolveMedia(this._client, item, "video");
+      const bufferPromise = autoFill
+        ? Promise.resolve(url).then(u => Toolkit.fetchBuffer(u))
+        : null;
+      const file_length =
+        isObject && item.file_length != null
+          ? item.file_length
+          : autoFill
+            ? bufferPromise.then(b => b?.length ?? 0)
+            : 0;
+      const duration =
+        isObject && item.duration != null
+          ? item.duration
+          : autoFill
+            ? bufferPromise.then(b =>
+                Toolkit.getMp4Duration(b, {
+                  silent: true
+                })
+              )
+            : 0;
+      const thumbnail =
+        isObject && item.thumbnail
+          ? Toolkit.resolveMedia(this._client, item.thumbnail, "image", {
+              result: "base64",
+              resize: true,
+              width: 300,
+              height: 300
+            })
+          : autoFill
+            ? bufferPromise
+              ? bufferPromise.then(b =>
+                  Toolkit.getMp4Preview(b, {
+                    time: 0,
+                    result: "base64"
+                  })
+                )
+              : null
+            : null;
+      this._sections.push(
+        richKit.newLayout("Single", {
+          media: {
+            url,
+            mime_type: isObject ? (item.mime_type ?? "video/mp4") : "video/mp4",
+            file_length,
+            duration
+          },
+          imagine_type: "ANIMATE",
+          status: {
+            status: "READY"
+          },
+          thumbnail: {
+            raw_media: thumbnail
+          },
+          __typename: "GenAIImaginePrimitive"
+        })
+      );
+    });
+    return this;
+  }
+  addProduct(data = {}) {
+    if (!(
+      (data && typeof data === "object" && !Array.isArray(data)) ||
+      (Array.isArray(data) &&
+        data.every(item => item && typeof item === "object" && !Array.isArray(item)))
+    )) {
+      throw new TypeError("Product items must be an object or an array of objects");
+    }
+    const items = Array.isArray(data) ? data : [data];
+    this._submessages.push({
+      messageType: 2,
+      messageText: items
+        .map(it =>
+          [
+            `🛍️ **${it.title ?? ""}**${it.brand ? ` — ${it.brand}` : ""}`,
+            it.sale_price ? `${it.sale_price} (normal ${it.price ?? "-"})` : it.price,
+            it.product_url ?? it.url
+          ]
+            .filter(Boolean)
+            .join("\n")
+        )
+        .join("\n\n")
+    });
+    const product = items.map(item => ({
+      title: item.title,
+      brand: item.brand,
+      price: item.price,
+      sale_price: item.sale_price,
+      product_url: item.product_url ?? item.url,
+      image: {
+        url: Toolkit.resolveMedia(this._client, item.image_url ?? item.image, "image")
+      },
+      additional_images: [
+        {
+          url: Toolkit.resolveMedia(this._client, item.icon_url ?? item.icon, "image")
+        }
+      ],
+      __typename: "GenAIProductItemCardPrimitive"
+    }));
+    if (this._sections.length > 0) {
+      this._sections.push(
+        richKit.newLayout("Single", {
+          text: " ",
+          __typename: "GenAIMarkdownTextUXPrimitive"
+        })
+      );
+    }
+    this._sections.push(
+      richKit.newLayout(
+        Array.isArray(data) ? "HScroll" : "Single",
+        Array.isArray(data) ? product : product[0]
+      )
+    );
+    return this;
+  }
+  addPost(data = {}) {
+    if (!(
+      (data && typeof data === "object" && !Array.isArray(data)) ||
+      (Array.isArray(data) &&
+        data.every(item => item && typeof item === "object" && !Array.isArray(item)))
+    )) {
+      throw new TypeError("Post items must be an object or an array of objects");
+    }
+    const posts = Array.isArray(data) ? data : [data];
+    this._submessages.push({
+      messageType: 2,
+      messageText: posts
+        .map(p =>
+          [
+            `**${p.title ?? ""}**${p.username ? ` (${p.username})` : ""}`,
+            p.subtitle,
+            p.post_caption ?? p.caption,
+            p.post_url ?? p.url
+          ]
+            .filter(Boolean)
+            .join("\n")
+        )
+        .join("\n\n")
+    });
+    const primitives = posts.map(p => ({
+      title: p.title ?? "",
+      subtitle: p.subtitle ?? "",
+      username: p.username ?? "",
+      profile_picture_url: Toolkit.resolveMedia(
+        this._client,
+        p.profile_picture_url ?? p.profile_url ?? p.profile ?? "",
+        "image"
+      ),
+      is_verified: !!(p.is_verified || p.verified),
+      thumbnail_url: Toolkit.resolveMedia(
+        this._client,
+        p.thumbnail_url ?? p.thumbnail ?? "",
+        "image"
+      ),
+      post_caption: p.post_caption ?? p.caption ?? "",
+      likes_count: p.likes_count ?? p.like ?? 0,
+      comments_count: p.comments_count ?? p.comment ?? 0,
+      shares_count: p.shares_count ?? p.share ?? 0,
+      post_url: p.post_url ?? p.url ?? "",
+      post_deeplink: p.post_deeplink ?? p.deeplink ?? "",
+      source_app: p.source_app || p.source || "INSTAGRAM",
+      footer_label: p.footer_label ?? p.footer ?? "",
+      footer_icon: Toolkit.resolveMedia(this._client, p.footer_icon ?? p.icon ?? "", "image"),
+      is_carousel: posts.length > 1,
+      orientation: p.orientation ?? "LANDSCAPE",
+      post_type: p.post_type ?? "VIDEO",
+      __typename: "GenAIPostPrimitive"
+    }));
+    this._sections.push(richKit.newLayout("HScroll", primitives));
+    return this;
+  }
+  addTip(text) {
+    this._submessages.push({
+      messageType: 2,
+      messageText: text
+    });
+    this._sections.push(
+      richKit.newLayout("Single", {
+        text,
+        __typename: "GenAIMetadataTextPrimitive"
+      })
+    );
+    return this;
+  }
+  addSuggest(suggestion, { scroll = true, layout } = {}) {
+    if (!(
+      typeof suggestion === "string" ||
+      (Array.isArray(suggestion) && suggestion.every(v => typeof v === "string"))
+    )) {
+      throw new TypeError("Suggestion must be a string or array of strings");
+    }
+    const suggest = Array.isArray(suggestion)
+      ? suggestion.map(text => ({
+          prompt_text: text,
+          prompt_type: "SUGGESTED_PROMPT",
+          __typename: "GenAIFollowUpSuggestionPillPrimitive"
+        }))
+      : [
+          {
+            prompt_text: suggestion,
+            prompt_type: "SUGGESTED_PROMPT",
+            __typename: "GenAIFollowUpSuggestionPillPrimitive"
+          }
+        ];
+    this._submessages.push({
+      messageType: 2,
+      messageText: `💡 ${suggest.map(x => x.prompt_text).join(" • ")}`
+    });
+    const type = layout ?? (suggest.length === 1 ? "Single" : scroll ? "HScroll" : "ActionRow");
+    this._sections.push(
+      richKit.newLayout(type, type === "Single" ? suggest[0] : suggest, {
+        __typename: "GenAIUnifiedResponseSection"
+      })
+    );
+    return this;
+  }
+  addHeading(text) {
+    if (typeof text !== "string" || !text)
+      throw new TypeError("addHeading(text) requires a non-empty string");
+    this._submessages.push({
+      messageType: 2,
+      messageText: text
+    });
+    this._sections.push(
+      richKit.newLayout("Single", {
+        text,
+        __typename: "FOATextPrimitive"
+      })
+    );
+    return this;
+  }
+  addDivider() {
+    this._submessages.push({
+      messageType: 2,
+      messageText: "---"
+    });
+    this._sections.push(
+      richKit.newLayout("Single", {
+        __typename: "GenAIDividerPrimitive"
+      })
+    );
+    return this;
+  }
+  addSpacer(spacing = 1) {
+    if (typeof spacing !== "number" || spacing < 0)
+      throw new TypeError("addSpacer(spacing) requires a non-negative number");
+    this._sections.push(
+      richKit.newLayout("Single", {
+        spacing,
+        __typename: "GenAISpacerPrimitive"
+      })
+    );
+    return this;
+  }
+  addLatex(expression) {
+    if (expression && typeof expression === "object")
+      expression = expression.expression ?? expression.latex ?? "";
+    if (typeof expression !== "string" || !expression)
+      throw new TypeError("addLatex(expression) requires a non-empty string");
+    this._submessages.push({
+      messageType: 8,
+      latexMetadata: {
+        text: expression,
+        expressions: [
+          {
+            latexExpression: expression
+          }
+        ]
+      }
+    });
+    this._sections.push(
+      richKit.newLayout("Single", {
+        latex_expression: expression,
+        __typename: "GenAILatexUXPrimitive"
+      })
+    );
+    return this;
+  }
+  addTask(data = {}) {
+    if (!data?.title) throw new TypeError('addTask() requires a "title"');
+    this._submessages.push({
+      messageType: 2,
+      messageText: `Tugas: ${data.title}`
+    });
+    this._sections.push(
+      richKit.newLayout("Single", {
+        task_id: data.task_id ?? "",
+        title: data.title,
+        subtitle: data.subtitle ?? "",
+        status: data.status ?? "IN_PROGRESS",
+        __typename: "GenAITaskPrimitive"
+      })
+    );
+    if (data.textFallback !== false) {
+      const fallbackText = data.subtitle ? `${data.title} — ${data.subtitle}` : data.title;
+      this._sections.push(
+        richKit.newLayout("Single", {
+          text: `Tugas: ${fallbackText}`,
+          __typename: "FOATextPrimitive"
+        })
+      );
+    }
+    return this;
+  }
+  addThinkingStatus(
+    title,
+    {
+      icon = "THINKING",
+      is_in_progress = true,
+      target_secondary_screen_id,
+      target_secondary_screen_tab_id,
+      textFallback = true
+    } = {}
+  ) {
+    if (typeof title !== "string" || !title)
+      throw new TypeError("addThinkingStatus(title) requires a non-empty string");
+    this._submessages.push({
+      messageType: 2,
+      messageText: title
+    });
+    const primitive = {
+      title,
+      icon,
+      is_in_progress,
+      meta_search_apps: [],
+      __typename: "GenAIBotThinkingStatusPrimitive"
+    };
+    if (target_secondary_screen_id != null)
+      primitive.target_secondary_screen_id = target_secondary_screen_id;
+    if (target_secondary_screen_tab_id != null)
+      primitive.target_secondary_screen_tab_id = target_secondary_screen_tab_id;
+    this._sections.push(richKit.newLayout("Single", primitive));
+    if (textFallback) {
+      this._sections.push(
+        richKit.newLayout("Single", {
+          text: title,
+          __typename: "FOATextPrimitive"
+        })
+      );
+    }
+    return this;
+  }
+  addProgressStatus(
+    title,
+    {
+      icon = "SEARCH",
+      is_in_progress = true,
+      target_secondary_screen_id,
+      target_secondary_screen_tab_id
+    } = {}
+  ) {
+    if (typeof title !== "string" || !title)
+      throw new TypeError("addProgressStatus(title) requires a non-empty string");
+    this._submessages.push({
+      messageType: 2,
+      messageText: title
+    });
+    const primitive = {
+      title,
+      icon,
+      is_in_progress,
+      meta_search_apps: [],
+      __typename: "GenAIBotProgressStatusPrimitive"
+    };
+    if (target_secondary_screen_id != null)
+      primitive.target_secondary_screen_id = target_secondary_screen_id;
+    if (target_secondary_screen_tab_id != null)
+      primitive.target_secondary_screen_tab_id = target_secondary_screen_tab_id;
+    this._sections.push(richKit.newLayout("Single", primitive));
+    return this;
+  }
+  addGenerating({ imagine_type = "IMAGE", estimated_completion_time, textFallback = true } = {}) {
+    this._submessages.push({
+      messageType: 2,
+      messageText: "[ Sedang diproses... ]"
+    });
+    this._sections.push(
+      richKit.newLayout("Single", {
+        media: {
+          url: "",
+          mime_type: imagine_type === "ANIMATE" ? "video/mp4" : "image/png"
+        },
+        imagine_type,
+        status: {
+          status: "GENERATING",
+          estimated_completion_time: estimated_completion_time ?? Math.floor(Date.now() / 1e3) + 30
+        },
+        __typename: "GenAIImaginePrimitive"
+      })
+    );
+    if (textFallback) {
+      this._sections.push(
+        richKit.newLayout("Single", {
+          text: "[ Sedang diproses... ]",
+          __typename: "FOATextPrimitive"
+        })
+      );
+    }
+    return this;
+  }
+  addFooterAction(actions) {
+    const items = Array.isArray(actions) ? actions : [actions];
+    this._submessages.push({
+      messageType: 2,
+      messageText: items.map(item => `🔗 ${item.text}: ${item.url}`).join("\n")
+    });
+    const primitives = items.map(item => ({
+      cta_text: item.text,
+      cta_type: item.type ?? "OPEN_URL",
+      cta_url: item.url,
+      __typename: "GenAIFooterActionPrimitive"
+    }));
+    this._sections.push(richKit.newLayout("HScroll", primitives));
+    return this;
+  }
+  async build({
+    forwarded = true,
+    notification = false,
+    includesUnifiedResponse = true,
+    includesSubmessages = true,
+    quoted,
+    quotedParticipant,
+    ...options
+  } = {}) {
+    const native = nativeOn(options);
+    const forward = forwarded
+      ? native
+        ? nativeForward()
+        : {
+            forwardingScore: 1,
+            isForwarded: true,
+            forwardedAiBotMessageInfo: {
+              botJid: "0@bot"
+            },
+            forwardOrigin: 4
+          }
+      : {};
+    const notif = notification
+      ? {
+          sessionTransparencyMetadata: {
+            disclaimerText: "~ Ahmad tumbuh kembang",
+            hcaId: `hca_${Date.now()}`,
+            sessionTransparencyType: 1
+          }
+        }
+      : {};
+    const qObj = quoted
+      ? {
+          stanzaId: quoted?.key?.id || quoted?.id,
+          participant: quotedParticipant || quoted?.key?.participant || quoted?.key?.remoteJid,
+          quotedType: 0,
+          quotedMessage:
+            typeof quoted === "object" && quoted !== null ? (quoted.message ?? quoted) : undefined
+        }
+      : {};
+    const sections = this._footer
+      ? [
+          ...(await awaitAll(this._sections)),
+          richKit.newLayout("Single", {
+            text: this._footer,
+            __typename: "GenAIMetadataTextPrimitive"
+          })
+        ]
+      : [...(await awaitAll(this._sections))];
+    const richResponseSources = await awaitAll(this._richResponseSources);
+    if (this._dynamic) {
+      this.refreshResponseId();
+      this.refreshBotResponseId();
+    }
+    if (native && !sectionsHaveHtml(sections) && !this._needsUnified) {
+      // NATIVE: submessages saja (persis relayMessage acuan) — tanpa unifiedResponse/botMetadata/edit.
+      const subs = await awaitAll(this._submessages);
+      const out = [];
+      if (this._title) out.push({ messageType: 2, messageText: `**${this._title}**` });
+      out.push(...subs);
+      if (this._footer) out.push({ messageType: 2, messageText: `_${this._footer}_` });
+      if (!out.length) out.push({ messageType: 2, messageText: " " });
+      return {
+        messageContextInfo: {
+          deviceListMetadata: {},
+          deviceListMetadataVersion: 2,
+          botMetadata: {
+            verificationMetadata: richKit.generateVerificationMetadata(),
+            botResponseId: this._botResponseId
+          }
+        },
+        ...this._extraPayload,
+        botForwardedMessage: {
+          message: {
+            richResponseMessage: {
+              messageType: 1,
+              submessages: out,
+              contextInfo: { ...forward, ...qObj, ...this._contextInfo }
+            }
+          }
+        }
+      };
+    }
+    return wa.signContent(
+      {
+        messageContextInfo: {
+          deviceListMetadata: {},
+          deviceListMetadataVersion: 2,
+          botMetadata: {
+            messageDisclaimerText: this._title,
+            verificationMetadata: richKit.generateVerificationMetadata(),
+            botResponseId: this._botResponseId,
+            richResponseSourcesMetadata: {
+              sources: richResponseSources
+            },
+            ...notif
+          }
+        },
+        ...this._extraPayload,
+        botForwardedMessage: {
+          message: {
+            richResponseMessage: {
+              messageType: 1,
+              submessages: includesSubmessages ? await awaitAll(this._submessages) : [],
+              unifiedResponse: {
+                data: includesUnifiedResponse
+                  ? Buffer.from(
+                      Toolkit.stringifyEscaped({
+                        response_id: this._responseId,
+                        sections
+                      })
+                    ).toString("base64")
+                  : ""
+              },
+              contextInfo: {
+                ...forward,
+                ...qObj,
+                ...this._contextInfo
+              }
+            }
+          }
+        }
+      },
+      wa.richSignOn(options)
+    );
+  }
+  async send(
+    jid,
+    { forwarded, notification, includesUnifiedResponse, includesSubmessages, ...options } = {}
+  ) {
+    const content = await this.build({
+      forwarded,
+      notification,
+      includesUnifiedResponse,
+      includesSubmessages,
+      ...options
+    });
+    const fullMsg = wa.buildMsg(jid, content, {
+      userJid: this._client.user?.id,
+      ...options
+    });
+    const sent = await relayRich(this._client, jid, fullMsg, options);
+    this._lastMessageKey = fullMsg.key;
+    for (const a of this._attachments) {
+      try {
+        await this._client.sendMessage(jid, { [a.kind]: a.src }, { quoted: options.quoted });
+      } catch (e) {
+        console.warn("[rich] lampiran gagal:", e?.message || e);
+      }
+    }
+    return sent;
+  }
+  async run(jid, sock, options = {}) {
+    return this.send(jid, options);
+  }
+}
 // Opsi { id, replace, insertAt } untuk semua add* (porting AIRich 4.7): hasil tambah dipindah ke posisi target.
 for (const name of Object.getOwnPropertyNames(AIRich.prototype)) {
   if (!/^add[A-Z]/.test(name)) continue;
@@ -3613,11 +3608,10 @@ for (const name of Object.getOwnPropertyNames(AIRich.prototype)) {
 }
 
 class Poll extends BaseBuilder {
-  #client;
   constructor(client) {
     super();
     if (!client) throw new Error("Socket is required");
-    this.#client = client;
+    this._client = client;
     this._name = "";
     this._values = [];
     this._selectableCount = 1;
@@ -3704,7 +3698,7 @@ class Poll extends BaseBuilder {
     };
   }
   async send(jid, options = {}) {
-    return this.#client.sendMessage(jid, this.build(), options);
+    return this._client.sendMessage(jid, this.build(), options);
   }
 }
 export {
@@ -3713,6 +3707,7 @@ export {
   editEnvelope,
   newMsgId,
   AIRich,
+  richKit,
   Button,
   ButtonV2,
   Carousel,

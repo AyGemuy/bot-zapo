@@ -27,67 +27,80 @@ const hex = c => {
   return /^[0-9a-f]{6}$/i.test(s) ? `#${s.toUpperCase()}` : null;
 };
 
-/** Susun ChatThemeSetting dari opsi sederhana. */
-function themeSetting(opts = {}) {
-  const base = { settingTimestampMs: now() };
-  if (opts.colorSchemeId) base.colorSchemeId = String(opts.colorSchemeId);
-  switch (opts.mode) {
-    case "clear":
-      return { ...base, clearTheme: true };
-    case "default":
-      return { ...base, defaultWallpaper: { isDoodleEnabled: opts.doodle !== false } };
-    case "solid": {
-      const [l, d] = COLORS[String(opts.color).toLowerCase()] ?? [];
-      const light = hex(opts.colorLight ?? opts.color) ?? l;
-      const dark = hex(opts.colorDark) ?? d ?? light;
-      if (!light) throw new Error("warna tidak valid (pakai nama preset atau #RRGGBB)");
-      return {
-        ...base,
-        solidColor: { colorLight: light, colorDark: dark, isDoodleEnabled: opts.doodle === true }
-      };
-    }
-    case "stock":
-      return {
-        ...base,
-        stockImage: { stockImageId: String(opts.stockImageId), dimLevel: opts.dim ?? 0 }
-      };
-    case "image": {
-      const m = opts.media;
-      if (!m?.directPath) throw new Error("media wallpaper belum diunggah");
-      return {
-        ...base,
-        customImage: {
-          directPath: m.directPath,
-          mediaKey: m.mediaKey,
-          fileEncSha256: m.fileEncSha256,
-          fileSha256: m.fileSha256,
-          dimLevel: opts.dim ?? 0
-        }
-      };
-    }
-    default:
-      throw new Error(`mode tema tidak dikenal: ${opts.mode}`);
+/** chat-theme: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
+class ChatThemeService {
+  constructor() {
+    for (const k of ["themeSetting", "setChatTheme"]) this[k] = this[k].bind(this);
   }
-}
 
-/**
- * Ganti tema obrolan WhatsApp.
- * mode: "solid" | "default" | "stock" | "image" (Buffer/path/URL di `image`) | "clear"
- */
-async function setChatTheme(sock, jid, opts = {}) {
-  const o = { ...opts };
-  if (o.mode === "image") {
-    if (!o.image) throw new Error("gambar wallpaper wajib");
-    const m = await wa.prepMedia({ image: o.image }, { client: sock.client });
-    o.media = m.imageMessage;
+  /** Susun ChatThemeSetting dari opsi sederhana. */
+  themeSetting(opts = {}) {
+    const base = { settingTimestampMs: now() };
+    if (opts.colorSchemeId) base.colorSchemeId = String(opts.colorSchemeId);
+    switch (opts.mode) {
+      case "clear":
+        return { ...base, clearTheme: true };
+      case "default":
+        return { ...base, defaultWallpaper: { isDoodleEnabled: opts.doodle !== false } };
+      case "solid": {
+        const [l, d] = COLORS[String(opts.color).toLowerCase()] ?? [];
+        const light = hex(opts.colorLight ?? opts.color) ?? l;
+        const dark = hex(opts.colorDark) ?? d ?? light;
+        if (!light) throw new Error("warna tidak valid (pakai nama preset atau #RRGGBB)");
+        return {
+          ...base,
+          solidColor: { colorLight: light, colorDark: dark, isDoodleEnabled: opts.doodle === true }
+        };
+      }
+      case "stock":
+        return {
+          ...base,
+          stockImage: { stockImageId: String(opts.stockImageId), dimLevel: opts.dim ?? 0 }
+        };
+      case "image": {
+        const m = opts.media;
+        if (!m?.directPath) throw new Error("media wallpaper belum diunggah");
+        return {
+          ...base,
+          customImage: {
+            directPath: m.directPath,
+            mediaKey: m.mediaKey,
+            fileEncSha256: m.fileEncSha256,
+            fileSha256: m.fileSha256,
+            dimLevel: opts.dim ?? 0
+          }
+        };
+      }
+      default:
+        throw new Error(`mode tema tidak dikenal: ${opts.mode}`);
+    }
   }
-  const chatThemeSetting = themeSetting(o);
-  const id = await sock.relayMessage(
-    jid,
-    { protocolMessage: { type: TYPE_CHAT_THEME_SETTING, chatThemeSetting } },
-    {}
-  );
-  return { id, chatThemeSetting };
+
+  /**
+   * Ganti tema obrolan WhatsApp.
+   * mode: "solid" | "default" | "stock" | "image" (Buffer/path/URL di `image`) | "clear"
+   */
+  async setChatTheme(sock, jid, opts = {}) {
+    const o = { ...opts };
+    if (o.mode === "image") {
+      if (!o.image) throw new Error("gambar wallpaper wajib");
+      const m = await wa.prepMedia({ image: o.image }, { client: sock.client });
+      o.media = m.imageMessage;
+    }
+    const chatThemeSetting = this.themeSetting(o);
+    const id = await sock.relayMessage(
+      jid,
+      { protocolMessage: { type: TYPE_CHAT_THEME_SETTING, chatThemeSetting } },
+      {}
+    );
+    return { id, chatThemeSetting };
+  }
 }
+const chatThemeService = new ChatThemeService();
+const themeSetting = chatThemeService.themeSetting;
+const setChatTheme = chatThemeService.setChatTheme;
+
 
 export { setChatTheme, themeSetting, COLORS, TYPE_CHAT_THEME_SETTING };
+
+export { chatThemeService };

@@ -29,26 +29,37 @@ class CFC {
   }
 }
 
-function genId() {
-  return "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase();
-}
-
-function attachQuoted(message, quoted) {
-  if (!quoted) return message;
-  const ctx = {
-    stanzaId: quoted.key.id,
-    participant: quoted.key.participant,
-    quotedMessage: quoted.message
-  };
-  const holder = message.extendedTextMessage || message.imageMessage || message.videoMessage;
-  if (holder) {
-    holder.contextInfo = { ...(holder.contextInfo ?? {}), ...ctx };
-  } else if (typeof message.conversation === "string") {
-    message.extendedTextMessage = { text: message.conversation, contextInfo: ctx };
-    delete message.conversation;
+/** cfc: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
+class CfcService {
+  constructor() {
+    for (const k of ["genId", "attachQuoted"]) this[k] = this[k].bind(this);
   }
-  return message;
+
+  genId() {
+    return "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase();
+  }
+
+  attachQuoted(message, quoted) {
+    if (!quoted) return message;
+    const ctx = {
+      stanzaId: quoted.key.id,
+      participant: quoted.key.participant,
+      quotedMessage: quoted.message
+    };
+    const holder = message.extendedTextMessage || message.imageMessage || message.videoMessage;
+    if (holder) {
+      holder.contextInfo = { ...(holder.contextInfo ?? {}), ...ctx };
+    } else if (typeof message.conversation === "string") {
+      message.extendedTextMessage = { text: message.conversation, contextInfo: ctx };
+      delete message.conversation;
+    }
+    return message;
+  }
 }
+const cfcService = new CfcService();
+const genId = cfcService.genId;
+const attachQuoted = cfcService.attachQuoted;
+
 
 class CFCBuilder {
   constructor(sock, groupJid) {
@@ -143,3 +154,5 @@ class CFCBuilder {
 export default CFC;
 
 export { CFCBuilder, CFC };
+
+export { cfcService };

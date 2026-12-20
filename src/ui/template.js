@@ -18,30 +18,45 @@ const STYLES = {
   card: "Kartu — judul & isi mengikuti tema (garis / bullet)"
 };
 
-function getTemplate() {
-  const t = custom.store().tpl || {};
-  return { style: t.style in STYLES ? t.style : "modern", styles: STYLES, kinds: KINDS };
-}
-
-function setTemplate(input = {}) {
-  const style = input.style in STYLES ? input.style : getTemplate().style;
-  custom.store().tpl = { style };
-  custom.save();
-  return getTemplate();
-}
-
-/** Bentuk teks balasan sesuai gaya aktif. kind ∈ KINDS; text boleh multi-baris. */
-function render(kind, text, { style = getTemplate().style, title } = {}) {
-  const k = KINDS[kind] || KINDS.info;
-  const body = String(text ?? "").trim();
-  const head = title || k.title;
-  if (style === "plain") return `${k.icon} ${body}`;
-  if (style === "card") {
-    const th = custom.activeTheme();
-    const rows = body.split("\n").filter(Boolean);
-    return `${k.icon} ${custom.heading(head, th)}\n\n${custom.lines(rows, th)}`;
+/** template: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
+class TemplateService {
+  constructor() {
+    for (const k of ["getTemplate", "setTemplate", "render"]) this[k] = this[k].bind(this);
   }
-  return `${k.icon} *${head}*\n${body}`;
+
+  getTemplate() {
+    const t = custom.store().tpl || {};
+    return { style: t.style in STYLES ? t.style : "modern", styles: STYLES, kinds: KINDS };
+  }
+
+  setTemplate(input = {}) {
+    const style = input.style in STYLES ? input.style : this.getTemplate().style;
+    custom.store().tpl = { style };
+    custom.save();
+    return this.getTemplate();
+  }
+
+  /** Bentuk teks balasan sesuai gaya aktif. kind ∈ KINDS; text boleh multi-baris. */
+  render(kind, text, { style = this.getTemplate().style, title } = {}) {
+    const k = KINDS[kind] || KINDS.info;
+    const body = String(text ?? "").trim();
+    const head = title || k.title;
+    if (style === "plain") return `${k.icon} ${body}`;
+    if (style === "card") {
+      const th = custom.activeTheme();
+      const rows = body.split("\n").filter(Boolean);
+      return `${k.icon} ${custom.heading(head, th)}\n\n${custom.lines(rows, th)}`;
+    }
+    return `${k.icon} *${head}*\n${body}`;
+  }
 }
+const templateService = new TemplateService();
+const getTemplate = templateService.getTemplate;
+const setTemplate = templateService.setTemplate;
+const render = templateService.render;
+
+
 
 export { KINDS, STYLES, getTemplate, setTemplate, render };
+
+export { templateService };

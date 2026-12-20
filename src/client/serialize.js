@@ -28,6 +28,7 @@ import {
   Carousel as BuilderCarousel,
   MESSAGE_BUILDER_VERSION,
   Poll,
+  richKit,
   sendA2UIWidget,
   Toolkit
 } from "@/client/msg-builder.js";
@@ -92,18 +93,17 @@ Button.prototype.addList ||= function (title, sections = []) {
   return this;
 };
 class CustomCarousel extends BuilderCarousel {
-  #client;
   constructor(client) {
     super(client);
-    this.#client = client;
+    this._client = client;
     this._cards = [];
   }
   createCard() {
-    return new Button(this.#client);
+    return new Button(this._client);
   }
   addCard(cardOrBuilder) {
     if (typeof cardOrBuilder === "function") {
-      const card = new Button(this.#client);
+      const card = new Button(this._client);
       cardOrBuilder(card);
       this._cards.push(card);
     } else {
@@ -153,7 +153,7 @@ class CustomCarousel extends BuilderCarousel {
   }
   async send(jid, options = {}) {
     const msg = await this.build(jid, options);
-    return await relayUi(this.#client, msg.key.remoteJid, msg.message, {
+    return await relayUi(this._client, msg.key.remoteJid, msg.message, {
       messageId: msg.key.id,
       additionalNodes: [
         {
@@ -3331,7 +3331,7 @@ async function smsg(sock, msg) {
         messageText: displayMessageText
       });
       rich.addSection(
-        AIRich.newLayout("Single", {
+        richKit.newLayout("Single", {
           __typename: "GenAIaeacdsnwHtmlPrimitive",
           payload: rawPayloadText,
           trusted_sources: trusted

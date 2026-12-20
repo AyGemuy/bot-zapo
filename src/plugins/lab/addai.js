@@ -1,4 +1,6 @@
-// Tambahkan Meta AI (bot) ke grup.
+// Tambahkan Meta AI (bot) ke grup. JID bot memakai konstanta bawaan zapo.
+import { WA_BOT_KNOWN_JIDS } from "zapo-js/protocol";
+
 export default {
   name: "addai",
   aliases: ["addmetaai"],
@@ -9,7 +11,7 @@ export default {
   botAdmin: true,
   async execute({ ctx, sock }) {
     try {
-      await sock.groupParticipantsUpdate(ctx.chat, ["867051314767696@bot"], "add");
+      await sock.groupParticipantsUpdate(ctx.chat, [WA_BOT_KNOWN_JIDS.META_AI_FBID], "add");
       await ctx.ok("Meta AI ditambahkan ke grup ✅");
     } catch (e) {
       await ctx.fail(`Gagal menambah Meta AI: ${e?.message || e}`);

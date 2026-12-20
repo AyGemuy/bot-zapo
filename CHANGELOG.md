@@ -1,5 +1,19 @@
 # Changelog
 
+
+## Lebih banyak bawaan zapo-js
+- Sticker pack (`media/pack.js`) kini memakai tipe bawaan `sticker-pack` zapo: zip, upload, enkripsi dan proto diurus zapo. `buildZip`, `uploadToServer` dan HTTPS agent manual dihapus. Cover JPEG 252x252 dibuat lewat ffmpeg (wajib bagi zapo), nama berkas stiker dibuat unik.
+- `.addai` memakai konstanta `WA_BOT_KNOWN_JIDS.META_AI_FBID` dari zapo.
+- Tetap mentah (zapo tidak punya tipe): kuis, poll gambar, list message, tombol native-flow, rich/bloks, asosiasi lottie. Semua tetap lewat `client.message.send` dengan proto mentah.
+- Belum diuji ke WhatsApp asli.
+
+## Struktur class tanpa static / private
+
+- Semua `static` (20) dan private `#` (±80 pemakaian) di `client/msg-builder.js`, `client/serialize.js`, `client/unified.js`, `ui/a2ui.js` dihapus. Privat kini properti biasa berawalan `_` (mis. `this._client`).
+- `Toolkit` kini instance tunggal dari kelas `ToolkitService`; pembantu layout/tabel/kode/verifikasi AIRich dipindah ke kelas `RichLayout` (instance tunggal `richKit`, diekspor). API pemanggil sama (`Toolkit.resize(...)`, `richKit.newLayout(...)`).
+- `ui/brand.js` dijadikan kelas `Brand` (instance `brand`); fungsi bernama (`brandName`, `botMsg`, …) tetap diekspor sebagai alias.
+- Belum: modul lain yang masih berupa kumpulan fungsi (serialize, handler, app, api, media, dll.).
+
 ## Pohon mengikuti tema + pratinjau di web
 
 - `ui/style.js`: pohon bersarang `│  └ …` / `│  ├ …` (±200 baris di plugin) kini ikut tema: rel DAN cabang dalamnya diganti sesuai tema aktif (sebelumnya hanya rel awal baris).

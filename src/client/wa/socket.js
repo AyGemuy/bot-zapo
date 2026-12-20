@@ -31,19 +31,141 @@ const DOMAINS = [
   "privacyToken"
 ];
 
-async function mkStore({ file, cacheLayer = true } = {}) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const providers = Object.fromEntries(DOMAINS.map(d => [d, "sqlite"]));
-  Object.assign(providers, { messages: "none", threads: "none", contacts: "none" });
-  return createStore({
-    backends: { sqlite: createSqliteStore({ path: file, driver: "auto" }) },
-    providers,
-    cacheProviders: { messageSecret: "sqlite" },
-    ...(cacheLayer
-      ? { cacheLayer: { session: true, identity: true, senderKey: true, privacyToken: true } }
-      : {})
-  });
+/** socket: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
+class SocketService {
+  constructor() {
+    for (const k of ["mkStore", "unsupported", "mapGroup", "makeWASocket"]) this[k] = this[k].bind(this);
+  }
+
+  async mkStore({ file, cacheLayer = true } = {}) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const providers = Object.fromEntries(DOMAINS.map(d => [d, "sqlite"]));
+    Object.assign(providers, { messages: "none", threads: "none", contacts: "none" });
+    return createStore({
+      backends: { sqlite: createSqliteStore({ path: file, driver: "auto" }) },
+      providers,
+      cacheProviders: { messageSecret: "sqlite" },
+      ...(cacheLayer
+        ? { cacheLayer: { session: true, identity: true, senderKey: true, privacyToken: true } }
+        : {})
+    });
+  }
+
+  unsupported(name) {
+    return async () => {
+      throw new Error(`${name} belum didukung oleh zapo-js`);
+    };
+  }
+
+  mapGroup(m) {
+    if (!m) return m;
+    const parts = (m.participants ?? []).map(p => ({
+      id: p.jid,
+      lid: p.lid || (jidMod.isLidUser(p.jid) ? p.jid : undefined),
+      phoneNumber: p.phoneNumber || (!jidMod.isLidUser(p.jid) ? p.jid : undefined),
+      admin: p.isSuperAdmin ? "superadmin" : p.isAdmin ? "admin" : null,
+      username: p.username
+    }));
+    return {
+      id: m.jid,
+      notify: undefined,
+      addressingMode: m.addressingMode,
+      subject: m.subject,
+      subjectOwner: m.subjectOwner,
+      subjectTime: m.subjectTime,
+      size: m.size ?? parts.length,
+      creation: m.creation,
+      owner: m.owner,
+      ownerPn: m.ownerPhoneNumber,
+      desc: m.desc,
+      descId: m.descId,
+      descOwner: m.descOwner,
+      descTime: m.descTime,
+      restrict: m.restrict,
+      announce: m.announce,
+      isCommunity: m.isParentGroup,
+      isCommunityAnnounce: m.generalSubgroup,
+      joinApprovalMode: m.membershipApprovalEnabled,
+      memberAddMode: m.memberAddMode === "all_member_add",
+      ephemeralDuration: m.ephemeral,
+      linkedParent: m.linkedParentJid,
+      participants: parts
+    };
+  }
+
+  /** Membuat client zapo + fasad. Tidak otomatis connect(). */
+  async makeWASocket({
+    store,
+    sessionId = "default",
+    logger,
+    config = {},
+    mediaProcessor
+  } = {}) {
+    // VoIP (panggilan suara) lewat plugin resmi @zapo-js/voip; dilewati bila paket/peer dependency tidak ada.
+    let plugins = [];
+    if (config.voip !== false) {
+      try {
+        plugins = [voipPlugin({ maxConcurrentCalls: config.voipMaxCalls ?? 5, logLevel: "warn" })];
+      } catch (e) {
+        (logger || console).warn?.(`[wa] @zapo-js/voip tidak aktif: ${e?.message || e}`);
+      }
+    }
+    const client = new WaClient(
+      {
+        plugins,
+        store,
+        sessionId,
+        deviceBrowser: config.deviceBrowser || "chrome",
+        deviceOsDisplayName: config.deviceOs || "Ubuntu",
+        markOnlineOnConnect: false,
+        history: { enabled: false },
+        addons: { autoDecrypt: true, persistAllSecrets: true },
+        linkPreview: { enabled: false },
+        recoverFromClientTooOld: true,
+        // zapo TIDAK boleh menghapus store sendiri saat logout otomatis; penghapusan diputuskan eksplisit oleh bot
+        logoutStoreClear: {
+          auth: false,
+          signal: false,
+          preKey: false,
+          session: false,
+          identity: false,
+          senderKey: false,
+          appState: false,
+          retry: false,
+          groupMetadata: false,
+          deviceList: false,
+          messages: false,
+          messageSecret: false,
+          threads: false,
+          contacts: false,
+          privacyToken: false
+        },
+        ...(mediaProcessor
+          ? {
+              media: {
+                processor: mediaProcessor,
+                generateThumbnail: true,
+                generateWaveform: true,
+                normalizeVoiceNote: true
+              }
+            }
+          : {}),
+        ...(config.client ?? {}),
+        ...(globalThis.__zapoClientOverrides ?? {}) // hook override klien (opsional)
+      },
+      logger || createNoopLogger()
+    );
+    const sock = new WaSocket(client, { logger, sessionId, store });
+    if (!messages.getClient()) messages.setClient(client);
+    globalThis.__zapoOnSocket?.(sock);
+    return sock;
+  }
 }
+const socketService = new SocketService();
+const mkStore = socketService.mkStore;
+const unsupported = socketService.unsupported;
+const mapGroup = socketService.mapGroup;
+const makeWASocket = socketService.makeWASocket;
 
 /* ---------------- ev ---------------- */
 class Ev extends EventEmitter {
@@ -121,47 +243,7 @@ class LidMapping extends EventEmitter {
   }
 }
 
-function unsupported(name) {
-  return async () => {
-    throw new Error(`${name} belum didukung oleh zapo-js`);
-  };
-}
 
-function mapGroup(m) {
-  if (!m) return m;
-  const parts = (m.participants ?? []).map(p => ({
-    id: p.jid,
-    lid: p.lid || (jidMod.isLidUser(p.jid) ? p.jid : undefined),
-    phoneNumber: p.phoneNumber || (!jidMod.isLidUser(p.jid) ? p.jid : undefined),
-    admin: p.isSuperAdmin ? "superadmin" : p.isAdmin ? "admin" : null,
-    username: p.username
-  }));
-  return {
-    id: m.jid,
-    notify: undefined,
-    addressingMode: m.addressingMode,
-    subject: m.subject,
-    subjectOwner: m.subjectOwner,
-    subjectTime: m.subjectTime,
-    size: m.size ?? parts.length,
-    creation: m.creation,
-    owner: m.owner,
-    ownerPn: m.ownerPhoneNumber,
-    desc: m.desc,
-    descId: m.descId,
-    descOwner: m.descOwner,
-    descTime: m.descTime,
-    restrict: m.restrict,
-    announce: m.announce,
-    isCommunity: m.isParentGroup,
-    isCommunityAnnounce: m.generalSubgroup,
-    joinApprovalMode: m.membershipApprovalEnabled,
-    memberAddMode: m.memberAddMode === "all_member_add",
-    ephemeralDuration: m.ephemeral,
-    linkedParent: m.linkedParentJid,
-    participants: parts
-  };
-}
 
 class WaSocket {
   constructor(client, { logger, sessionId } = {}) {
@@ -730,72 +812,7 @@ class WaSocket {
   }
 }
 
-/** Membuat client zapo + fasad. Tidak otomatis connect(). */
-async function makeWASocket({
-  store,
-  sessionId = "default",
-  logger,
-  config = {},
-  mediaProcessor
-} = {}) {
-  // VoIP (panggilan suara) lewat plugin resmi @zapo-js/voip; dilewati bila paket/peer dependency tidak ada.
-  let plugins = [];
-  if (config.voip !== false) {
-    try {
-      plugins = [voipPlugin({ maxConcurrentCalls: config.voipMaxCalls ?? 5, logLevel: "warn" })];
-    } catch (e) {
-      (logger || console).warn?.(`[wa] @zapo-js/voip tidak aktif: ${e?.message || e}`);
-    }
-  }
-  const client = new WaClient(
-    {
-      plugins,
-      store,
-      sessionId,
-      deviceBrowser: config.deviceBrowser || "chrome",
-      deviceOsDisplayName: config.deviceOs || "Ubuntu",
-      markOnlineOnConnect: false,
-      history: { enabled: false },
-      addons: { autoDecrypt: true, persistAllSecrets: true },
-      linkPreview: { enabled: false },
-      recoverFromClientTooOld: true,
-      // zapo TIDAK boleh menghapus store sendiri saat logout otomatis; penghapusan diputuskan eksplisit oleh bot
-      logoutStoreClear: {
-        auth: false,
-        signal: false,
-        preKey: false,
-        session: false,
-        identity: false,
-        senderKey: false,
-        appState: false,
-        retry: false,
-        groupMetadata: false,
-        deviceList: false,
-        messages: false,
-        messageSecret: false,
-        threads: false,
-        contacts: false,
-        privacyToken: false
-      },
-      ...(mediaProcessor
-        ? {
-            media: {
-              processor: mediaProcessor,
-              generateThumbnail: true,
-              generateWaveform: true,
-              normalizeVoiceNote: true
-            }
-          }
-        : {}),
-      ...(config.client ?? {}),
-      ...(globalThis.__zapoClientOverrides ?? {}) // hook override klien (opsional)
-    },
-    logger || createNoopLogger()
-  );
-  const sock = new WaSocket(client, { logger, sessionId, store });
-  if (!messages.getClient()) messages.setClient(client);
-  globalThis.__zapoOnSocket?.(sock);
-  return sock;
-}
 
 export { mkStore, mapGroup, WaSocket, makeWASocket };
+
+export { socketService };

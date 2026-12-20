@@ -39,73 +39,88 @@ const MSG_DEFAULTS = {
   invalid: "–  *E R R O R*\n\nPlugin *{cmd}* tidak valid."
 };
 
-function cfg() {
-  return app.config ?? {};
-}
-
-function brandName() {
-  return String(cfg().name || "Bot").trim() || "Bot";
-}
-
-function brandFooter(sub) {
-  if (sub) return `${brandName()} • ${sub}`;
-  return cfg().footer || `${brandName()} • Multi-Device`;
-}
-
-function brandSettings() {
-  return { ...BRAND_DEFAULTS, ...(app.db?.custom?.brandOpts ?? {}) };
-}
-
-/** Buang penanda "diteruskan dari saluran" dari contextInfo kecuali owner mengaktifkannya. */
-function stripBrand(ci) {
-  if (!ci || typeof ci !== "object" || Array.isArray(ci) || brandSettings().forwarded) return ci;
-  if (!FORWARD_KEYS.some(k => k in ci)) return ci;
-  const out = { ...ci };
-  for (const k of FORWARD_KEYS) delete out[k];
-  return out;
-}
-
-function esc(x) {
-  return x.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function isBrandFooter(f) {
-  if (typeof f !== "string" || !f.trim()) return false;
-  const t = f.trim();
-  const c = cfg();
-  if ([c.footer, c.utils?.footer, c.watermark].some(x => x && x.trim() === t)) return true;
-  return LEGACY.test(t) || new RegExp(`^[–-]?\\s*${esc(brandName())}\\s*(?:[•·|]|$)`, "i").test(t);
-}
-
-function normFooter(f) {
-  if (typeof f !== "string" || !f) return f;
-  if (!brandSettings().footer && isBrandFooter(f)) return "";
-  const name = brandName();
-  return f.replace(LEGACY, (_, dash = "") => `${dash}${name}`);
-}
-
-/** Turunkan field config lain dari profil dashboard (nama/footer). */
-function applyBrand(profile = {}) {
-  const c = cfg();
-  if (!Object.keys(c).length) return;
-  if (profile.name) {
-    c.watermark = `© ${profile.name}`;
-    (c.utils ||= {}).title = `– ${profile.name} • assistant`;
-    (c.sticker ||= {}).packname = profile.name;
+/** Identitas & pesan standar bot (instance tunggal `brand`; fungsi bernama diekspor sebagai alias). */
+class Brand {
+  cfg() {
+    return app.config ?? {};
   }
-  if (profile.footer) (c.utils ||= {}).footer = profile.footer;
+
+  brandName() {
+    return String(this.cfg().name || "Bot").trim() || "Bot";
+  }
+
+  brandFooter(sub) {
+    if (sub) return `${this.brandName()} • ${sub}`;
+    return this.cfg().footer || `${this.brandName()} • Multi-Device`;
+  }
+
+  brandSettings() {
+    return { ...BRAND_DEFAULTS, ...(app.db?.custom?.brandOpts ?? {}) };
+  }
+
+  /** Buang penanda "diteruskan dari saluran" dari contextInfo kecuali owner mengaktifkannya. */
+  stripBrand(ci) {
+    if (!ci || typeof ci !== "object" || Array.isArray(ci) || this.brandSettings().forwarded) return ci;
+    if (!FORWARD_KEYS.some(k => k in ci)) return ci;
+    const out = { ...ci };
+    for (const k of FORWARD_KEYS) delete out[k];
+    return out;
+  }
+
+  esc(x) {
+    return x.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  isBrandFooter(f) {
+    if (typeof f !== "string" || !f.trim()) return false;
+    const t = f.trim();
+    const c = this.cfg();
+    if ([c.footer, c.utils?.footer, c.watermark].some(x => x && x.trim() === t)) return true;
+    return LEGACY.test(t) || new RegExp(`^[–-]?\\s*${this.esc(this.brandName())}\\s*(?:[•·|]|$)`, "i").test(t);
+  }
+
+  normFooter(f) {
+    if (typeof f !== "string" || !f) return f;
+    if (!this.brandSettings().footer && this.isBrandFooter(f)) return "";
+    const name = this.brandName();
+    return f.replace(LEGACY, (_, dash = "") => `${dash}${name}`);
+  }
+
+  /** Turunkan field config lain dari profil dashboard (nama/footer). */
+  applyBrand(profile = {}) {
+    const c = this.cfg();
+    if (!Object.keys(c).length) return;
+    if (profile.name) {
+      c.watermark = `© ${profile.name}`;
+      (c.utils ||= {}).title = `– ${profile.name} • assistant`;
+      (c.sticker ||= {}).packname = profile.name;
+    }
+    if (profile.footer) (c.utils ||= {}).footer = profile.footer;
+  }
+
+  /** Ambil pesan standar: config.msg[key] bila diisi, jika tidak bawaan. Placeholder: {prefix} {reason} {cmd} {user}. */
+  botMsg(key, vars = {}) {
+    const raw = this.cfg().msg?.[key];
+    const t = typeof raw === "string" && raw.trim() ? raw : (MSG_DEFAULTS[key] ?? "");
+    return t.replaceAll(/\{(\w+)\}/g, (m, k) =>
+      vars[k] != null ? String(vars[k]) : k === "prefix" ? "." : m
+    );
+  }
 }
 
-/** Ambil pesan standar: config.msg[key] bila diisi, jika tidak bawaan. Placeholder: {prefix} {reason} {cmd} {user}. */
-function botMsg(key, vars = {}) {
-  const raw = cfg().msg?.[key];
-  const t = typeof raw === "string" && raw.trim() ? raw : (MSG_DEFAULTS[key] ?? "");
-  return t.replaceAll(/\{(\w+)\}/g, (m, k) =>
-    vars[k] != null ? String(vars[k]) : k === "prefix" ? "." : m
-  );
-}
+const brand = new Brand();
+const brandName = (...a) => brand.brandName(...a);
+const brandFooter = (...a) => brand.brandFooter(...a);
+const brandSettings = (...a) => brand.brandSettings(...a);
+const stripBrand = (...a) => brand.stripBrand(...a);
+const isBrandFooter = (...a) => brand.isBrandFooter(...a);
+const normFooter = (...a) => brand.normFooter(...a);
+const applyBrand = (...a) => brand.applyBrand(...a);
+const botMsg = (...a) => brand.botMsg(...a);
 
 export {
+  brand,
+  Brand,
   brandName,
   brandFooter,
   BRAND_DEFAULTS,

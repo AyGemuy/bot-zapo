@@ -41,39 +41,75 @@ const row = chat => {
 };
 const listOf = g => (Array.isArray(g?.antilinkList) ? g.antilinkList : []);
 
-/** String/array (satu entri per baris, atau dipisah koma/spasi) → daftar unik ternormalisasi. */
-function parse(input) {
-  const raw = Array.isArray(input) ? input : String(input ?? "").split(/[\n,]+/);
-  const out = [];
-  for (const r of raw.flatMap(x => String(x).split(/\s+/))) {
-    const n = normalize(r);
-    if (n && !out.includes(n)) out.push(n);
+/** antilink: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
+class AntilinkService {
+  constructor() {
+    for (const k of ["parse", "set", "add", "del", "setTypes", "match"]) this[k] = this[k].bind(this);
   }
-  return out.slice(0, MAX_ENTRIES);
-}
 
-function set(chat, input) {
-  const g = row(chat);
-  g.antilinkList = parse(input);
-  return g.antilinkList;
+  /** String/array (satu entri per baris, atau dipisah koma/spasi) → daftar unik ternormalisasi. */
+  parse(input) {
+    const raw = Array.isArray(input) ? input : String(input ?? "").split(/[\n,]+/);
+    const out = [];
+    for (const r of raw.flatMap(x => String(x).split(/\s+/))) {
+      const n = normalize(r);
+      if (n && !out.includes(n)) out.push(n);
+    }
+    return out.slice(0, MAX_ENTRIES);
+  }
+
+  set(chat, input) {
+    const g = row(chat);
+    g.antilinkList = this.parse(input);
+    return g.antilinkList;
+  }
+
+  add(chat, input) {
+    const g = row(chat);
+    const have = listOf(g);
+    const added = this.parse(input).filter(x => !have.includes(x));
+    g.antilinkList = [...have, ...added].slice(0, MAX_ENTRIES);
+    return { list: g.antilinkList, added };
+  }
+
+  /** Hapus berdasarkan nomor urut (1-based) atau teks entri. */
+  del(chat, ref) {
+    const g = row(chat);
+    const have = listOf(g);
+    const asNum = /^\d+$/.test(String(ref).trim()) ? Number(ref) - 1 : -1;
+    const target = asNum >= 0 ? have[asNum] : normalize(ref);
+    if (!target || !have.includes(target)) return { list: have, removed: null };
+    g.antilinkList = have.filter(x => x !== target);
+    return { list: g.antilinkList, removed: target };
+  }
+
+  /** Atur jenis (array/string). Mengembalikan daftar kunci valid; kosong = tidak ada jenis (hanya daftar kustom). */
+  setTypes(chat, input) {
+    const raw = Array.isArray(input) ? input : String(input ?? "").split(/[\s,]+/);
+    const keys = [...new Set(raw.map(typeKey).filter(Boolean))];
+    const g = row(chat);
+    g.antilinkTypes = keys.includes("all") ? ["all"] : keys;
+    return g.antilinkTypes;
+  }
+
+  /** Teks memuat link terlarang? → { kind: "wa"|"tele"|…|"all"|"custom", entry } atau null. */
+  match(text, g) {
+    const t = String(text ?? "");
+    if (!t) return null;
+    for (const k of typesOf(g)) if (TYPES[k].re.test(t)) return { kind: k, entry: TYPES[k].label };
+    const low = t.toLowerCase();
+    const hit = listOf(g).find(e => low.includes(e));
+    return hit ? { kind: "custom", entry: hit } : null;
+  }
 }
-function add(chat, input) {
-  const g = row(chat);
-  const have = listOf(g);
-  const added = parse(input).filter(x => !have.includes(x));
-  g.antilinkList = [...have, ...added].slice(0, MAX_ENTRIES);
-  return { list: g.antilinkList, added };
-}
-/** Hapus berdasarkan nomor urut (1-based) atau teks entri. */
-function del(chat, ref) {
-  const g = row(chat);
-  const have = listOf(g);
-  const asNum = /^\d+$/.test(String(ref).trim()) ? Number(ref) - 1 : -1;
-  const target = asNum >= 0 ? have[asNum] : normalize(ref);
-  if (!target || !have.includes(target)) return { list: have, removed: null };
-  g.antilinkList = have.filter(x => x !== target);
-  return { list: g.antilinkList, removed: target };
-}
+const antilinkService = new AntilinkService();
+const parse = antilinkService.parse;
+const set = antilinkService.set;
+const add = antilinkService.add;
+const del = antilinkService.del;
+const setTypes = antilinkService.setTypes;
+const match = antilinkService.match;
+
 
 const TYPE_ALIAS = {
   telegram: "tele",
@@ -100,24 +136,7 @@ const typesOf = g => {
   const t = Array.isArray(g?.antilinkTypes) ? g.antilinkTypes.filter(k => k in TYPES) : null;
   return t ? t : DEFAULT_TYPES; // belum diatur → hanya grup/channel WhatsApp (perilaku lama)
 };
-/** Atur jenis (array/string). Mengembalikan daftar kunci valid; kosong = tidak ada jenis (hanya daftar kustom). */
-function setTypes(chat, input) {
-  const raw = Array.isArray(input) ? input : String(input ?? "").split(/[\s,]+/);
-  const keys = [...new Set(raw.map(typeKey).filter(Boolean))];
-  const g = row(chat);
-  g.antilinkTypes = keys.includes("all") ? ["all"] : keys;
-  return g.antilinkTypes;
-}
 
-/** Teks memuat link terlarang? → { kind: "wa"|"tele"|…|"all"|"custom", entry } atau null. */
-function match(text, g) {
-  const t = String(text ?? "");
-  if (!t) return null;
-  for (const k of typesOf(g)) if (TYPES[k].re.test(t)) return { kind: k, entry: TYPES[k].label };
-  const low = t.toLowerCase();
-  const hit = listOf(g).find(e => low.includes(e));
-  return hit ? { kind: "custom", entry: hit } : null;
-}
 
 export {
   WA_LINK,
@@ -133,3 +152,5 @@ export {
   match,
   listOf
 };
+
+export { antilinkService };
