@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/info/flash-score (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"info/flash-score","name":"flash-score","params":["action","id"],"required":["action"],"actions":["feed","detail"],"primary":"id","image":null,"title":"Flash Score"};
+const API = {"id":"info/flash-score","name":"flash-score","params":["action","id"],"required":["action"],"actions":["feed","detail"],"options":{"action":["feed","detail"]},"primary":"id","image":null,"title":"Flash Score"};
 
 export default {
   name: "flash-score",

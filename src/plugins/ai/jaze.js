@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/jaze
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/jaze","name":"jaze","params":["action","model","prompt","step"],"required":[],"actions":["chat","image"],"primary":"prompt","image":null,"title":"Jaze","kind":"image","resp":["result"]};
+const API = {"id":"ai/jaze","name":"jaze","params":["action","model","prompt","step"],"required":["action"],"primary":"prompt","image":null,"title":"Jaze","kind":"data","resp":["result"]};
 
 export default {
   name: "jaze",

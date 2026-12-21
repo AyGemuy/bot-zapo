@@ -1,13 +1,13 @@
 // @generated wudysoft-api — /api/ai/dallie (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/dallie","name":"dallie","params":["mode"],"required":[],"primary":null,"image":null,"title":"Dallie"};
+const API = {"id":"ai/dallie","name":"dallie","params":["mode"],"required":["mode"],"primary":"mode","image":null,"title":"Dallie"};
 
 export default {
   name: "dallie",
   aliases: [],
   description: "Dallie (API ai)",
-  example: "dallie",
+  example: "dallie <mode>",
   category: "AI",
   limit: true,
   nsfw: false,

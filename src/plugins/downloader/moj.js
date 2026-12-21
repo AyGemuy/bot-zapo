@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/download/moj (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"download/moj","name":"moj","params":["action","range","raw","pipe"],"required":["action"],"actions":["search","search_posts","search_series","search_tags","search_users","autocomplete","feed","post","stream","tag_feed","session","detail","tag","download"],"primary":null,"image":null,"title":"Moj","resp":["action"]};
+const API = {"id":"download/moj","name":"moj","params":["action","range","raw","pipe"],"required":["action"],"actions":["search","search_posts","search_series","search_tags","search_users","autocomplete","feed","post","stream","tag_feed","session"],"options":{"action":["search","search_posts","search_series","search_tags","search_users","autocomplete","feed","post","stream","tag_feed","session"]},"primary":null,"image":null,"title":"Moj","resp":["action"]};
 
 export default {
   name: "moj",

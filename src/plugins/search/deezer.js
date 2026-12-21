@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/search/deezer (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"search/deezer","name":"deezer","params":["action","q","id","isrc"],"required":[],"actions":["search","track","album","genre","isrc"],"primary":"q","image":null,"title":"Deezer"};
+const API = {"id":"search/deezer","name":"deezer","params":["action","q","id","isrc"],"required":[],"actions":["search","track","album","genre","isrc"],"options":{"action":["search","track","album","genre","isrc"]},"primary":"q","image":null,"title":"Deezer"};
 
 export default {
   name: "deezer",

@@ -1,7 +1,7 @@
-// @generated wudysoft-api — /api/search/sfile (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/search/sfile
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"search/sfile","name":"search-sfile","versions":[1,2],"v":{"1":{"params":["query"],"required":["query"],"kind":"data","resp":["result","total"]},"2":{"params":["query"],"required":["query"]}},"params":["query"],"required":["query"],"primary":"query","image":null,"title":"Sfile"};
+const API = {"id":"search/sfile","name":"search-sfile","versions":[1,2],"params":["query"],"required":["query"],"primary":"query","image":null,"title":"Sfile","kind":"data","resp":["result","total"]};
 
 export default {
   name: "search-sfile",
@@ -12,7 +12,6 @@ export default {
   limit: false,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

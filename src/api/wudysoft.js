@@ -3,7 +3,6 @@
 //   .<nama> <teks/url> [--v 12] [--param nilai] [--action x] [--raw]      mis.  .nano-banana kucing lucu --v 56
 //   .<nama> --v list                                                       daftar versi + param
 // Versi API dipilih lewat flag --v (ctx.flags); param lain lewat --nama nilai.
-import { BLOCK } from "@/api/blocked.js";
 import { apiBase } from "@/render/api-base.js";
 import http from "@/core/http.js";
 import { upload } from "@/media/upload.js";
@@ -56,26 +55,6 @@ export const pickPrimary = f => {
   );
 };
 export const pickImage = f => IMAGE_PARAMS.find(p => f.params.includes(p)) ?? null;
-const errText = v => (typeof v === "string" ? v : (v?.message ?? (v ? JSON.stringify(v) : "")));
-/** Tebak jenis media dari nama kunci bila URL tanpa ekstensi (mis. imageUrl, video_url). */
-const kindFromKey = key =>
-  /video|mp4/i.test(key)
-    ? "video"
-    : /audio|mp3|music_url|sound/i.test(key)
-      ? "audio"
-      : /^(image|images|img|photo|imageurl|image_url|output_image)/i.test(key)
-        ? "image"
-        : null;
-/** Hasil berupa data URI / base64 gambar → Buffer. */
-function inlineImage(body) {
-  const v = typeof body === "string" ? body : (body?.base64 ?? body?.image);
-  if (typeof v !== "string") return null;
-  const m = v.match(/^data:image\/[\w+.-]+;base64,(.+)$/s);
-  if (m) return Buffer.from(m[1], "base64");
-  return /^(iVBORw0KGgo|\/9j\/|R0lGOD|UklGR)[A-Za-z0-9+/=\s]{100,}$/.test(v)
-    ? Buffer.from(v, "base64")
-    : null;
-}
 const isUrl = s => /^https?:\/\/\S+$/i.test(String(s ?? ""));
 
 /** Kumpulkan URL media + teks dari JSON apa pun; `prefer` = kunci respons yang dikenal (didahulukan). */
@@ -91,8 +70,7 @@ function harvest(data, prefer = []) {
           seen.add(v);
           urls.push({
             url: v,
-            kind:
-              Object.entries(EXT).find(([, re]) => re.test(v))?.[0] ?? kindFromKey(key) ?? "link",
+            kind: Object.entries(EXT).find(([, re]) => re.test(v))?.[0] ?? "link",
             key
           });
         }
@@ -149,6 +127,27 @@ function fieldsOf(body) {
     .map(([k, v]) => [human(k), short(String(v), 200)]);
 }
 
+/** Pesan error dari berbagai bentuk respons API: {status:false,error}, {success:false,message}, {error:{message}}, {status:"error"}. */
+export function errorOf(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const text = v => (typeof v === "string" ? v : (v?.message ?? v?.error ?? v?.msg ?? null));
+  const failed =
+    data.status === false ||
+    data.success === false ||
+    data.ok === false ||
+    /^(error|fail|failed)$/i.test(String(data.status ?? "")) ||
+    (data.error && data.result == null && data.data == null);
+  if (!failed) return null;
+  const msg = text(data.error) ?? text(data.message) ?? text(data.msg) ?? text(data.detail);
+  return String(msg ?? "API mengembalikan error");
+}
+/** Error HTTP (http.js sudah men-decode badan error) → pesan dari API bila ada, selain itu pesan bawaan. */
+function httpErrorMessage(e) {
+  const d = e?.data;
+  const fromApi = d && typeof d === "object" ? (errorOf(d) ?? d.message) : null;
+  return fromApi ? `${fromApi}${e.status ? ` (HTTP ${e.status})` : ""}` : (e?.message ?? "request gagal");
+}
+
 async function present(ctx, res, f, raw) {
   const type = String(res.headers?.["content-type"] ?? "");
   const buf = Buffer.from(res.data);
@@ -166,25 +165,10 @@ async function present(ctx, res, f, raw) {
     return ctx.answer(short(str.trim() || "(kosong)"), { title: f.title });
   }
   if (raw) return ctx.reply("```" + short(JSON.stringify(data, null, 2)) + "```");
-  if (
-    data?.status === false ||
-    data?.success === false ||
-    data?.ok === false ||
-    (data?.error && !data?.result)
-  )
-    return ctx.fail(errText(data.error ?? data.message) || "API mengembalikan error");
+  const apiError = errorOf(data);
+  if (apiError) return ctx.fail(apiError);
   const body = data?.result ?? data?.data ?? data;
-  const inline = inlineImage(body);
-  if (inline) return ctx.replyImage(inline);
-  const found = harvest(body, f.resp);
-  const { urls } = found;
-  // ID tugas (proses asinkron) ditampilkan supaya status bisa dicek lagi.
-  const task = body?.task_id ?? body?.taskId ?? data?.task_id ?? data?.taskId;
-  const hint =
-    task && f.actions?.includes("status")
-      ? `Cek hasil: \`${ctx.prefix ?? "."}${f.name} --action status --task_id ${task}\``
-      : "";
-  const text = [found.text, hint].filter(Boolean).join("\n\n");
+  const { urls, text } = harvest(body, f.resp);
   const caption = [f.title && `*${f.title}*`, text && short(text, 900)].filter(Boolean).join("\n");
   const by = k => urls.filter(u => u.kind === k);
   const order = {
@@ -222,7 +206,7 @@ async function present(ctx, res, f, raw) {
   if (typeof body === "string") return ctx.answer([body, ...links].join("\n"), { title: f.title });
   const fields = fieldsOf(body);
   if (text || !fields.length)
-    return ctx.answer([text || short(JSON.stringify(body, null, 2), 1500), ...links].join("\n"), {
+    return ctx.answer([text ?? short(JSON.stringify(body, null, 2), 1500), ...links].join("\n"), {
       title: f.title
     });
   return ctx.card({ title: f.title, text: links.join("\n") || undefined, fields });
@@ -245,16 +229,19 @@ export function usage(f, name, prefix) {
         .map(p => `--${p}`)
         .join(" ")}`
     );
+  const opts = Object.entries(f.options ?? {}).filter(([k, v]) => k !== "action" && v.length);
+  for (const [k, v] of opts.slice(0, 6))
+    lines.push(`--${k}: ${v.slice(0, 12).join(" | ")}${v.length > 12 ? " | …" : ""}`);
   if (f.required.length) lines.push(`Wajib: ${f.required.join(", ")}`);
   lines.push(`Lainnya: \`--raw\` (JSON mentah)${f.versions?.length ? ", `--v list`" : ""}`);
   return lines.join("\n");
 }
 
 /** Spesifikasi: { id, name, versions?, params, required, actions?, method?, primary, image } — dibuat generator. */
-export async function callApi(ctx, spec) {
-  if (BLOCK.test(spec.id)) return ctx.fail("Fitur ini tidak tersedia.");
-  let f = spec;
+export async function callApi(ctx, f) {
   const name = f.name;
+  const primary = f.primary;
+  const imageParam = f.image;
   const latest = f.versions?.at(-1);
   const flags = ctx.flags({
     v: latest ?? 0,
@@ -270,13 +257,6 @@ export async function callApi(ctx, spec) {
     return ctx.info(usage(f, name, ctx.prefix ?? "."));
   if (f.versions?.length && !f.versions.includes(version))
     return ctx.fail(`Versi ${version} tidak ada. Tersedia: ${fmtVersions(f)}`);
-  // Parameter, action, metode, dan bentuk hasil mengikuti versi API yang dipilih.
-  if (f.v?.[version]) {
-    const { actions, method, kind, resp, ...base } = f;
-    f = { ...base, ...f.v[version] };
-  }
-  const primary = pickPrimary(f);
-  const imageParam = pickImage(f);
   const params = {};
   for (const [k, v] of Object.entries(flags)) if (!RESERVED.includes(k) && k !== "_") params[k] = v;
   let body = flags._ ?? "";
@@ -305,7 +285,7 @@ export async function callApi(ctx, spec) {
     );
   await ctx.wait(`Memproses ${f.title ?? name}…`);
   const url = `${apiBase()}/api/${f.id}${version ? `/v${version}` : ""}`;
-  const asPost = f.method !== "get" && (flags.post || f.method === "post" || JSON.stringify(params).length > 1500);
+  const asPost = flags.post || f.method === "post" || JSON.stringify(params).length > 1500;
   try {
     const res = await http.request({
       url,
@@ -317,10 +297,8 @@ export async function callApi(ctx, spec) {
     });
     return await present(ctx, res, f, flags.raw);
   } catch (e) {
-    const wait = e.data?.retryAfter ? ` (coba lagi ${e.data.retryAfter} dtk)` : "";
-    const detail = errText(e.data?.error?.message ?? e.data?.message ?? e.data?.error);
     return ctx.fail(
-      `${detail ? `HTTP ${e.status}: ${short(detail, 300)}` : e.message}${wait}${f.versions?.length ? `\nCoba versi lain: \`--v <nomor>\` (${fmtVersions(f)})` : ""}`
+      `${httpErrorMessage(e)}${f.versions?.length ? `\nCoba versi lain: \`--v <nomor>\` (${fmtVersions(f)})` : ""}`
     );
   }
 }

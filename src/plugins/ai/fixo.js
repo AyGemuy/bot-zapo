@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/fixo (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/fixo","name":"fixo","params":["action","prompt"],"required":["action"],"actions":["config","generate"],"primary":"prompt","image":null,"title":"Fixo","resp":["action"]};
+const API = {"id":"ai/fixo","name":"fixo","params":["action","prompt"],"required":["action"],"actions":["config","generate"],"options":{"action":["config","generate"]},"primary":"prompt","image":null,"title":"Fixo","resp":["action"]};
 
 export default {
   name: "fixo",

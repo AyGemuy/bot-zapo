@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/stalker/frag (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"stalker/frag","name":"frag","params":["action"],"required":["action"],"actions":["stalk","stalk_batch","search_player","rank","rank_ids","rank_score","rank_around","season_history","club_search","club_detail","clubmates","units","static_data","server_info","register","login","search","leaderboard","clubs","club"],"primary":null,"image":null,"title":"Frag","resp":["action"]};
+const API = {"id":"stalker/frag","name":"frag","params":["action"],"required":["action"],"actions":["stalk","stalk_batch","search_player","rank","rank_ids","rank_score","rank_around","season_history","club_search","club_detail","clubmates","units","static_data","server_info","register","login"],"options":{"action":["stalk","stalk_batch","search_player","rank","rank_ids","rank_score","rank_around","season_history","club_search","club_detail","clubmates","units","static_data","server_info","register","login"]},"primary":null,"image":null,"title":"Frag","resp":["action"]};
 
 export default {
   name: "frag",

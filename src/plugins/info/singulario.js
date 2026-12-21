@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/info/singulario
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"info/singulario","name":"singulario","params":["action","location","latitude","longitude","fromMap","premium"],"required":[],"actions":["search","weather"],"primary":null,"image":null,"title":"Singulario","kind":"data","resp":["results","weather"]};
+const API = {"id":"info/singulario","name":"singulario","params":["action","location","latitude","longitude","fromMap","premium"],"required":["action"],"primary":null,"image":null,"title":"Singulario","kind":"data","resp":["results","weather"]};
 
 export default {
   name: "singulario",

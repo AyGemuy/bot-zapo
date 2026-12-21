@@ -1,7 +1,7 @@
-// @generated wudysoft-api — /api/maker/fansign
+// @generated wudysoft-api — /api/maker/fansign (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"maker/fansign","name":"fansign","versions":[1],"v":{"1":{"params":[],"required":[],"kind":"image"}},"params":[],"required":[],"primary":null,"image":null,"title":"Fansign","kind":"image"};
+const API = {"id":"maker/fansign","name":"fansign","versions":[1],"params":[],"required":[],"primary":null,"image":null,"title":"Fansign"};
 
 export default {
   name: "fansign",
@@ -12,6 +12,7 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
+  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

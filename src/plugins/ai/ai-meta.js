@@ -5,7 +5,7 @@ const API = {"id":"ai/meta","name":"ai-meta","params":["prompt"],"required":["pr
 
 export default {
   name: "ai-meta",
-  aliases: ["aimeta","meta"],
+  aliases: ["aimeta"],
   description: "Meta (API ai)",
   example: "ai-meta <prompt>",
   category: "AI",

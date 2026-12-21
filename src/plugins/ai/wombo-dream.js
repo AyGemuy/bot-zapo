@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/wombo-dream (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/wombo-dream","name":"wombo-dream","params":["action","image","url","img","raw"],"required":["action"],"actions":["text2img","img2img","styles","aspect_ratios","suggest","upload","wombo"],"primary":"url","image":"image","title":"Wombo Dream","resp":["action"]};
+const API = {"id":"ai/wombo-dream","name":"wombo-dream","params":["action","image","url","img","raw"],"required":["action"],"actions":["text2img","img2img","styles","aspect_ratios","suggest","upload"],"options":{"action":["text2img","img2img","styles","aspect_ratios","suggest","upload"]},"primary":"url","image":"image","title":"Wombo Dream","resp":["action"]};
 
 export default {
   name: "wombo-dream",

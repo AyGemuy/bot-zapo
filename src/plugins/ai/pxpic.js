@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/pxpic (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/pxpic","name":"pxpic","params":["action","url","key"],"required":["action","url"],"actions":["hdimage","removebg","filter"],"primary":"url","image":null,"title":"Pxpic","resp":["resultImageUrl"]};
+const API = {"id":"ai/pxpic","name":"pxpic","params":["action","url","key"],"required":["action","url"],"actions":["hdimage","removebg","filter"],"options":{"action":["hdimage","removebg","filter"]},"primary":"url","image":null,"title":"Pxpic","resp":["resultImageUrl"]};
 
 export default {
   name: "pxpic",

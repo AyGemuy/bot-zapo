@@ -11,6 +11,16 @@
 
 
 
+## Sinkron dengan sc API wudysoft terbaru (glass-next)
+- `scripts/gen-api-catalog.mjs` ditulis ulang untuk format route baru (`export default { name, required, optional, options, methods, path, execute }`): metadata dibaca dari literal objek, param dari `execute({req,res,...params})`, alias `req.query/req.body`, validasi `if (!x) return 400` jadi param wajib, `options` (enum) ikut tercatat. Hasil: 1573 keluarga / 2930 endpoint.
+- 1247 plugin hasil generate dibuat ulang dari katalog baru (nama route banyak berganti, mis. `aienhancer` → `ai-enhancer`, `misc/tts` → `sound/tts`, `html2img` → `html-2-img`).
+- Plugin tulisan tangan + render/media: path ke API lama dipetakan ke route baru (±70 berkas); semua path wudysoft diverifikasi ada di sumber baru. API pihak ketiga (siputzx, tikwm, dll) tidak diubah.
+- `callApi`: pesan error dari berbagai bentuk respons (`{status:false,error}`, `{success:false,message}`, `{error:{message}}`, status "error"), pesan error HTTP dari badan respons API, daftar opsi param tampil di `--v list`/usage.
+- Paket plugins.zip: 44 plugin yang belum ada dicocokkan ke route baru. Semuanya hasil generate lama; 40 route masih ada → perintah lamanya dipertahankan sebagai alias (`scripts/api-aliases.json`, dibaca generator), 4 route sudah dihapus dari API (aaplemusic, tebak-siapa, other-artikata, other-artinama) sehingga tidak ditambahkan.
+- Perbaikan generator: parameter wajib hanya dari pemeriksaan 400 tingkat atas (bukan dari `case` action tertentu) → plugin yang dulu salah dianggap butuh key/email/password kini dibuat (1279 plugin).
+
+- Jalankan ulang: `npm run gen:api <folder pages/api>` lalu `npm run gen:api-plugins` (butuh acorn 8, ada di devDependencies).
+
 ## Tanpa environment variable
 - Semua `process.env` dihapus dari kode (src/, index.js). Pengaturan runtime hardcoded di `src/core/runtime.js` (`RT`, juga tersedia di `config.runtime`): log, watcher, ffmpeg (path/timeout/jobs/threads/hw), rich, thumbnail lokasi, dll. Port/host/token web, nomor pairing, device, Turso dan URL API tetap dari `src/core/config.js`.
 

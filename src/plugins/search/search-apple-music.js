@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/search/apple-music
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"search/apple-music","name":"search-apple-music","params":["action","query","url"],"required":[],"actions":["search","tracks"],"method":"get","primary":"query","image":null,"title":"Apple Music","kind":"data","resp":["result"]};
+const API = {"id":"search/apple-music","name":"search-apple-music","params":["action","query","url"],"required":[],"method":"get","primary":"query","image":null,"title":"Apple Music","kind":"data","resp":["result"]};
 
 export default {
   name: "search-apple-music",

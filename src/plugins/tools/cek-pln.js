@@ -1,7 +1,7 @@
-// @generated wudysoft-api — /api/tools/cek-pln (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/tools/cek-pln
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"tools/cek-pln","name":"cek-pln","versions":[1,2,3],"v":{"1":{"params":["id"],"required":["id"],"kind":"text","resp":["status","message","data"]},"2":{"params":["id"],"required":["id"],"kind":"text","resp":["status","success","message"]},"3":{"params":["id"],"required":["id"],"kind":"text","resp":["status","success","message"]}},"params":["id"],"required":["id"],"primary":"id","image":null,"title":"Cek Pln","kind":"text","resp":["status","success","message"]};
+const API = {"id":"tools/cek-pln","name":"cek-pln","versions":[1,2,3],"params":["id"],"required":["id"],"primary":"id","image":null,"title":"Cek Pln","kind":"text","resp":["status","message","data","success"]};
 
 export default {
   name: "cek-pln",
@@ -12,7 +12,6 @@ export default {
   limit: false,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

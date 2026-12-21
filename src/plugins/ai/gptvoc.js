@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/gpt/gptvoc
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"gpt/gptvoc","name":"gptvoc","params":["prompt","text"],"required":["text"],"primary":"text","image":null,"title":"Gptvoc","kind":"data","resp":["result"]};
+const API = {"id":"gpt/gptvoc","name":"gptvoc","params":["text","prompt"],"required":["text"],"primary":"text","image":null,"title":"Gptvoc","kind":"data","resp":["result"]};
 
 export default {
   name: "gptvoc",

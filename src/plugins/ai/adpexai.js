@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/adpexai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/adpexai","name":"adpexai","params":["action","imageUrl","prompt","task_id"],"required":["action"],"actions":["img2vid","img2img","txt2img","prompt_enhance","status"],"primary":"prompt","image":"imageUrl","title":"Adpexai","resp":["task_id"]};
+const API = {"id":"ai/adpexai","name":"adpexai","params":["action","imageUrl","prompt","task_id"],"required":["action"],"actions":["img2vid","img2img","txt2img","prompt_enhance","status"],"options":{"action":["img2vid","img2img","txt2img","prompt_enhance","status"]},"primary":"prompt","image":"imageUrl","title":"Adpexai","resp":["task_id"]};
 
 export default {
   name: "adpexai",

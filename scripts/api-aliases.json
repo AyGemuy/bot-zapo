@@ -1,0 +1,128 @@
+{
+ "ai/ai-chara-lab": [
+  "aicharalab"
+ ],
+ "ai/aico": [
+  "aico"
+ ],
+ "ai/aimage": [
+  "aimage"
+ ],
+ "ai/ai-tools-x": [
+  "aitoolsx"
+ ],
+ "ai/artany": [
+  "artany"
+ ],
+ "ai/best-photo": [
+  "bestphoto"
+ ],
+ "ai/bing/chat": [
+  "bing-chat",
+  "bingchat"
+ ],
+ "ai/code-convert": [
+  "codeconvert"
+ ],
+ "ai/creen": [
+  "creen"
+ ],
+ "ai/deep-nostalgia": [
+  "deep-nostalgia",
+  "deepnostalgia"
+ ],
+ "ai/digen": [
+  "digen"
+ ],
+ "ai/dittin": [
+  "dittin"
+ ],
+ "ai/dreamyy2k": [
+  "dreamyy2k"
+ ],
+ "ai/emergent": [
+  "emergent"
+ ],
+ "ai/evening-honey": [
+  "eveninghoney"
+ ],
+ "ai/exsite": [
+  "exsite"
+ ],
+ "ai/gempix": [
+  "gempix"
+ ],
+ "ai/hottask": [
+  "hottask"
+ ],
+ "ai/kara-video": [
+  "karavideo"
+ ],
+ "ai/magic-light": [
+  "magiclight"
+ ],
+ "ai/model-hunter": [
+  "modelhunter"
+ ],
+ "ai/pixverse": [
+  "pixverse"
+ ],
+ "ai/scream-ai": [
+  "screamai"
+ ],
+ "ai/shotai": [
+  "shotai"
+ ],
+ "ai/soar2": [
+  "soar2"
+ ],
+ "ai/sockvue": [
+  "sockvue"
+ ],
+ "ai/soro2": [
+  "soro2"
+ ],
+ "ai/thehive": [
+  "thehive"
+ ],
+ "ai/tomoviee": [
+  "tomoviee"
+ ],
+ "ai/video3": [
+  "video3"
+ ],
+ "ai/yolly": [
+  "yolly"
+ ],
+ "ai/zero-edit": [
+  "zeroedit"
+ ],
+ "ai/zoviz": [
+  "zoviz"
+ ],
+ "anime/anime-indo": [
+  "anime-animeindo",
+  "animeanimeindo"
+ ],
+ "anime/crunchyroll": [
+  "crunchyroll"
+ ],
+ "film/drama-box": [
+  "film-dramabox",
+  "filmdramabox"
+ ],
+ "sound/voice": [
+  "voice"
+ ],
+ "tools/code-convert": [
+  "code-convert"
+ ],
+ "tools/html-2-img": [
+  "tools-html2img",
+  "toolshtml2img"
+ ],
+ "tools/ngl": [
+  "tools-ngl",
+  "toolsngl"
+ ]
+}

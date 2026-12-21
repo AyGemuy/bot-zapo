@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/mimo (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/mimo","name":"mimo","params":["action","mode","prompt","messages","model","image","systemPrompt"],"required":["action"],"actions":["models","chat"],"primary":"prompt","image":"image","title":"Mimo","resp":["status","mode","total","models"]};
+const API = {"id":"ai/mimo","name":"mimo","params":["action","mode","prompt","messages","model","image","systemPrompt"],"required":["action"],"actions":["models","chat"],"options":{"action":["models","chat"]},"primary":"prompt","image":"image","title":"Mimo","resp":["status","mode","total","models"]};
 
 export default {
   name: "mimo",

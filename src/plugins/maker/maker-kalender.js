@@ -1,7 +1,7 @@
-// @generated wudysoft-api — /api/maker/kalender
+// @generated wudysoft-api — /api/maker/kalender (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"maker/kalender","name":"maker-kalender","versions":[1],"v":{"1":{"params":[],"required":[],"kind":"image"}},"params":[],"required":[],"primary":null,"image":null,"title":"Kalender","kind":"image"};
+const API = {"id":"maker/kalender","name":"maker-kalender","versions":[1],"params":[],"required":[],"primary":null,"image":null,"title":"Kalender"};
 
 export default {
   name: "maker-kalender",
@@ -12,6 +12,7 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
+  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

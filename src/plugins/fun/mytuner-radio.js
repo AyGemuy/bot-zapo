@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/sound/mytuner-radio (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"sound/mytuner-radio","name":"mytuner-radio","params":["action"],"required":["action"],"actions":["home","search","detail"],"primary":null,"image":null,"title":"Mytuner Radio"};
+const API = {"id":"sound/mytuner-radio","name":"mytuner-radio","params":["action"],"required":["action"],"actions":["home","search","detail"],"options":{"action":["home","search","detail"]},"primary":null,"image":null,"title":"Mytuner Radio"};
 
 export default {
   name: "mytuner-radio",

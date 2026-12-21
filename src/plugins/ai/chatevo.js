@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/chatevo (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/chatevo","name":"chatevo","params":["action","prompt"],"required":["action"],"actions":["models","generate"],"primary":"prompt","image":null,"title":"Chatevo"};
+const API = {"id":"ai/chatevo","name":"chatevo","params":["action","prompt"],"required":["action"],"actions":["models","generate"],"options":{"action":["models","generate"]},"primary":"prompt","image":null,"title":"Chatevo"};
 
 export default {
   name: "chatevo",

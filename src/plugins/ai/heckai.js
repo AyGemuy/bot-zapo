@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/heckai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/heckai","name":"heckai","params":["action","prompt"],"required":["action"],"actions":["models","chat"],"primary":"prompt","image":null,"title":"Heckai"};
+const API = {"id":"ai/heckai","name":"heckai","params":["action","prompt"],"required":["action"],"actions":["models","chat"],"options":{"action":["models","chat"]},"primary":"prompt","image":null,"title":"Heckai"};
 
 export default {
   name: "heckai",

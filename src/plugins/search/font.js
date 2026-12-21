@@ -4,7 +4,7 @@ import { parseFlags } from "@/helper/utils/util.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/search/font`,
   ENDPOINTS: {
-    v1: `${app.config?.api?.wudysoft}/api/search/font/v1`,
+    v1: `${app.config?.api?.wudysoft}/api/search/font`,
     v2: `${app.config?.api?.wudysoft}/api/search/font/v2`,
     v3: `${app.config?.api?.wudysoft}/api/search/font/v3`,
     v4: `${app.config?.api?.wudysoft}/api/search/font/v4`,

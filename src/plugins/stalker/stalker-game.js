@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/stalker/game
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"stalker/game","name":"stalker-game","params":["provider","userId","zoneId","id"],"required":["provider","id"],"primary":"provider","image":null,"title":"Game","kind":"data","resp":["result"]};
+const API = {"id":"stalker/game","name":"stalker-game","params":["provider","id","zoneId","userId"],"required":["provider","id"],"primary":"provider","image":null,"title":"Game","kind":"data","resp":["result"]};
 
 export default {
   name: "stalker-game",

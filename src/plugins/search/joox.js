@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/search/joox (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"search/joox","name":"joox","versions":[1],"v":{"1":{"params":["query"],"required":["query"]}},"params":["query"],"required":["query"],"primary":"query","image":null,"title":"Joox"};
+const API = {"id":"search/joox","name":"joox","versions":[1],"params":["query"],"required":["query"],"primary":"query","image":null,"title":"Joox"};
 
 export default {
   name: "joox",

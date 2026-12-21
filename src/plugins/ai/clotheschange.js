@@ -1,0 +1,147 @@
+import axios from "axios";
+
+import { parseFlags } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
+const CONFIG = {
+  DEFAULT_MODEL: "clothes_change_ai",
+  TIMEOUT: 12e4,
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+};
+
+export default {
+  name: "clotheschange",
+  aliases: ["gantibaju", "changeclothes", "clothesai"],
+  description: "AI Clothes Change / Rekayasa dan ganti pakaian pada gambar secara realistis.",
+  category: "AI",
+  limit: true,
+  example:
+    "• Ganti Baju: Reply gambar dengan caption `clotheschange red hoodie`\n• Custom Style: `clotheschange woman in garden --clothes red wedding dress --ar 9:16 --res hd`",
+  async execute({ sock, ctx, msg, app }) {
+    try {
+      let rawText = ctx.args?.join(" ")?.trim() || "";
+      if (!rawText && ctx.text) {
+        const raw = ctx.text.trim();
+        const firstWord = raw.split(/\s+/)[0].toLowerCase();
+        if (
+          ["clotheschange", "gantibaju", "changeclothes", "clothesai"].some(a =>
+            firstWord.endsWith(a)
+          )
+        ) {
+          rawText = raw.slice(firstWord.length).trim();
+        }
+      }
+      const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
+      const prefix = ctx.prefix || ".";
+      if (!rawText && !isMedia) {
+        const guideText = `–  *C L O T H E S  C H A N G E*
+
+Layanan kecerdasan buatan untuk mengganti busana, pakaian, atau kostum pada subjek foto secara presisi.
+
+┌  ◦  *Ganti Baju pada Foto* :
+│  └ Reply / kirim foto: \`${prefix}clotheschange wearing elegant black suit\`
+│
+├  ◦  *Dengan Parameter Tambahan* :
+│  └ \`${prefix}clotheschange woman in garden --clothes red wedding dress --ar 9:16 --res hd\`
+│
+└  ◦  *Daftar Opsi Flag* :
+   ├ \`--clothes <deskripsi>\` : Detail jenis pakaian
+   ├ \`--clothes-img <url>\` : URL referensi gambar baju
+   ├ \`--ar <1:1 | 9:16 | 16:9>\` : Aspect Ratio gambar
+   ├ \`--res <1080p | hd>\` : Resolusi gambar
+   ├ \`--count <1-4>\` : Jumlah gambar hasil (output)
+   └ \`--model <nama_model>\` : Model AI (Default: \`${CONFIG.DEFAULT_MODEL}\`)`;
+        return ctx.reply(guideText, {
+          quoted: msg
+        });
+      }
+      if (typeof ctx.react === "function") await ctx.react("⏳");
+      const { flags, cleanPrompt } = parseFlags(rawText);
+      const prompt = cleanPrompt || "change clothes";
+      const clothes = flags.clothes || "";
+      const clothesImage = flags.clothesImg || "";
+      const model = flags.model || CONFIG.DEFAULT_MODEL;
+      const aspectRatio = flags.aspectRatio || "";
+      const resolution = flags.resolution || "";
+      const outputCount =
+        flags.count && !isNaN(flags.count) ? Math.min(Math.max(Number(flags.count), 1), 4) : 1;
+      let targetImageUrl = null;
+      if (isMedia) {
+        const buffer = await ctx.download();
+        if (!buffer || !Buffer.isBuffer(buffer)) {
+          if (typeof ctx.react === "function") await ctx.react("❌");
+          return ctx.fail("Gagal mengunduh media dari pesan yang dikirim/direply.");
+        }
+        const uploadRes = await upload(buffer);
+        if (!uploadRes?.status || !uploadRes?.url) {
+          if (typeof ctx.react === "function") await ctx.react("❌");
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          );
+        }
+        targetImageUrl = uploadRes.url;
+      }
+      const body = {
+        prompt,
+        model,
+        outputCount
+      };
+      if (targetImageUrl) body.image = targetImageUrl;
+      if (clothes) body.clothes = clothes;
+      if (clothesImage) body.clothesImage = clothesImage;
+      if (aspectRatio) body.aspectRatio = String(aspectRatio);
+      if (resolution) body.resolution = String(resolution);
+      const { data } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/clothes-change`, body, {
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": CONFIG.USER_AGENT
+        },
+        timeout: CONFIG.TIMEOUT
+      });
+      if (!data || !data.status || !data.result || data.result.length === 0) {
+        if (typeof ctx.react === "function") await ctx.react("❌");
+        return ctx.fail(
+          `Gagal memproses ganti baju: ${data?.message || "API tidak mengembalikan hasil gambar."}`
+        );
+      }
+      const caption = `–  *C L O T H E S  C H A N G E*
+
+Proses ganti pakaian berhasil diselesaikan.
+
+┌  ◦  *Model* : \`${model}\`
+│  ◦  *Pakaian* : ${clothes || "Auto-detect by Prompt"}
+│  ◦  *Aspect Ratio* : ${aspectRatio || "Default"}
+│  ◦  *Resolusi* : ${resolution || "Auto"}
+└  ◦  *Jumlah Output* : ${outputCount} Foto
+
+–  *P R O M P T*
+
+“${prompt}”`;
+      const results = Array.isArray(data.result) ? data.result : [data.result];
+      for (let i = 0; i < results.length; i++) {
+        await ctx.send.to(
+          ctx.id,
+          {
+            image: {
+              url: results[i]
+            },
+            caption: i === 0 ? caption.trim() : ""
+          },
+          {
+            quoted: msg
+          }
+        );
+      }
+      if (typeof ctx.react === "function") await ctx.react("✅");
+    } catch (error) {
+      console.error("[Clothes Change Error]:", error?.message || error);
+      if (typeof ctx.react === "function") await ctx.react("❌");
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
+      ctx.fail(`Terjadi kendala saat mengubah pakaian: ${errMsg}`);
+    }
+  }
+};

@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/info/gas-lpg (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"info/gas-lpg","name":"gas-lpg","params":["action"],"required":[],"actions":["search"],"primary":null,"image":null,"title":"Gas Lpg"};
+const API = {"id":"info/gas-lpg","name":"gas-lpg","params":["action"],"required":[],"actions":["search"],"options":{"action":["search"]},"primary":null,"image":null,"title":"Gas Lpg"};
 
 export default {
   name: "gas-lpg",

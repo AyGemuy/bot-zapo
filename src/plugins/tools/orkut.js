@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/tools/orkut (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"tools/orkut","name":"orkut","versions":[1],"v":{"1":{"params":["action","keyorkut","merchant"],"required":["action"],"actions":["deposit","status","mutasi","saldoqr"]}},"params":["action","keyorkut","merchant"],"required":["action"],"actions":["deposit","status","mutasi","saldoqr"],"primary":null,"image":null,"title":"Orkut"};
+const API = {"id":"tools/orkut","name":"orkut","versions":[1],"params":["action","keyorkut","merchant"],"required":["action"],"actions":["deposit","status","mutasi","saldoqr"],"options":{"action":["deposit","status","mutasi","saldoqr"]},"primary":null,"image":null,"title":"Orkut"};
 
 export default {
   name: "orkut",

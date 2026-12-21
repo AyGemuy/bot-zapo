@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/tools/cek-ongkir (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"tools/cek-ongkir","name":"cek-ongkir","versions":[1,2],"v":{"1":{"params":["action","input"],"required":[],"actions":["area","check"]},"2":{"params":["action","input"],"required":[],"actions":["city","region","check"]}},"params":["action","input"],"required":[],"actions":["city","region","check"],"primary":"input","image":null,"title":"Cek Ongkir"};
+const API = {"id":"tools/cek-ongkir","name":"cek-ongkir","versions":[1,2],"params":["action","input"],"required":[],"actions":["area","check","city","region"],"options":{"action":["area","check","city","region"]},"primary":"input","image":null,"title":"Cek Ongkir"};
 
 export default {
   name: "cek-ongkir",

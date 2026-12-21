@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/airforce
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/airforce","name":"airforce","params":["action","prompt","model","text","voice","size","seed","system","messages","apiKey"],"required":[],"actions":["chat","imagine","imaginev2","audio"],"primary":"prompt","image":null,"title":"Airforce","kind":"image","resp":["result"]};
+const API = {"id":"ai/airforce","name":"airforce","params":["action","prompt","model","text","voice","size","seed","system","messages","apiKey"],"required":[],"actions":["chat","imagine","imaginev2","audio"],"options":{"action":["chat","imagine","imaginev2","audio"]},"primary":"prompt","image":null,"title":"Airforce","kind":"data","resp":["result"]};
 
 export default {
   name: "airforce",

@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/tools/ilovepdf (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"tools/ilovepdf","name":"ilovepdf","params":["tool","payload","url","file"],"required":[],"primary":"url","image":null,"title":"Ilovepdf"};
+const API = {"id":"tools/ilovepdf","name":"ilovepdf","params":["file","tool","payload","url"],"required":[],"primary":"url","image":null,"title":"Ilovepdf"};
 
 export default {
   name: "ilovepdf",

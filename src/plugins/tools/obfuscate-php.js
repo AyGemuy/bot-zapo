@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/tools/obfuscate/php
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"tools/obfuscate/php","name":"obfuscate-php","versions":[1,2,3,4,5,6],"v":{"1":{"params":["code"],"required":["code"],"kind":"data","resp":["result","length"]},"2":{"params":["code"],"required":["code"],"kind":"data","resp":["result","length"]},"3":{"params":["code"],"required":["code"],"kind":"data","resp":["result","length"]},"4":{"params":["code"],"required":["code"],"kind":"data","resp":["result","length","warnings"]},"5":{"params":["code"],"required":["code"],"kind":"data","resp":["result","length"]},"6":{"params":["code"],"required":["code"],"kind":"data","resp":["result","length"]}},"params":["code"],"required":["code"],"primary":"code","image":null,"title":"Obfuscate Php","kind":"data","resp":["result","length"]};
+const API = {"id":"tools/obfuscate/php","name":"obfuscate-php","versions":[1,2,3,4,5,6],"params":["code"],"required":["code"],"primary":"code","image":null,"title":"Obfuscate Php","kind":"data","resp":["result","length","warnings"]};
 
 export default {
   name: "obfuscate-php",

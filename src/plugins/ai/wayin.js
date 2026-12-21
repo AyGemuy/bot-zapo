@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/wayin
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/wayin","name":"wayin","params":["action","url","task_id"],"required":["action"],"actions":["create","status"],"primary":"url","image":null,"title":"Wayin","kind":"text","resp":["task_id","status","result","list","message"]};
+const API = {"id":"ai/wayin","name":"wayin","params":["action","url","task_id"],"required":["action"],"actions":["create","status"],"options":{"action":["create","status"]},"primary":"url","image":null,"title":"Wayin","kind":"text","resp":["task_id","status","result","list","message"]};
 
 export default {
   name: "wayin",

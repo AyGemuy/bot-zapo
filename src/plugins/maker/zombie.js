@@ -1,7 +1,7 @@
-// @generated wudysoft-api — /api/maker/zombie
+// @generated wudysoft-api — /api/maker/zombie (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"maker/zombie","name":"zombie","versions":[1,2],"v":{"1":{"params":["imageUrl"],"required":["imageUrl"]},"2":{"params":["imageUrl"],"required":["imageUrl"],"kind":"image"}},"params":["imageUrl"],"required":["imageUrl"],"primary":null,"image":"imageUrl","title":"Zombie","kind":"image"};
+const API = {"id":"maker/zombie","name":"zombie","versions":[1,2],"params":["imageUrl"],"required":["imageUrl"],"primary":null,"image":"imageUrl","title":"Zombie"};
 
 export default {
   name: "zombie",
@@ -12,6 +12,7 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
+  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

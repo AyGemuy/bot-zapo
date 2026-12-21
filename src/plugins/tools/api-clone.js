@@ -1,7 +1,7 @@
-// @generated wudysoft-api — /api/tools/api-clone
+// @generated wudysoft-api — /api/tools/api-clone (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"tools/api-clone","name":"api-clone","params":["api","path","apiUrl"],"required":["apiUrl"],"primary":"apiUrl","image":null,"title":"Api Clone","kind":"data","resp":["result"]};
+const API = {"id":"tools/api-clone","name":"api-clone","params":["apiUrl","api"],"required":["apiUrl"],"primary":"apiUrl","image":null,"title":"Api Clone"};
 
 export default {
   name: "api-clone",
@@ -12,6 +12,7 @@ export default {
   limit: false,
   nsfw: false,
   cooldown: 5,
+  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

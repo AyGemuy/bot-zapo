@@ -26,7 +26,7 @@ Silakan masukkan teks pesan NGL yang ingin dibuat.
         ctx.react?.("❌");
         return ctx.fail("Masukkan teks pesan NGL yang ingin dibuat.");
       }
-      const response = await axios.get("https://api.termai.cc/api/maker/ngl", {
+      const response = await axios.get("https://api.termai.cc/api/tools/ngl", {
         params: {
           text,
           backgroundColor: bgColor,

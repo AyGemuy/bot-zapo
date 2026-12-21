@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/jadve (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/jadve","name":"jadve","params":["action","prompt"],"required":["action"],"actions":["models","chat"],"primary":"prompt","image":null,"title":"Jadve","resp":["status","action"]};
+const API = {"id":"ai/jadve","name":"jadve","params":["action","prompt"],"required":["action"],"actions":["models","chat"],"options":{"action":["models","chat"]},"primary":"prompt","image":null,"title":"Jadve","resp":["status","action"]};
 
 export default {
   name: "jadve",

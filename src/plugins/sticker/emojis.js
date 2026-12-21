@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/sticker/emojis (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"sticker/emojis","name":"emojis","params":["action","q","query","emoji_id"],"required":["action"],"actions":["search","related","models"],"primary":"query","image":null,"title":"Emojis"};
+const API = {"id":"sticker/emojis","name":"emojis","params":["action","q","query","emoji_id"],"required":["action"],"actions":["search","related","models"],"options":{"action":["search","related","models"]},"primary":"query","image":null,"title":"Emojis"};
 
 export default {
   name: "emojis",

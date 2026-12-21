@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/redpill (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/redpill","name":"redpill","params":["action","prompt"],"required":["action"],"actions":["chat","model"],"primary":"prompt","image":null,"title":"Redpill"};
+const API = {"id":"ai/redpill","name":"redpill","params":["action","prompt"],"required":["action"],"actions":["chat","model"],"options":{"action":["chat","model"]},"primary":"prompt","image":null,"title":"Redpill"};
 
 export default {
   name: "redpill",

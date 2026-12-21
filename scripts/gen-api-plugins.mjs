@@ -55,40 +55,18 @@ const DIR = {
   Stalker: "stalker",
   NSFW: "nsfw"
 };
+// Nama perintah lama (dari paket plugin sebelumnya) → tetap bisa dipakai sebagai alias: scripts/api-aliases.json { "<id route>": ["nama", …] }
+const legacy = fs.existsSync("scripts/api-aliases.json") ? JSON.parse(fs.readFileSync("scripts/api-aliases.json", "utf8")) : {};
 const LIMITED = new Set(["ai", "gpt", "maker", "canvas", "download"]);
 
-// Nama endpoint di API bisa berganti (aiagents → ai-agents): cocokkan tanpa "-"/"_" supaya nama perintah lama tetap.
-const norm = s => s.toLowerCase().replace(/[-_]/g, "");
-const MOVED = {
-  "download/aaplemusic": "download/apple-music",
-  "game/tebak-siapa": "game/siapakah-aku",
-  "other/artikata": "info/arti-kata",
-  "other/artinama": "info/arti-nama"
-};
-const previous = new Map();
-
-// 1) catat nama lama lalu hapus hasil generate lama
+// 1) hapus hasil generate lama
 const walk = d =>
   fs
     .readdirSync(d, { withFileTypes: true })
     .flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 let removed = 0;
-for (const f of walk(PLUGINS)) {
-  if (!f.endsWith(".js")) continue;
-  const code = fs.readFileSync(f, "utf8");
-  if (!code.includes(MARK)) continue;
-  const id = code.match(/\bid: "([^"]+)"/)?.[1] ?? code.match(/"id":\s*"([^"]+)"/)?.[1];
-  if (id) {
-    const mod = (await import(`file://${f}`)).default;
-    previous.set(norm(MOVED[id] ?? id), {
-      name: mod.name,
-      aliases: mod.aliases ?? [],
-      rel: path.relative(PLUGINS, f)
-    });
-  }
-  fs.rmSync(f);
-  removed++;
-}
+for (const f of walk(PLUGINS))
+  if (f.endsWith(".js") && fs.readFileSync(f, "utf8").includes(MARK)) (fs.rmSync(f), removed++);
 
 // 2) nama yang sudah dipakai plugin lain (nama + alias)
 const loader = new CommandLoader({ dir: PLUGINS, logger: { log() {}, warn() {}, error() {} } });
@@ -107,24 +85,22 @@ for (const f of catalog) wanted.set(slug(f.name), (wanted.get(slug(f.name)) ?? 0
 let made = 0,
   shown = 0,
   skipped = 0;
-// Plugin yang sudah ada diproses dulu agar namanya tidak direbut plugin baru.
-const queue = catalog
-  .filter(x => previous.has(norm(x.id)) || !x.covered)
-  .filter(x => !x.required.some(r => NEEDS_SECRET.test(r)))
-  .sort((a, b) => previous.has(norm(b.id)) - previous.has(norm(a.id)));
-for (const f of queue) {
-  const old = previous.get(norm(f.id));
-  let name = old?.name ?? slug(f.name);
-  if (!old && (wanted.get(name) > 1 || taken.has(name))) name = `${slug(f.cat)}-${name}`;
+for (const f of catalog.filter(x => !x.covered && !x.required.some(r => NEEDS_SECRET.test(r)))) {
+  let name = slug(f.name);
+  if (wanted.get(name) > 1 || taken.has(name)) name = `${slug(f.cat)}-${name}`;
   if (taken.has(name) || !name) {
     skipped++;
     continue;
   }
-  const extra = old ? [...old.aliases, slug(f.name)] : [name.replaceAll("-", "")];
-  const aliases = [...new Set(extra)].filter(a => a && a !== name && !taken.has(a));
+  const compact = name.replaceAll("-", "");
+  const aliases = compact !== name && !taken.has(compact) ? [compact] : [];
+  for (const l of legacy[f.id] ?? []) {
+    const n = slug(l);
+    if (n && n !== name && !aliases.includes(n) && !taken.has(n)) aliases.push(n);
+  }
   const category = LABEL[f.cat] ?? "Tools";
-  const rel = old?.rel ?? path.join(DIR[category] ?? "tools", `${name}.js`);
-  if (files.has(rel) && !old) {
+  const rel = path.join(DIR[category] ?? "tools", `${name}.js`);
+  if (files.has(rel)) {
     skipped++;
     continue;
   }
@@ -134,10 +110,11 @@ for (const f of queue) {
   const spec = {
     id: f.id,
     name,
-    ...(f.versions?.length ? { versions: f.versions, v: f.v } : {}),
+    ...(f.versions?.length ? { versions: f.versions } : {}),
     params: f.params,
     required: f.required,
     ...(f.actions?.length ? { actions: f.actions } : {}),
+    ...(f.options && Object.keys(f.options).length ? { options: f.options } : {}),
     ...(f.method ? { method: f.method } : {}),
     primary,
     image: pickImage(f),

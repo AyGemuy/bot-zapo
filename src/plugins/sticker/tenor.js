@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/sticker/tenor (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"sticker/tenor","name":"tenor","versions":[1,2],"v":{"1":{"params":["query","sticker","all","type"],"required":["query"],"resp":["gifs","gif"]},"2":{"params":["query","sticker","all"],"required":["query"],"resp":["gifs","gif"]}},"params":["query","sticker","all"],"required":["query"],"primary":"query","image":null,"title":"Tenor","resp":["gifs","gif"]};
+const API = {"id":"sticker/tenor","name":"tenor","versions":[1,2],"params":["query","sticker","all","type"],"required":["query"],"primary":"query","image":null,"title":"Tenor","resp":["gifs","gif"]};
 
 export default {
   name: "tenor",

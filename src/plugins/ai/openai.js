@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/openai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/openai","name":"openai","params":["action","prompt","audio","image"],"required":["action"],"actions":["models","generate","status"],"primary":"prompt","image":"image","title":"Openai","resp":["status","action"]};
+const API = {"id":"ai/openai","name":"openai","params":["action","prompt","audio","image"],"required":["action"],"actions":["models","generate","status"],"options":{"action":["models","generate","status"]},"primary":"prompt","image":"image","title":"Openai","resp":["status","action"]};
 
 export default {
   name: "openai",

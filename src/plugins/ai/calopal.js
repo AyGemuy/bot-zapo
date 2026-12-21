@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/calopal
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/calopal","name":"calopal","params":["prompt","assistant","text"],"required":["text"],"primary":"text","image":null,"title":"Calopal","kind":"data","resp":["result"]};
+const API = {"id":"ai/calopal","name":"calopal","params":["text","prompt","assistant"],"required":["text"],"primary":"text","image":null,"title":"Calopal","kind":"data","resp":["result"]};
 
 export default {
   name: "calopal",

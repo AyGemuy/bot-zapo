@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/info/yt-monetizer (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"info/yt-monetizer","name":"yt-monetizer","versions":[1],"v":{"1":{"params":["url"],"required":["url"]}},"params":["url"],"required":["url"],"primary":"url","image":null,"title":"Yt Monetizer"};
+const API = {"id":"info/yt-monetizer","name":"yt-monetizer","versions":[1],"params":["url"],"required":["url"],"primary":"url","image":null,"title":"Yt Monetizer"};
 
 export default {
   name: "yt-monetizer",

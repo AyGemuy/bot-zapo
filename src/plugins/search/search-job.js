@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/search/job (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"search/job","name":"search-job","versions":[1,2,3],"v":{"1":{"params":["action","query","id"],"required":["action"],"actions":["search","detail"]},"2":{"params":["action","query","id"],"required":["action"],"actions":["search","detail"]},"3":{"params":["query"],"required":["query"]}},"params":["query"],"required":["query"],"primary":"query","image":null,"title":"Job"};
+const API = {"id":"search/job","name":"search-job","versions":[1,2,3],"params":["action","query","id"],"required":[],"actions":["search","detail"],"options":{"action":["search","detail"]},"primary":"query","image":null,"title":"Job"};
 
 export default {
   name: "search-job",

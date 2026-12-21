@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/maker/ephoto (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"maker/ephoto","name":"ephoto","params":["action","query","url"],"required":["action"],"actions":["search","check","create"],"primary":"query","image":null,"title":"Ephoto"};
+const API = {"id":"maker/ephoto","name":"ephoto","params":["action","query","url"],"required":["action"],"actions":["search","check","create"],"options":{"action":["search","check","create"]},"primary":"query","image":null,"title":"Ephoto"};
 
 export default {
   name: "ephoto",

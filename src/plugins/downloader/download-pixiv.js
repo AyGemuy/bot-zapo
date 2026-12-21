@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/download/pixiv (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"download/pixiv","name":"download-pixiv","versions":[1],"v":{"1":{"params":["url"],"required":["url"]}},"params":["url"],"required":["url"],"primary":"url","image":null,"title":"Pixiv"};
+const API = {"id":"download/pixiv","name":"download-pixiv","versions":[1],"params":["url"],"required":["url"],"primary":"url","image":null,"title":"Pixiv"};
 
 export default {
   name: "download-pixiv",

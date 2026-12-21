@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/search/pddikti (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"search/pddikti","name":"pddikti","params":["action","query","type","id"],"required":["action"],"actions":["search","detail"],"primary":"query","image":null,"title":"Pddikti"};
+const API = {"id":"search/pddikti","name":"pddikti","params":["action","query","type","id"],"required":["action"],"actions":["search","detail"],"options":{"action":["search","detail"]},"primary":"query","image":null,"title":"Pddikti"};
 
 export default {
   name: "pddikti",

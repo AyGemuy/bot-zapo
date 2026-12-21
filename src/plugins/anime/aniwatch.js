@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/anime/aniwatch (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"anime/aniwatch","name":"aniwatch","versions":[1,2],"v":{"1":{"params":["action","query","page","genre","date","id","epId","srcId"],"required":[]},"2":{"params":["action","query","url"],"required":["action"],"actions":["search","detail","download"]}},"params":["action","query","url"],"required":["action"],"actions":["search","detail","download"],"primary":"query","image":null,"title":"Aniwatch"};
+const API = {"id":"anime/aniwatch","name":"aniwatch","versions":[1,2],"params":["action","query","page","genre","date","id","epId","srcId","url"],"required":[],"actions":["search","detail","download"],"options":{"action":["search","detail","download"]},"primary":"query","image":null,"title":"Aniwatch"};
 
 export default {
   name: "aniwatch",

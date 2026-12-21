@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/mymap
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/mymap","name":"mymap","params":["prompt"],"required":[],"primary":"prompt","image":null,"title":"Mymap","kind":"data","resp":["result"]};
+const API = {"id":"ai/mymap","name":"mymap","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Mymap","kind":"data","resp":["result"]};
 
 export default {
   name: "mymap",

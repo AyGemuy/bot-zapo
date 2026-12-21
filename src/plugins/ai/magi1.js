@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/magi1 (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/magi1","name":"magi1","params":["action","prompt","messages","query"],"required":["action"],"actions":["chat","generate","search"],"primary":"prompt","image":null,"title":"Magi1","resp":["action"]};
+const API = {"id":"ai/magi1","name":"magi1","params":["action","prompt","messages","query"],"required":["action"],"actions":["chat","generate","search"],"options":{"action":["chat","generate","search"]},"primary":"prompt","image":null,"title":"Magi1","resp":["action"]};
 
 export default {
   name: "magi1",

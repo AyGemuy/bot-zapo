@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/google-bridge
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/google-bridge","name":"google-bridge","params":["prompt","book_id","conversation_id","input"],"required":["input"],"primary":"input","image":null,"title":"Google Bridge","kind":"data","resp":["result"]};
+const API = {"id":"ai/google-bridge","name":"google-bridge","params":["input","book_id","conversation_id","prompt"],"required":["input"],"primary":"input","image":null,"title":"Google Bridge","kind":"data","resp":["result"]};
 
 export default {
   name: "google-bridge",

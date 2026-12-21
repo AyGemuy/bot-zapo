@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/cai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/cai","name":"ai-cai","params":["action","query","prompt"],"required":["action"],"actions":["search","chat","image"],"primary":"prompt","image":null,"title":"Cai"};
+const API = {"id":"ai/cai","name":"ai-cai","params":["action","query","prompt"],"required":["action"],"actions":["search","chat","image"],"options":{"action":["search","chat","image"]},"primary":"prompt","image":null,"title":"Cai"};
 
 export default {
   name: "ai-cai",

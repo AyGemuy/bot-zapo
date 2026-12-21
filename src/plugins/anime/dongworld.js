@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/anime/dongworld
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"anime/dongworld","name":"dongworld","params":["action","slug"],"required":["action"],"actions":["home","browse","detail","watch"],"primary":null,"image":null,"title":"Dongworld","kind":"data","resp":["status","action","result"]};
+const API = {"id":"anime/dongworld","name":"dongworld","params":["action","slug"],"required":["action"],"actions":["home","browse","detail","watch"],"options":{"action":["home","browse","detail","watch"]},"primary":null,"image":null,"title":"Dongworld","kind":"data","resp":["status","action","result"]};
 
 export default {
   name: "dongworld",

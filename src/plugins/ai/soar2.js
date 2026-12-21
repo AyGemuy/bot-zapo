@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/soar2 (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/soar2","name":"soar2","params":["action","prompt","taskId","key"],"required":["action"],"actions":["register","video","status","userInfo","list_key","del_key"],"primary":"prompt","image":null,"title":"Soar2"};
+const API = {"id":"ai/soar2","name":"soar2","params":["action","prompt","taskId","key"],"required":["action"],"actions":["register","video","status","userInfo","list_key","del_key"],"options":{"action":["register","video","status","userInfo","list_key","del_key"]},"primary":"prompt","image":null,"title":"Soar2"};
 
 export default {
   name: "soar2",

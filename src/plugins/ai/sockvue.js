@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/sockvue (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/sockvue","name":"sockvue","params":["action","prompt","key"],"required":["action"],"actions":["register","generate","list_key","del_key"],"primary":"prompt","image":null,"title":"Sockvue"};
+const API = {"id":"ai/sockvue","name":"sockvue","params":["action","prompt","key"],"required":["action"],"actions":["register","generate","list_key","del_key"],"options":{"action":["register","generate","list_key","del_key"]},"primary":"prompt","image":null,"title":"Sockvue"};
 
 export default {
   name: "sockvue",

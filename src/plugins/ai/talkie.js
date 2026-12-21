@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/talkie
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/talkie","name":"talkie","params":["action","prompt","query"],"required":[],"actions":["chat","search"],"primary":"prompt","image":null,"title":"Talkie","kind":"data","resp":["success","result"]};
+const API = {"id":"ai/talkie","name":"talkie","params":["action","prompt","query"],"required":[],"actions":["chat","search"],"options":{"action":["chat","search"]},"primary":"prompt","image":null,"title":"Talkie","kind":"data","resp":["success","result"]};
 
 export default {
   name: "talkie",

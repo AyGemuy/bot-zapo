@@ -5,7 +5,7 @@ const API = {"id":"download/netflix","name":"download-netflix","params":["url"],
 
 export default {
   name: "download-netflix",
-  aliases: ["downloadnetflix","netflix"],
+  aliases: ["downloadnetflix"],
   description: "Netflix (API download)",
   example: "download-netflix <url>",
   category: "Downloader",

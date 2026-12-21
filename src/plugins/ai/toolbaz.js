@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/toolbaz
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/toolbaz","name":"toolbaz","params":["action","prompt"],"required":[],"actions":["chat","model"],"primary":"prompt","image":null,"title":"Toolbaz","kind":"data","resp":["result"]};
+const API = {"id":"ai/toolbaz","name":"toolbaz","params":["action","prompt"],"required":[],"actions":["chat","model"],"options":{"action":["chat","model"]},"primary":"prompt","image":null,"title":"Toolbaz","kind":"data","resp":["result"]};
 
 export default {
   name: "toolbaz",

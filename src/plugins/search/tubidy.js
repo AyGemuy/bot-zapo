@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/search/tubidy
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"search/tubidy","name":"tubidy","params":["action","query","url"],"required":[],"actions":["search","detail","random"],"primary":"query","image":null,"title":"Tubidy","kind":"data","resp":["result"]};
+const API = {"id":"search/tubidy","name":"tubidy","params":["action","query","url"],"required":[],"actions":["search","detail","random"],"options":{"action":["search","detail","random"]},"primary":"query","image":null,"title":"Tubidy","kind":"data","resp":["result"]};
 
 export default {
   name: "tubidy",

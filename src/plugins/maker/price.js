@@ -1,7 +1,7 @@
-// @generated wudysoft-api — /api/maker/price
+// @generated wudysoft-api — /api/maker/price (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"maker/price","name":"price","params":["title","text","usd","button"],"required":["text"],"primary":"text","image":null,"title":"Price","kind":"image"};
+const API = {"id":"maker/price","name":"price","params":["text","title","usd","button"],"required":["text"],"primary":"text","image":null,"title":"Price"};
 
 export default {
   name: "price",
@@ -12,6 +12,7 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
+  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/info/live-sport
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"info/live-sport","name":"live-sport","versions":[1,2],"v":{"1":{"params":[],"required":[],"kind":"data","resp":["meta","data"]},"2":{"params":[],"required":[],"kind":"data","resp":["meta","data"]}},"params":[],"required":[],"primary":null,"image":null,"title":"Live Sport","kind":"data","resp":["meta","data"]};
+const API = {"id":"info/live-sport","name":"live-sport","versions":[1,2],"params":[],"required":[],"primary":null,"image":null,"title":"Live Sport","kind":"data","resp":["meta","data"]};
 
 export default {
   name: "live-sport",

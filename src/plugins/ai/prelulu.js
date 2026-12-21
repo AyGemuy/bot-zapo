@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/prelulu
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/prelulu","name":"prelulu","params":[],"required":[],"primary":null,"image":null,"title":"Prelulu","kind":"data","resp":["status","action","result"]};
+const API = {"id":"ai/prelulu","name":"prelulu","params":["action"],"required":["action"],"primary":null,"image":null,"title":"Prelulu","kind":"data","resp":["status","action","result"]};
 
 export default {
   name: "prelulu",

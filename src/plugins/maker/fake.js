@@ -1,7 +1,7 @@
-// @generated wudysoft-api — /api/maker/fake
+// @generated wudysoft-api — /api/maker/fake (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"maker/fake","name":"fake","versions":[1],"v":{"1":{"params":[],"required":[],"kind":"image"}},"params":[],"required":[],"primary":null,"image":null,"title":"Fake","kind":"image"};
+const API = {"id":"maker/fake","name":"fake","versions":[1],"params":[],"required":[],"primary":null,"image":null,"title":"Fake"};
 
 export default {
   name: "fake",
@@ -12,6 +12,7 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
+  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

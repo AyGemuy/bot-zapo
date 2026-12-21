@@ -5,7 +5,7 @@ const API = {"id":"gpt/random","name":"gpt-random","params":["action","prompt","
 
 export default {
   name: "gpt-random",
-  aliases: ["gptrandom","random"],
+  aliases: ["gptrandom"],
   description: "Random (API gpt)",
   example: "gpt-random <prompt>",
   category: "AI",

@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/anime/video (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"anime/video","name":"anime-video","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Video","kind":"data","resp":["author","videoId","title","cover","playUrl","user","playCount","diggCount","commentCount","shareCount","downloadCount"]};
+const API = {"id":"anime/video","name":"anime-video","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Video"};
 
 export default {
   name: "anime-video",

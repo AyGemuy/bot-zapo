@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/novaapp (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/novaapp","name":"novaapp","params":["action","prompt"],"required":["action"],"actions":["chat","generate"],"primary":"prompt","image":null,"title":"Novaapp","resp":["status","action"]};
+const API = {"id":"ai/novaapp","name":"novaapp","params":["action","prompt"],"required":["action"],"actions":["chat","generate"],"options":{"action":["chat","generate"]},"primary":"prompt","image":null,"title":"Novaapp","resp":["status","action"]};
 
 export default {
   name: "novaapp",

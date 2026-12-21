@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/tools/transcript/tiktok
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"tools/transcript/tiktok","name":"transcript-tiktok","versions":[1,2],"v":{"1":{"params":["url","transcript"],"required":["url"],"kind":"data","resp":["status","code","result"]},"2":{"params":["url"],"required":["url"],"kind":"text","resp":["success","text","meta","quota","error"]}},"params":["url"],"required":["url"],"primary":"url","image":null,"title":"Transcript Tiktok","kind":"text","resp":["success","text","meta","quota","error"]};
+const API = {"id":"tools/transcript/tiktok","name":"transcript-tiktok","versions":[1,2],"params":["url","transcript"],"required":["url"],"primary":"url","image":null,"title":"Transcript Tiktok","kind":"text","resp":["status","code","result","success","text","meta","quota","error"]};
 
 export default {
   name: "transcript-tiktok",

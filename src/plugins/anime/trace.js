@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/anime/trace (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"anime/trace","name":"trace","params":["force_one","model","ai_detect","is_multi","imageUrl"],"required":["imageUrl"],"primary":null,"image":"imageUrl","title":"Trace"};
+const API = {"id":"anime/trace","name":"trace","params":["imageUrl","force_one","model","ai_detect","is_multi"],"required":["imageUrl"],"primary":null,"image":"imageUrl","title":"Trace"};
 
 export default {
   name: "trace",

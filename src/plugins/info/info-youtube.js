@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/info/youtube (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"info/youtube","name":"info-youtube","versions":[1],"v":{"1":{"params":["action","query","url"],"required":["action"],"actions":["search","download"],"resp":["status","action"]}},"params":["action","query","url"],"required":["action"],"actions":["search","download"],"primary":"query","image":null,"title":"Youtube","resp":["status","action"]};
+const API = {"id":"info/youtube","name":"info-youtube","versions":[1],"params":["action","query","url"],"required":["action"],"actions":["search","download"],"options":{"action":["search","download"]},"primary":"query","image":null,"title":"Youtube","resp":["status","action"]};
 
 export default {
   name: "info-youtube",

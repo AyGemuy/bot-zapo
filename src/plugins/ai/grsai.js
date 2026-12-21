@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/grsai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/grsai","name":"grsai","params":["action","prompt","id"],"required":["action"],"actions":["chat","draw","nano","sora","veo","flux","imagen","result"],"primary":"prompt","image":null,"title":"Grsai"};
+const API = {"id":"ai/grsai","name":"grsai","params":["action","prompt","id"],"required":["action"],"actions":["chat","draw","nano","sora","veo","flux","imagen","result"],"options":{"action":["chat","draw","nano","sora","veo","flux","imagen","result"]},"primary":"prompt","image":null,"title":"Grsai"};
 
 export default {
   name: "grsai",

@@ -1,0 +1,19 @@
+// @generated wudysoft-api — /api/ai/txt-2-prompt/gock (bentuk hasil belum dikenali: dirender otomatis)
+import { callApi } from "@/api/wudysoft.js";
+
+const API = {"id":"ai/txt-2-prompt/gock","name":"txt-2-prompt-gock","params":["type","prompt","model"],"required":[],"primary":"prompt","image":null,"title":"Txt 2 Prompt Gock"};
+
+export default {
+  name: "txt-2-prompt-gock",
+  aliases: ["txt2promptgock"],
+  description: "Txt 2 Prompt Gock (API ai)",
+  example: "txt-2-prompt-gock <prompt>",
+  category: "AI",
+  limit: true,
+  nsfw: false,
+  cooldown: 5,
+  hidden: true,
+  async execute({ ctx }) {
+    return callApi(ctx, API);
+  }
+};

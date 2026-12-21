@@ -1,7 +1,7 @@
-// @generated wudysoft-api — /api/ai/trendme
+// @generated wudysoft-api — /api/ai/trendme (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/trendme","name":"trendme","params":["imageUrl"],"required":["imageUrl"],"primary":null,"image":"imageUrl","title":"Trendme","kind":"image"};
+const API = {"id":"ai/trendme","name":"trendme","params":["imageUrl"],"required":["imageUrl"],"primary":null,"image":"imageUrl","title":"Trendme"};
 
 export default {
   name: "trendme",
@@ -12,6 +12,7 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
+  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

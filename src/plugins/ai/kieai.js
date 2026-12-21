@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/kieai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/kieai","name":"kieai","params":["action","prompt","task_id"],"required":["action"],"actions":["generate","status"],"primary":"prompt","image":null,"title":"Kieai"};
+const API = {"id":"ai/kieai","name":"kieai","params":["action","prompt","task_id"],"required":["action"],"actions":["generate","status"],"options":{"action":["generate","status"]},"primary":"prompt","image":null,"title":"Kieai"};
 
 export default {
   name: "kieai",

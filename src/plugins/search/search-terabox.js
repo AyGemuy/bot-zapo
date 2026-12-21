@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/search/terabox (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"search/terabox","name":"search-terabox","versions":[1],"v":{"1":{"params":["action","query","limit","detail","id","lastPostTime"],"required":["action"],"actions":["search","detail"]}},"params":["action","query","limit","detail","id","lastPostTime"],"required":["action"],"actions":["search","detail"],"primary":"query","image":null,"title":"Terabox"};
+const API = {"id":"search/terabox","name":"search-terabox","versions":[1],"params":["action","query","limit","detail","id","lastPostTime"],"required":["action"],"actions":["search","detail"],"options":{"action":["search","detail"]},"primary":"query","image":null,"title":"Terabox"};
 
 export default {
   name: "search-terabox",
