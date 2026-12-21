@@ -5,7 +5,7 @@ const API = {"id":"ai/ai-image","name":"ai-image","params":[],"required":[],"pri
 
 export default {
   name: "ai-image",
-  aliases: [],
+  aliases: ["ai-aiimage"],
   description: "Ai Image (API ai)",
   example: "ai-image",
   category: "AI",

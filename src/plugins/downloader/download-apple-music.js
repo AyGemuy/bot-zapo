@@ -5,7 +5,7 @@ const API = {"id":"download/apple-music","name":"download-apple-music","versions
 
 export default {
   name: "download-apple-music",
-  aliases: ["downloadapplemusic","apple-music"],
+  aliases: ["downloadapplemusic","apple-music", "aaplemusic"],
   description: "Apple Music (API download) · 2 versi",
   example: "download-apple-music <prompt> --v 1",
   category: "Downloader",

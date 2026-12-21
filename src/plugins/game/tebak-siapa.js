@@ -5,7 +5,7 @@ const API = {"id":"game/siapakah-aku","name":"tebak-siapa","params":[],"required
 
 export default {
   name: "tebak-siapa",
-  aliases: ["tebaksiapa","siapakah-aku"],
+  aliases: ["tebaksiapa","siapakah-aku", "siapakahaku"],
   description: "Siapakah Aku (API game)",
   example: "tebak-siapa",
   category: "Game",
