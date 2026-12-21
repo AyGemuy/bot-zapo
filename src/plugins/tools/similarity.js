@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/tools/similarity
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/similarity",
-  name: "similarity",
-  params: ["text1", "text2"],
-  required: ["text1", "text2"],
-  primary: "text1",
-  image: null,
-  title: "Similarity",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"tools/similarity","name":"similarity","params":["text1","text2"],"required":["text1","text2"],"primary":"text1","image":null,"title":"Similarity","kind":"data","resp":["result"]};
 
 export default {
   name: "similarity",

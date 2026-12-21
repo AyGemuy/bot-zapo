@@ -2,7 +2,7 @@ import axios from "axios";
 
 import { parseFlags } from "@/helper/utils/util.js";
 import { upload } from "@/media/upload.js";
-const API_URL = `${app.config?.api?.wudysoft}/api/tools/photokit`;
+const API_URL = `${app.config?.api?.wudysoft}/api/tools/photo-kit`;
 const CONFIG = {
   TIMEOUT: 18e4,
   USER_AGENT:

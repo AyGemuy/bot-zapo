@@ -9,6 +9,8 @@ import * as auth from "@/server/auth.js";
 import * as og from "@/server/og.js";
 import * as paste from "@/server/paste.js";
 
+import { TtlMap } from "@/helper/ttlmap.js";
+import { autobind } from "@/helper/autobind.js";
 /* ───────────── registri halaman (judul, deskripsi, ikon, rona OG) ───────────── */
 const PAGE_META = {
   "/": ["Beranda", "Ringkasan status bot, koneksi WhatsApp, dan aktivitas terbaru.", "home", 175],
@@ -119,7 +121,7 @@ const brand = () => String(app.config?.name || "Bot Dashboard").slice(0, 40);
 /** site: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class SiteService {
   constructor() {
-    for (const k of ["origin", "metaTags", "injectMeta", "pageMeta", "sendHtml", "readPage", "servePage", "crawlerStub", "catalog", "kindOf", "brief", "docsTree", "docsEntry", "docsMeta", "pasteMeta", "serveOg", "hueOf", "tryAllowed", "tryEndpoint", "handle"]) this[k] = this[k].bind(this);
+    autobind(this, ["origin", "metaTags", "injectMeta", "pageMeta", "sendHtml", "readPage", "servePage", "crawlerStub", "catalog", "kindOf", "brief", "docsTree", "docsEntry", "docsMeta", "pasteMeta", "serveOg", "hueOf", "tryAllowed", "tryEndpoint", "handle"]);
   }
 
   origin(req) {
@@ -696,7 +698,7 @@ const cleanPath = p =>
 
 
 /* ───────────── proxy "coba API" (wajib login) ───────────── */
-const tryHits = new Map();
+const tryHits = new TtlMap({ max: 5000, ttl: 60e3 });
 
 
 /* ───────────── router ───────────── */

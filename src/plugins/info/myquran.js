@@ -1,26 +1,17 @@
-// @generated wudysoft-api — /api/islami/myquran (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/islami/myquran
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "islami/myquran",
-  name: "myquran",
-  params: ["api", "path"],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Myquran"
-};
+const API = {"id":"islami/myquran","name":"myquran","params":["api","path","apiUrl"],"required":["apiUrl"],"primary":"apiUrl","image":null,"title":"Myquran","kind":"data","resp":["result"]};
 
 export default {
   name: "myquran",
   aliases: [],
   description: "Myquran (API islami)",
-  example: "myquran",
+  example: "myquran <apiUrl>",
   category: "Info",
   limit: false,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/search/supermeme
+// @generated wudysoft-api — /api/search/super-meme
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/supermeme",
-  name: "supermeme",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Supermeme",
-  kind: "data",
-  resp: ["result", "token"]
-};
+const API = {"id":"search/super-meme","name":"supermeme","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Super Meme","kind":"data","resp":["result","token"]};
 
 export default {
   name: "supermeme",
-  aliases: [],
-  description: "Supermeme (API search)",
+  aliases: ["super-meme"],
+  description: "Super Meme (API search)",
   example: "supermeme <prompt>",
   category: "Search",
   limit: false,

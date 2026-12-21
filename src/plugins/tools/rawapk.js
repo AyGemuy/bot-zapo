@@ -1,22 +1,13 @@
 // @generated wudysoft-api — /api/apps/rawapk (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/rawapk",
-  name: "rawapk",
-  params: ["action"],
-  required: ["action"],
-  actions: ["search", "detail"],
-  primary: null,
-  image: null,
-  title: "Rawapk"
-};
+const API = {"id":"apps/rawapk","name":"rawapk","params":["action","query","url"],"required":["action"],"actions":["search","detail"],"primary":"query","image":null,"title":"Rawapk"};
 
 export default {
   name: "rawapk",
   aliases: [],
   description: "Rawapk (API apps)",
-  example: "rawapk",
+  example: "rawapk <query>",
   category: "Tools",
   limit: false,
   nsfw: false,

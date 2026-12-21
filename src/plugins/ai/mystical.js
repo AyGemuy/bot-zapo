@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/mystical (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/mystical",
-  name: "mystical",
-  params: ["prompt", "model"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Mystical"
-};
+const API = {"id":"ai/mystical","name":"mystical","params":["prompt","model"],"required":["prompt"],"primary":"prompt","image":null,"title":"Mystical"};
 
 export default {
   name: "mystical",

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/news/bbc (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "news/bbc",
-  name: "bbc",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Bbc",
-  kind: "text",
-  resp: ["status", "message"]
-};
+const API = {"id":"news/bbc","name":"bbc","params":[],"required":[],"primary":null,"image":null,"title":"Bbc","kind":"text","resp":["status","message"]};
 
 export default {
   name: "bbc",

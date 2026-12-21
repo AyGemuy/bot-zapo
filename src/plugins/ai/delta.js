@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/delta (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/delta",
-  name: "delta",
-  params: ["action"],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Delta"
-};
+const API = {"id":"ai/delta","name":"delta","params":["action"],"required":[],"primary":null,"image":null,"title":"Delta"};
 
 export default {
   name: "delta",

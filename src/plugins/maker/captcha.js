@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/maker/captcha (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/maker/captcha
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/captcha",
-  name: "captcha",
-  params: ["text", "version"],
-  required: ["text"],
-  primary: "text",
-  image: null,
-  title: "Captcha"
-};
+const API = {"id":"maker/captcha","name":"captcha","params":["text","version"],"required":["text"],"primary":"text","image":null,"title":"Captcha","kind":"image"};
 
 export default {
   name: "captcha",
@@ -20,7 +12,6 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

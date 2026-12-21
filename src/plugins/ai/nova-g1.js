@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/nova-g1 (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/nova-g1",
-  name: "nova-g1",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Nova G1"
-};
+const API = {"id":"ai/nova-g1","name":"nova-g1","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Nova G1"};
 
 export default {
   name: "nova-g1",

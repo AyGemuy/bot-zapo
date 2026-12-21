@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/search/azmto (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/azmto",
-  name: "azmto",
-  params: ["action", "query"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Azmto"
-};
+const API = {"id":"search/azmto","name":"azmto","params":["action","query"],"required":[],"primary":"query","image":null,"title":"Azmto"};
 
 export default {
   name: "azmto",

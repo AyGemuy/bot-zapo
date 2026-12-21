@@ -1,22 +1,13 @@
 // @generated wudysoft-api — /api/ai/aigirl (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/aigirl",
-  name: "aigirl",
-  params: ["action"],
-  required: ["action"],
-  actions: ["chat", "search"],
-  primary: null,
-  image: null,
-  title: "Aigirl"
-};
+const API = {"id":"ai/aigirl","name":"aigirl","params":["action","prompt","query"],"required":["action"],"actions":["chat","search"],"primary":"prompt","image":null,"title":"Aigirl"};
 
 export default {
   name: "aigirl",
   aliases: [],
   description: "Aigirl (API ai)",
-  example: "aigirl",
+  example: "aigirl <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

@@ -1,35 +1,12 @@
-// @generated wudysoft-api — /api/sound/freesound (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/sound/free-sound (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "sound/freesound",
-  name: "freesound",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Freesound",
-  kind: "text",
-  resp: [
-    "error",
-    "soundId",
-    "title",
-    "mp3",
-    "ogg",
-    "duration",
-    "samplerate",
-    "numDownloads",
-    "numComments",
-    "favorite",
-    "creator",
-    "creatorAvatar"
-  ]
-};
+const API = {"id":"sound/free-sound","name":"freesound","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Free Sound","kind":"text","resp":["error","soundId","title","mp3","ogg","duration","samplerate","numDownloads","numComments","favorite","creator","creatorAvatar"]};
 
 export default {
   name: "freesound",
-  aliases: [],
-  description: "Freesound (API sound)",
+  aliases: ["free-sound"],
+  description: "Free Sound (API sound)",
   example: "freesound",
   category: "Fun",
   limit: false,

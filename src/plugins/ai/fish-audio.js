@@ -5,7 +5,7 @@ import { sendPTT } from "@/media/audio.js";
 import { upload } from "@/media/upload.js";
 
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v61`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sound/tts/v61`,
   DEFAULT_VOICE_ID: "5196af35f6ff4a0dbf541793fc9f2157",
   DEFAULT_VOICE_NAME: "Donald Trump",
   TIMEOUT: 90000,

@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parseFlags } from "@/helper/utils/util.js";
 import httpClient from "@/core/http.js";
 
+import { TtlMap } from "@/helper/ttlmap.js";
 // "Magic" — fungsi pintar yang otomatis tersedia di ctx (dan dipakai handler untuk opsi deklaratif plugin).
 //
 // Di plugin cukup:
@@ -17,7 +18,7 @@ const URL_RE = /https?:\/\/[^\s<>"')\]]+/gi;
 const NUM_RE = /(?<![\w.])-?\d+(?:[.,]\d+)?(?![\w])/;
 
 /** Cooldown per kunci (mis. per user+fitur). Mengembalikan sisa detik (0 = boleh jalan, sekaligus menandai terpakai). */
-const _cd = new Map();
+const _cd = new TtlMap({ max: 5000, ttl: 24 * 3600e3 });
 
 // Pembantu plugin berbasis sub-perintah: "<cmd> <sub> <argumen>" → tabel handler, hasil tampil sebagai kartu rich.
 

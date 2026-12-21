@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/random/image/anime (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "random/image/anime",
-  name: "image-anime",
-  params: ["text", "random"],
-  required: ["text"],
-  primary: "text",
-  image: null,
-  title: "Image Anime"
-};
+const API = {"id":"random/image/anime","name":"image-anime","params":["text","random"],"required":[],"primary":"text","image":null,"title":"Image Anime"};
 
 export default {
   name: "image-anime",

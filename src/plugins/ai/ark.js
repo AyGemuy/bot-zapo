@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/ark (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/ark",
-  name: "ark",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Ark"
-};
+const API = {"id":"ai/ark","name":"ark","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Ark"};
 
 export default {
   name: "ark",

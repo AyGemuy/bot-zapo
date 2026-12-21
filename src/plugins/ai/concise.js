@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/concise
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/concise",
-  name: "concise",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Concise",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/concise","name":"concise","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Concise","kind":"data","resp":["result"]};
 
 export default {
   name: "concise",

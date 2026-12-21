@@ -2,7 +2,7 @@ import axios from "axios";
 
 import { formatNumber } from "@/helper/utils/util.js";
 
-const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundinstants`;
+const API_URL = `${app.config?.api?.wudysoft}/api/sound/sound-instants`;
 
 function formatSize(bytes) {
   if (!bytes || bytes === 0) return "-";

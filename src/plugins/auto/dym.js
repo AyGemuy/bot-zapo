@@ -1,4 +1,4 @@
-import similarity from "similarity";
+import similarity from "@/helper/similarity.js";
 
 import { saveDB } from "@/helper/utils/util.js";
 

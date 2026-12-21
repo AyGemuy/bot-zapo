@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/random/some (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "random/some",
-  name: "some",
-  params: ["type", "query"],
-  required: ["type", "query"],
-  primary: "type",
-  image: null,
-  title: "Some"
-};
+const API = {"id":"random/some","name":"some","params":["type","query"],"required":["type","query"],"primary":"type","image":null,"title":"Some"};
 
 export default {
   name: "some",

@@ -12,7 +12,7 @@ import { bratVideo } from "@/render/fallback.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/brat-html");
-const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
+const API_URL = `${app.config?.api?.wudysoft}/api/tools/html-2-vid/v1`;
 const DEFAULT_TPL = "fire";
 const OUT_SIZE = 512;
 const TEXT_PLACEHOLDER = "{{TEXT}}";

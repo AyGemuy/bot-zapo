@@ -1,23 +1,13 @@
-// @generated wudysoft-api — /api/search/storyset
+// @generated wudysoft-api — /api/search/story-set
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/storyset",
-  name: "storyset",
-  params: ["query"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Storyset",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"search/story-set","name":"storyset","params":["query","q"],"required":["q"],"primary":"q","image":null,"title":"Story Set","kind":"data","resp":["result"]};
 
 export default {
   name: "storyset",
-  aliases: [],
-  description: "Storyset (API search)",
-  example: "storyset <query>",
+  aliases: ["story-set"],
+  description: "Story Set (API search)",
+  example: "storyset <q>",
   category: "Search",
   limit: false,
   nsfw: false,

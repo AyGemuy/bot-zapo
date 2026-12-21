@@ -1,23 +1,13 @@
-// @generated wudysoft-api — /api/search/wallpaper/besthdwallpaper (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/search/wallpaper/best-hd-wallpaper (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/wallpaper/besthdwallpaper",
-  name: "wallpaper-besthdwallpaper",
-  params: ["action"],
-  required: ["action"],
-  actions: ["home", "search", "detail"],
-  primary: null,
-  image: null,
-  title: "Wallpaper Besthdwallpaper",
-  resp: ["action"]
-};
+const API = {"id":"search/wallpaper/best-hd-wallpaper","name":"wallpaper-besthdwallpaper","params":["action","type","page","query","q","title","sort_by","sortby","color","license","url","slug"],"required":["action"],"actions":["home","search","detail"],"primary":"query","image":null,"title":"Wallpaper Best Hd Wallpaper","resp":["action"]};
 
 export default {
   name: "wallpaper-besthdwallpaper",
-  aliases: ["wallpaperbesthdwallpaper"],
-  description: "Wallpaper Besthdwallpaper (API search)",
-  example: "wallpaper-besthdwallpaper",
+  aliases: ["wallpaperbesthdwallpaper","wallpaper-best-hd-wallpaper"],
+  description: "Wallpaper Best Hd Wallpaper (API search)",
+  example: "wallpaper-besthdwallpaper <query>",
   category: "Search",
   limit: false,
   nsfw: false,

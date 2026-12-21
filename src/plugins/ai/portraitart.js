@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/ai/portraitart (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/portrait-art (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/portraitart",
-  name: "portraitart",
-  params: ["action"],
-  required: ["action"],
-  actions: ["portrait", "enhance", "prompter"],
-  primary: null,
-  image: null,
-  title: "Portraitart"
-};
+const API = {"id":"ai/portrait-art","name":"portraitart","params":["action","prompt","imageUrl"],"required":["action"],"actions":["portrait","enhance","prompter"],"primary":"prompt","image":"imageUrl","title":"Portrait Art"};
 
 export default {
   name: "portraitart",
-  aliases: [],
-  description: "Portraitart (API ai)",
-  example: "portraitart",
+  aliases: ["portrait-art"],
+  description: "Portrait Art (API ai)",
+  example: "portraitart <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

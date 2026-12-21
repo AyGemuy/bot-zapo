@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/bing/image/search
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/bing/image/search",
-  name: "bing-image-search",
-  params: ["query"],
-  required: ["query"],
-  primary: "query",
-  image: null,
-  title: "Bing Image Search",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/bing/image/search","name":"bing-image-search","params":["query"],"required":["query"],"primary":"query","image":null,"title":"Bing Image Search","kind":"data","resp":["result"]};
 
 export default {
   name: "bing-image-search",

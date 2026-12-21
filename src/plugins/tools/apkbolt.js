@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/apps/apkbolt (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/apkbolt",
-  name: "apkbolt",
-  params: ["action", "query", "url"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Apkbolt"
-};
+const API = {"id":"apps/apkbolt","name":"apkbolt","params":["action","query","url"],"required":[],"primary":"query","image":null,"title":"Apkbolt"};
 
 export default {
   name: "apkbolt",

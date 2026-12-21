@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/maker/sketch-animate
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/sketch-animate",
-  name: "sketch-animate",
-  params: ["imageUrl"],
-  required: ["imageUrl"],
-  primary: null,
-  image: "imageUrl",
-  title: "Sketch Animate",
-  kind: "text",
-  resp: ["status", "model", "url", "message"]
-};
+const API = {"id":"maker/sketch-animate","name":"sketch-animate","params":["imageUrl"],"required":["imageUrl"],"primary":null,"image":"imageUrl","title":"Sketch Animate","kind":"text","resp":["status","model","url","message"]};
 
 export default {
   name: "sketch-animate",

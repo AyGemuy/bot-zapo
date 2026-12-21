@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/search/music-finder (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/music-finder",
-  name: "music-finder",
-  params: ["service", "query", "url", "quality", "extension", "title"],
-  required: ["service"],
-  primary: "service",
-  image: null,
-  title: "Music Finder"
-};
+const API = {"id":"search/music-finder","name":"music-finder","params":["service","query","url","quality","extension","title"],"required":["service"],"primary":"service","image":null,"title":"Music Finder"};
 
 export default {
   name: "music-finder",

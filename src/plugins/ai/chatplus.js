@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/chatplus
+// @generated wudysoft-api — /api/ai/chat-plus
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/chatplus",
-  name: "chatplus",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Chatplus",
-  kind: "data",
-  resp: ["result", "sessionId", "usage", "reason", "messageId"]
-};
+const API = {"id":"ai/chat-plus","name":"chatplus","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Chat Plus","kind":"data","resp":["result","sessionId","usage","reason","messageId"]};
 
 export default {
   name: "chatplus",
-  aliases: [],
-  description: "Chatplus (API ai)",
+  aliases: ["chat-plus"],
+  description: "Chat Plus (API ai)",
   example: "chatplus <prompt>",
   category: "AI",
   limit: true,

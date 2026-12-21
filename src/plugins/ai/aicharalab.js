@@ -1,34 +1,13 @@
-// @generated wudysoft-api — /api/ai/aicharalab (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/ai-chara-lab (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/aicharalab",
-  name: "aicharalab",
-  params: ["action"],
-  required: ["action"],
-  actions: [
-    "register",
-    "txt2img",
-    "img2img",
-    "txt2vid",
-    "img2vid",
-    "character",
-    "clothes",
-    "status",
-    "credits",
-    "list_key",
-    "del_key"
-  ],
-  primary: null,
-  image: null,
-  title: "Aicharalab"
-};
+const API = {"id":"ai/ai-chara-lab","name":"aicharalab","params":["action","prompt","image_url","task_id","key"],"required":["action"],"actions":["register","txt2img","img2img","txt2vid","img2vid","character","clothes","status","credits","list_key","del_key"],"primary":"prompt","image":null,"title":"Ai Chara Lab"};
 
 export default {
   name: "aicharalab",
-  aliases: [],
-  description: "Aicharalab (API ai)",
-  example: "aicharalab",
+  aliases: ["ai-chara-lab"],
+  description: "Ai Chara Lab (API ai)",
+  example: "aicharalab <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

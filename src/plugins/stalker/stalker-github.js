@@ -1,24 +1,7 @@
 // @generated wudysoft-api — /api/stalker/github (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "stalker/github",
-  name: "stalker-github",
-  params: ["username"],
-  required: ["username"],
-  primary: "username",
-  image: null,
-  title: "Github",
-  resp: [
-    "success",
-    "profile",
-    "organizations",
-    "contributions",
-    "achievements",
-    "pinnedRepos",
-    "error"
-  ]
-};
+const API = {"id":"stalker/github","name":"stalker-github","params":["username"],"required":["username"],"primary":"username","image":null,"title":"Github","resp":["success","profile","organizations","contributions","achievements","pinnedRepos","error"]};
 
 export default {
   name: "stalker-github",

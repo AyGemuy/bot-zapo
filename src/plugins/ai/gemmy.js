@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/gemmy (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/gemmy",
-  name: "gemmy",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Gemmy",
-  resp: ["status", "error", "mode"]
-};
+const API = {"id":"ai/gemmy","name":"gemmy","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Gemmy","resp":["status","error","mode"]};
 
 export default {
   name: "gemmy",

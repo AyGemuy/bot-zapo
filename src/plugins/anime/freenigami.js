@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/anime/freenigami (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/anime/free-nigami (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/freenigami",
-  name: "freenigami",
-  params: ["action"],
-  required: ["action"],
-  actions: ["search", "detail", "download"],
-  primary: null,
-  image: null,
-  title: "Freenigami"
-};
+const API = {"id":"anime/free-nigami","name":"freenigami","params":["action","query","mangaId","chapterId"],"required":["action"],"actions":["search","detail","download"],"primary":"query","image":null,"title":"Free Nigami"};
 
 export default {
   name: "freenigami",
-  aliases: [],
-  description: "Freenigami (API anime)",
-  example: "freenigami",
+  aliases: ["free-nigami"],
+  description: "Free Nigami (API anime)",
+  example: "freenigami <query>",
   category: "Anime",
   limit: false,
   nsfw: false,

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/fun/tarotap
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "fun/tarotap",
-  name: "tarotap",
-  params: ["action", "name", "locale", "email", "date", "selectedValue", "question"],
-  required: [],
-  primary: "question",
-  image: null,
-  title: "Tarotap",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"fun/tarotap","name":"tarotap","params":["action","name","locale","email","date","selectedValue","question"],"required":[],"primary":"question","image":null,"title":"Tarotap","kind":"data","resp":["result"]};
 
 export default {
   name: "tarotap",

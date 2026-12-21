@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/longcat (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/longcat",
-  name: "longcat",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Longcat",
-  resp: ["error"]
-};
+const API = {"id":"ai/longcat","name":"longcat","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Longcat","resp":["error"]};
 
 export default {
   name: "longcat",

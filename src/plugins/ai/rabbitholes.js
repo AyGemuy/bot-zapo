@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/ai/rabbitholes (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/rabbit-holes (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/rabbitholes",
-  name: "rabbitholes",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Rabbitholes"
-};
+const API = {"id":"ai/rabbit-holes","name":"rabbitholes","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Rabbit Holes"};
 
 export default {
   name: "rabbitholes",
-  aliases: [],
-  description: "Rabbitholes (API ai)",
+  aliases: ["rabbit-holes"],
+  description: "Rabbit Holes (API ai)",
   example: "rabbitholes <prompt>",
   category: "AI",
   limit: true,

@@ -4,7 +4,7 @@ import { parseFlags } from "@/helper/utils/util.js";
 import { sendPTT } from "@/media/audio.js";
 
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v66`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sound/tts/v66`,
   DEFAULT_VOICE_ID: "x5tvfc5X0Qh4cqmLpgrs",
   DEFAULT_VOICE_NAME: "Indonesian HD Voice",
   DEFAULT_LANG: "id",

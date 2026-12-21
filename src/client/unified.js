@@ -8,6 +8,7 @@ import * as wa from "@/client/wa/index.js";
 import { nativeForward, nativeOn } from "@/client/rich-native.js";
 import { editEnvelope, newMsgId, relayRich } from "@/client/wa/rich-relay.js";
 
+import { autobind } from "@/helper/autobind.js";
 const KINDS = ["audio", "image", "video", "document"];
 const MIME = {
   audio: "audio/mpeg",
@@ -31,7 +32,7 @@ const md = text => ({
 /** unified: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class UnifiedService {
   constructor() {
-    for (const k of ["kindOf", "sendUnified"]) this[k] = this[k].bind(this);
+    autobind(this, ["kindOf", "sendUnified"]);
   }
 
   /** Tebak jenis media dari mime / ekstensi. */
@@ -320,7 +321,7 @@ class UnifiedRich {
     }
   }
 
-  /** Kirim: native (bubble teks + media biasa) — atau format lama (unifiedResponse + edit susulan) bila RICH_NATIVE=0. */
+  /** Kirim: native (bubble teks + media biasa) — atau format lama (unifiedResponse + edit susulan) bila RT.rich.native=false. */
   async send(jid, options = {}) {
     if (nativeOn(options)) {
       const fullMsg = wa.buildMsg(jid, this._nativeContent(options), {

@@ -2,7 +2,7 @@ import axios from "axios";
 
 import { parseFlags } from "@/helper/utils/util.js";
 import { upload } from "@/media/upload.js";
-const API_URL = `${app.config?.api?.wudysoft}/api/ai/bookwitch`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/book-witch`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,

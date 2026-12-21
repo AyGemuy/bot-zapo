@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/gemini/veo3-prompt
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/gemini/veo3-prompt",
-  name: "gemini-veo3-prompt",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Gemini Veo3 Prompt",
-  kind: "data",
-  resp: ["result", "error"]
-};
+const API = {"id":"ai/gemini/veo3-prompt","name":"gemini-veo3-prompt","params":[],"required":[],"primary":null,"image":null,"title":"Gemini Veo3 Prompt","kind":"data","resp":["result","error"]};
 
 export default {
   name: "gemini-veo3-prompt",

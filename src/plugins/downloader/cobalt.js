@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/download/cobalt (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/cobalt",
-  name: "cobalt",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Cobalt"
-};
+const API = {"id":"download/cobalt","name":"cobalt","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Cobalt"};
 
 export default {
   name: "cobalt",

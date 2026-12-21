@@ -1,7 +1,7 @@
 import axios from "axios";
 
 import { parseFlags } from "@/helper/utils/util.js";
-const API_URL = `${app.config?.api?.wudysoft}/api/anime/animekuindo`;
+const API_URL = `${app.config?.api?.wudysoft}/api/anime/anime-ku-indo`;
 const CONFIG = {
   TIMEOUT: 3e4,
   USER_AGENT:

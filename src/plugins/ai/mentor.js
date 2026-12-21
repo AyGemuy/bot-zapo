@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/mentor (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/mentor",
-  name: "mentor",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Mentor",
-  resp: ["success", "error"]
-};
+const API = {"id":"ai/mentor","name":"mentor","params":[],"required":[],"primary":null,"image":null,"title":"Mentor","resp":["success","error"]};
 
 export default {
   name: "mentor",

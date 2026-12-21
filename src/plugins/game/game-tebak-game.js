@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/game/tebak-game (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "game/tebak-game",
-  name: "game-tebak-game",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Tebak Game"
-};
+const API = {"id":"game/tebak-game","name":"game-tebak-game","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Tebak Game"};
 
 export default {
   name: "game-tebak-game",

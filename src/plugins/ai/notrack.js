@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/notrack
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/notrack",
-  name: "notrack",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Notrack",
-  kind: "data",
-  resp: ["status", "result", "chunks", "state"]
-};
+const API = {"id":"ai/notrack","name":"notrack","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Notrack","kind":"data","resp":["status","result","chunks","state"]};
 
 export default {
   name: "notrack",

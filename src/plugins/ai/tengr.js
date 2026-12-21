@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/tengr
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/tengr",
-  name: "tengr",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Tengr",
-  kind: "data",
-  resp: ["result", "token", "userId", "webId", "taskId"]
-};
+const API = {"id":"ai/tengr","name":"tengr","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Tengr","kind":"data","resp":["result","token","userId","webId","taskId"]};
 
 export default {
   name: "tengr",

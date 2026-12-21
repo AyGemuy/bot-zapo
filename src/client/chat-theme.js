@@ -2,6 +2,7 @@
 // Dikirim lewat relayMessage ke chat tujuan; WhatsApp lawan bicara/anggota grup ikut menerapkan temanya.
 import * as wa from "@/client/wa/index.js";
 
+import { autobind } from "@/helper/autobind.js";
 const TYPE_CHAT_THEME_SETTING = 34;
 const now = () => Date.now();
 
@@ -30,7 +31,7 @@ const hex = c => {
 /** chat-theme: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class ChatThemeService {
   constructor() {
-    for (const k of ["themeSetting", "setChatTheme"]) this[k] = this[k].bind(this);
+    autobind(this, ["themeSetting", "setChatTheme"]);
   }
 
   /** Susun ChatThemeSetting dari opsi sederhana. */

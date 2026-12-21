@@ -2,10 +2,11 @@ import crypto from "node:crypto";
 import { ffmpegBuffer } from "@/media/ffmpeg.js";
 
 
+import { autobind } from "@/helper/autobind.js";
 /** pack: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class PackService {
   constructor() {
-    for (const k of ["sha256", "toB64Url", "isWebP", "isAnimatedWebP", "stickerPack"]) this[k] = this[k].bind(this);
+    autobind(this, ["sha256", "toB64Url", "isWebP", "isAnimatedWebP", "stickerPack"]);
   }
 
   sha256(buffer) {

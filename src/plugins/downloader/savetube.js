@@ -1,7 +1,7 @@
 import axios from "axios";
 const VALID_VIDEO_QUALITIES = ["1080", "720", "480", "360", "240", "144"];
 const VALID_AUDIO_FORMATS = ["mp3", "audio", "m4a"];
-const API_URL = `${app.config?.api?.wudysoft}/api/download/savetube/v1`;
+const API_URL = `${app.config?.api?.wudysoft}/api/download/save-tube/v1`;
 async function fetchThumbBuffer(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   try {

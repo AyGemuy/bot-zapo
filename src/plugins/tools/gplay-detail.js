@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/apps/gplay/detail (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/gplay/detail",
-  name: "gplay-detail",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Gplay Detail",
-  kind: "text",
-  resp: ["error", "message"]
-};
+const API = {"id":"apps/gplay/detail","name":"gplay-detail","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Gplay Detail","kind":"text","resp":["error","message"]};
 
 export default {
   name: "gplay-detail",

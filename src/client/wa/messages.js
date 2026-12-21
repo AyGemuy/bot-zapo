@@ -11,6 +11,7 @@ import { app } from "@/core/state.js";
 import * as utils from "@/helper/utils/wa.js";
 import { proto } from "@/helper/utils/wa.js";
 
+import { autobind } from "@/helper/autobind.js";
 /* ---------------- sumber media ---------------- */
 const TMP = path.join(os.tmpdir(), "zapo-bot-media");
 
@@ -31,7 +32,7 @@ let activeClient = null;
 /** messages: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class MessagesService {
   constructor() {
-    for (const k of ["setClient", "getClient", "clientOf", "isHttp", "sniffMime", "standalone", "uploadRetry", "mediaSrc", "thumb", "audioBytes", "withTmp", "ffVoice", "ffWave", "prepVoice", "prepMedia", "buildMsg", "mkMsg", "fwdContent", "dlContent", "dlMedia"]) this[k] = this[k].bind(this);
+    autobind(this, ["setClient", "getClient", "clientOf", "isHttp", "sniffMime", "standalone", "uploadRetry", "mediaSrc", "thumb", "audioBytes", "withTmp", "ffVoice", "ffWave", "prepVoice", "prepMedia", "buildMsg", "mkMsg", "fwdContent", "dlContent", "dlMedia"]);
   }
 
   setClient(c) {

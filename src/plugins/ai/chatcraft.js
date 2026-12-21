@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/ai/chatcraft (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/chat-craft (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/chatcraft",
-  name: "chatcraft",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Chatcraft"
-};
+const API = {"id":"ai/chat-craft","name":"chatcraft","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Chat Craft"};
 
 export default {
   name: "chatcraft",
-  aliases: [],
-  description: "Chatcraft (API ai)",
+  aliases: ["chat-craft"],
+  description: "Chat Craft (API ai)",
   example: "chatcraft <prompt>",
   category: "AI",
   limit: true,

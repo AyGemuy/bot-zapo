@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/dphn
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/dphn",
-  name: "dphn",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Dphn",
-  kind: "data",
-  resp: ["result", "error"]
-};
+const API = {"id":"ai/dphn","name":"dphn","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Dphn","kind":"data","resp":["result","error"]};
 
 export default {
   name: "dphn",

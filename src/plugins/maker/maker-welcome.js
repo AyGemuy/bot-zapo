@@ -1,16 +1,7 @@
-// @generated wudysoft-api — /api/maker/welcome (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/maker/welcome
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/welcome",
-  name: "maker-welcome",
-  versions: [1],
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Welcome"
-};
+const API = {"id":"maker/welcome","name":"maker-welcome","versions":[1],"v":{"1":{"params":[],"required":[],"kind":"image"}},"params":[],"required":[],"primary":null,"image":null,"title":"Welcome","kind":"image"};
 
 export default {
   name: "maker-welcome",
@@ -21,7 +12,6 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

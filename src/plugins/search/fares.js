@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/search/fares (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/fares",
-  name: "fares",
-  params: ["query"],
-  required: ["query"],
-  primary: "query",
-  image: null,
-  title: "Fares"
-};
+const API = {"id":"search/fares","name":"fares","params":["query"],"required":["query"],"primary":"query","image":null,"title":"Fares"};
 
 export default {
   name: "fares",

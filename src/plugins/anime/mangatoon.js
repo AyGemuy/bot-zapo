@@ -1,5 +1,5 @@
 import axios from "axios";
-const API_URL = `${app.config?.api?.wudysoft}/api/anime/mangatoon`;
+const API_URL = `${app.config?.api?.wudysoft}/api/anime/manga-toon`;
 const CONFIG = {
   TIMEOUT: 45e3,
   USER_AGENT:

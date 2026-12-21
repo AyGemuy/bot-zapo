@@ -1,21 +1,13 @@
-// @generated wudysoft-api — /api/ai/colorifyai (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/colorify-ai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/colorifyai",
-  name: "colorifyai",
-  params: ["type"],
-  required: ["type"],
-  primary: "type",
-  image: null,
-  title: "Colorifyai"
-};
+const API = {"id":"ai/colorify-ai","name":"colorifyai","params":["type"],"required":[],"primary":null,"image":null,"title":"Colorify Ai"};
 
 export default {
   name: "colorifyai",
-  aliases: [],
-  description: "Colorifyai (API ai)",
-  example: "colorifyai <type>",
+  aliases: ["colorify-ai"],
+  description: "Colorify Ai (API ai)",
+  example: "colorifyai",
   category: "AI",
   limit: true,
   nsfw: false,

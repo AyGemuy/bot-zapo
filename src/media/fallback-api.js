@@ -16,7 +16,7 @@ async function convertViaApi(buffer, target) {
   const up = await upload(buffer);
   if (!up?.status || !up?.url) throw new Error(up?.message || "Gagal mengunggah media ke API");
   const { data } = await axios.post(
-    `${base}/api/tools/mconverter`,
+    `${base}/api/tools/m-converter`,
     { media: up.url, source: (up.ext ?? "").toLowerCase(), target },
     { headers: { "Content-Type": "application/json" }, timeout: TIMEOUT }
   );

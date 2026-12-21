@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/x-minus (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/x-minus",
-  name: "x-minus",
-  params: ["input"],
-  required: ["input"],
-  primary: "input",
-  image: null,
-  title: "X Minus",
-  kind: "audio",
-  resp: ["vocal", "music"]
-};
+const API = {"id":"ai/x-minus","name":"x-minus","params":["input"],"required":["input"],"primary":"input","image":null,"title":"X Minus","kind":"audio","resp":["vocal","music"]};
 
 export default {
   name: "x-minus",

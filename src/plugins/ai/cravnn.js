@@ -5,7 +5,7 @@ import { sendPTT } from "@/media/audio.js";
 import { upload } from "@/media/upload.js";
 
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/misc/voice/cravnn`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sound/voice/cravnn`,
   DEFAULT_PRESET_ID: "7256b304-3e46-41a0-9378-226bf03fb0e5",
   DEFAULT_VOICE_NAME: "Santa",
   TIMEOUT: 120000,

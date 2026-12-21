@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/gpt/gpt24
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "gpt/gpt24",
-  name: "gpt24",
-  params: ["action", "prompt", "question", "imageUrl", "model"],
-  required: ["action", "prompt", "question"],
-  primary: "prompt",
-  image: "imageUrl",
-  title: "Gpt24",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"gpt/gpt24","name":"gpt24","params":["action","prompt","question","imageUrl","model"],"required":["action","prompt","question"],"method":"get","primary":"prompt","image":"imageUrl","title":"Gpt24","kind":"data","resp":["result"]};
 
 export default {
   name: "gpt24",

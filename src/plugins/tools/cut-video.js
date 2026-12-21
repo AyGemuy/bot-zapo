@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/tools/cut-video (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/tools/cut-video
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/cut-video",
-  name: "cut-video",
-  params: ["link", "start", "end"],
-  required: ["link", "start", "end"],
-  primary: "link",
-  image: null,
-  title: "Cut Video"
-};
+const API = {"id":"tools/cut-video","name":"cut-video","params":["link","start","end"],"required":["link","start","end"],"primary":"link","image":null,"title":"Cut Video","kind":"video"};
 
 export default {
   name: "cut-video",
@@ -20,7 +12,6 @@ export default {
   limit: false,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

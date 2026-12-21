@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/anime/kusonime
+// @generated wudysoft-api — /api/anime/kuso-nime
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/kusonime",
-  name: "kusonime",
-  params: ["query", "url"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Kusonime",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"anime/kuso-nime","name":"kusonime","params":["query","url"],"required":[],"primary":"query","image":null,"title":"Kuso Nime","kind":"data","resp":["result"]};
 
 export default {
   name: "kusonime",
-  aliases: [],
-  description: "Kusonime (API anime)",
+  aliases: ["kuso-nime"],
+  description: "Kuso Nime (API anime)",
   example: "kusonime <query>",
   category: "Anime",
   limit: false,

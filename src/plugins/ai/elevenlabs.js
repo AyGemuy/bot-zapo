@@ -4,7 +4,7 @@ import { parseFlags } from "@/helper/utils/util.js";
 import { sendPTT } from "@/media/audio.js";
 
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v65`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sound/tts/v65`,
   DEFAULT_VOICE: "rom",
   DEFAULT_VOICE_NAME: "Rom (Default Multilingual)",
   TIMEOUT: 90000,

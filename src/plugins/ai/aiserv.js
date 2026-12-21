@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/aiserv
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/aiserv",
-  name: "aiserv",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Aiserv",
-  kind: "data",
-  resp: ["result", "history", "token", "info"]
-};
+const API = {"id":"ai/aiserv","name":"aiserv","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Aiserv","kind":"data","resp":["result","history","token","info"]};
 
 export default {
   name: "aiserv",

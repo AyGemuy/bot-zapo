@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/tools/ig/info (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/ig/info",
-  name: "ig-info",
-  params: ["username"],
-  required: ["username"],
-  primary: "username",
-  image: null,
-  title: "Ig Info"
-};
+const API = {"id":"tools/ig/info","name":"ig-info","params":["username"],"required":["username"],"primary":"username","image":null,"title":"Ig Info"};
 
 export default {
   name: "ig-info",

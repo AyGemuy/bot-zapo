@@ -1,26 +1,17 @@
-// @generated wudysoft-api — /api/ai/openjourney (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/open-journey
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/openjourney",
-  name: "openjourney",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Openjourney"
-};
+const API = {"id":"ai/open-journey","name":"openjourney","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Open Journey","kind":"image"};
 
 export default {
   name: "openjourney",
-  aliases: [],
-  description: "Openjourney (API ai)",
+  aliases: ["open-journey"],
+  description: "Open Journey (API ai)",
   example: "openjourney <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

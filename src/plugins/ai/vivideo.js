@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/vivideo (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/vivideo",
-  name: "vivideo",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Vivideo"
-};
+const API = {"id":"ai/vivideo","name":"vivideo","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Vivideo"};
 
 export default {
   name: "vivideo",

@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/tools/playwright (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/playwright",
-  name: "playwright",
-  params: ["code"],
-  required: ["code"],
-  primary: "code",
-  image: null,
-  title: "Playwright"
-};
+const API = {"id":"tools/playwright","name":"playwright","params":["code"],"required":["code"],"primary":"code","image":null,"title":"Playwright"};
 
 export default {
   name: "playwright",

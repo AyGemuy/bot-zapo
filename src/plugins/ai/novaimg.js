@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/novaimg
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/novaimg",
-  name: "novaimg",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Novaimg",
-  kind: "text",
-  resp: ["success", "message", "taskId", "result"]
-};
+const API = {"id":"ai/novaimg","name":"novaimg","params":[],"required":[],"primary":null,"image":null,"title":"Novaimg","kind":"text","resp":["success","message","taskId","result"]};
 
 export default {
   name: "novaimg",

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/cstories
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/cstories",
-  name: "cstories",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Cstories",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/cstories","name":"cstories","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Cstories","kind":"data","resp":["result"]};
 
 export default {
   name: "cstories",

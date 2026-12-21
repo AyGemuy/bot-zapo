@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/maker/quote-image (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/maker/quote-image
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/quote-image",
-  name: "quote-image",
-  params: ["quote"],
-  required: ["quote"],
-  primary: "quote",
-  image: null,
-  title: "Quote Image"
-};
+const API = {"id":"maker/quote-image","name":"quote-image","params":["quote"],"required":["quote"],"primary":"quote","image":null,"title":"Quote Image","kind":"image"};
 
 export default {
   name: "quote-image",
@@ -20,7 +12,6 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

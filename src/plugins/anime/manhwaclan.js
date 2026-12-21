@@ -1,31 +1,12 @@
-// @generated wudysoft-api — /api/anime/manhwaclan (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/anime/manhwa-clan (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/manhwaclan",
-  name: "manhwaclan",
-  params: ["action", "genre", "query", "url"],
-  required: [],
-  actions: [
-    "search",
-    "trending",
-    "latest",
-    "rating",
-    "mostViews",
-    "alphabet",
-    "new",
-    "genre",
-    "details"
-  ],
-  primary: "query",
-  image: null,
-  title: "Manhwaclan"
-};
+const API = {"id":"anime/manhwa-clan","name":"manhwaclan","params":["action","genre","query","url"],"required":[],"actions":["search","trending","latest","rating","mostViews","alphabet","new","genre","details"],"primary":"query","image":null,"title":"Manhwa Clan"};
 
 export default {
   name: "manhwaclan",
-  aliases: [],
-  description: "Manhwaclan (API anime)",
+  aliases: ["manhwa-clan"],
+  description: "Manhwa Clan (API anime)",
   example: "manhwaclan <query>",
   category: "Anime",
   limit: false,

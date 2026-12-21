@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/search/github (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/github",
-  name: "search-github",
-  params: ["q", "language", "per_page", "page"],
-  required: [],
-  primary: "q",
-  image: null,
-  title: "Github"
-};
+const API = {"id":"search/github","name":"search-github","params":["q","language","per_page","page"],"required":[],"primary":"q","image":null,"title":"Github"};
 
 export default {
   name: "search-github",

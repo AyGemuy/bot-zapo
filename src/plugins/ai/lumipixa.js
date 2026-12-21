@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/lumipixa
+// @generated wudysoft-api — /api/ai/lumi-pixa
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/lumipixa",
-  name: "lumipixa",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Lumipixa",
-  kind: "data",
-  resp: ["status", "action", "result"]
-};
+const API = {"id":"ai/lumi-pixa","name":"lumipixa","params":[],"required":[],"primary":null,"image":null,"title":"Lumi Pixa","kind":"data","resp":["status","action","result"]};
 
 export default {
   name: "lumipixa",
-  aliases: [],
-  description: "Lumipixa (API ai)",
+  aliases: ["lumi-pixa"],
+  description: "Lumi Pixa (API ai)",
   example: "lumipixa",
   category: "AI",
   limit: true,

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/txt2img/hypic
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/txt2img/hypic",
-  name: "txt2img-hypic",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Txt2img Hypic",
-  kind: "data",
-  resp: ["url"]
-};
+const API = {"id":"ai/txt2img/hypic","name":"txt2img-hypic","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Txt2img Hypic","kind":"data","resp":["url"]};
 
 export default {
   name: "txt2img-hypic",

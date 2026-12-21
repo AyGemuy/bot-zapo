@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/jemini (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/jemini",
-  name: "jemini",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Jemini"
-};
+const API = {"id":"ai/jemini","name":"jemini","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Jemini"};
 
 export default {
   name: "jemini",

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/code12 (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/code12",
-  name: "code12",
-  params: ["action"],
-  required: ["action"],
-  actions: ["credits", "models", "generate"],
-  primary: null,
-  image: null,
-  title: "Code12",
-  resp: ["status", "action"]
-};
+const API = {"id":"ai/code12","name":"code12","params":["action","mode","image"],"required":["action"],"actions":["credits","models","generate"],"primary":null,"image":"image","title":"Code12","resp":["status","action"]};
 
 export default {
   name: "code12",

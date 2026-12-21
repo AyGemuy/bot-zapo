@@ -8,6 +8,8 @@ import path from "node:path";
 import * as acorn from "acorn";
 import * as walk from "acorn-walk";
 
+import { BLOCK } from "./api-block.mjs";
+
 const [, , dirArg, outArg = "scripts/api-catalog.json", pluginsArg = "src/plugins"] = process.argv;
 if (!dirArg)
   throw new Error("pemakaian: node scripts/gen-api-catalog.mjs <folder pages/api> [keluaran]");
@@ -108,12 +110,11 @@ function responseKeys(ast, handler) {
     CallExpression: c => {
       if (c.callee.type !== "MemberExpression" || src(c.callee.property) !== "json") return;
       const st = c.callee.object;
-      if (
+      const is200 =
         st.type === "CallExpression" &&
         src(st.callee.property) === "status" &&
-        st.arguments[0]?.value === 200
-      )
-        resolve(c.arguments[0], handler);
+        st.arguments[0]?.value === 200;
+      if (is200 || src(st) === "res") resolve(c.arguments[0], handler);
     }
   });
   return [...keys];
@@ -125,104 +126,85 @@ function kindOf(keys) {
   return "data";
 }
 
+/** Nilai literal dari node AST (metadata route). */
+function lit(n) {
+  if (n.type === "Literal") return n.value;
+  if (n.type === "ArrayExpression") return n.elements.map(e => (e ? lit(e) : undefined));
+  if (n.type === "ObjectExpression")
+    return Object.fromEntries(
+      n.properties
+        .filter(p => p.type === "Property" && !p.computed && !/Function/.test(p.value.type))
+        .map(p => [p.key.name ?? p.key.value, lit(p.value)])
+    );
+  return undefined;
+}
+
+/** Route format `export default { name, required, methods, ..., async execute() {} }`. */
 function analyze(code) {
   let ast;
   try {
-    ast = acorn.parse(code, { ecmaVersion: 2023, sourceType: "module" });
+    ast = acorn.parse(code, { ecmaVersion: "latest", sourceType: "module" });
   } catch {
     return null;
   }
-  const aliases = new Set();
-  const params = new Set();
-  const required = new Set();
-  const actions = new Set();
-  let handler = null;
-  walk.simple(ast, {
-    FunctionDeclaration: n => {
-      if (n.id?.name === "handler" || (n.params.length >= 2 && src(n.params[0]) === "req"))
-        handler ??= n;
-    }
-  });
+  const def = ast.body.find(n => n.type === "ExportDefaultDeclaration")?.declaration;
+  if (def?.type !== "ObjectExpression") return null;
+  const handler = def.properties.find(p => p.key?.name === "execute")?.value;
   if (!handler) return null;
+  const meta = lit(def);
+  const params = new Set();
+  const required = new Set(Array.isArray(meta.required) ? meta.required : []);
+  const actions = new Set(meta.options?.action ?? []);
+  const aliases = new Set();
+  const addPattern = pat => {
+    for (const p of pat.properties) {
+      if (p.type === "RestElement") aliases.add(p.argument.name);
+      else if (p.key.type === "Identifier") params.add(p.key.name);
+    }
+  };
+  const first = handler.params[0];
+  if (first?.type === "ObjectPattern") addPattern(first);
+  else if (first) aliases.add(first.name);
   const body = handler.body;
-  // variabel yang menampung req.query / req.body (termasuk hasil destructuring)
   walk.simple(body, {
     VariableDeclarator: d => {
-      if (!d.init || !containsReqSrc(d.init)) return;
+      if (!d.init) return;
+      const fromAlias = d.init.type === "Identifier" && aliases.has(d.init.name);
+      // const params = parseParams(req)
+      const fromReq =
+        d.init.type === "CallExpression" && d.init.arguments.some(a => src(a) === "req");
+      if (!fromAlias && !fromReq && !containsReqSrc(d.init)) return;
       if (d.id.type === "Identifier") aliases.add(d.id.name);
-      if (d.id.type === "ObjectPattern")
-        for (const p of d.id.properties)
-          if (p.type === "Property" && p.key.type === "Identifier") params.add(p.key.name);
+      if (d.id.type === "ObjectPattern") addPattern(d.id);
     }
   });
   walk.simple(body, {
     MemberExpression: m => {
       if (m.computed) return;
-      const name = src(m.property);
-      if (isReqSrc(m.object)) params.add(name);
-      else if (m.object.type === "Identifier" && aliases.has(m.object.name)) params.add(name);
+      if (isReqSrc(m.object) || (m.object.type === "Identifier" && aliases.has(m.object.name)))
+        params.add(src(m.property));
+    },
+    SwitchStatement: s => {
+      const d = s.discriminant;
+      const name = d.type === "Identifier" ? d.name : src(d.property ?? {});
+      if (name !== "action") return;
+      for (const c of s.cases) if (typeof c.test?.value === "string") actions.add(c.test.value);
     }
   });
-  const paramOf = n => {
-    if (n?.type === "Identifier" && params.has(n.name)) return n.name;
-    if (
-      n?.type === "MemberExpression" &&
-      !n.computed &&
-      (aliases.has(src(n.object)) || isReqSrc(n.object))
-    )
-      return src(n.property);
-    return null;
-  };
-  const missing = t => {
-    // !x | !a.x | (!x || !y) → semua wajib
-    if (t.type === "UnaryExpression" && t.operator === "!")
-      return [paramOf(t.argument)].filter(Boolean);
-    if (t.type === "LogicalExpression" && t.operator === "||")
-      return [...missing(t.left), ...missing(t.right)];
-    return [];
-  };
-  const returns400 = n => {
-    let ok = false;
-    walk.simple(n, {
-      CallExpression: c => {
-        if (
-          c.callee.type === "MemberExpression" &&
-          src(c.callee.property) === "status" &&
-          c.arguments[0]?.value === 400
-        )
-          ok = true;
-      }
-    });
-    return ok;
-  };
-  // wajib: hanya if tingkat atas handler / try-block tingkat atas (bukan di dalam case action)
-  const top = [];
-  for (const s of body.body) {
-    if (s.type === "TryStatement") top.push(...s.block.body);
-    else top.push(s);
-  }
-  for (const s of top)
-    if (s.type === "IfStatement" && returns400(s.consequent))
-      for (const p of missing(s.test)) required.add(p);
-  walk.simple(body, {
-    SwitchCase: c => {
-      if (c.test?.type === "Literal" && typeof c.test.value === "string") actions.add(c.test.value);
-    }
-  });
-  let methods = "any";
-  const text = code.slice(body.start, body.end);
-  if (
-    /req\.method\s*!==?\s*["']POST["']/.test(text) &&
-    !/req\.method\s*===?\s*["']GET["']/.test(text)
-  )
-    methods = "post";
-  if (/req\.method\s*!==?\s*["']GET["']/.test(text) && !/["']POST["']/.test(text)) methods = "get";
+  params.delete("req");
+  params.delete("res");
+  params.delete("method");
+  required.forEach(r => params.add(r));
+  // Jenis media yang dikirim langsung oleh route (Content-Type biner).
+  const binary = code.match(/Content-Type["'`]\s*,\s*["'`](image|video|audio)\//i)?.[1]?.toLowerCase();
+  const m = meta.methods ?? [];
   return {
     respKeys: responseKeys(ast, handler),
-    params: [...params].filter(p => p && !["method"].includes(p)),
+    params: [...params].filter(Boolean),
     required: [...required],
     actions: params.has("action") ? [...actions] : [],
-    methods
+    methods: m.length === 1 ? m[0].toLowerCase() : "any",
+    binary
   };
 }
 
@@ -231,11 +213,10 @@ let skipped = 0;
 for (const file of files()) {
   const rel = path.relative(ROOT, file).replace(/\\/g, "/").replace(/\.js$/, "");
   const parts = rel.split("/");
-  if (parts.length < 2 || SKIP_DIRS.has(parts[0]) || /[[\]]/.test(rel)) {
+  if (parts.length < 2 || SKIP_DIRS.has(parts[0]) || /[[\]]/.test(rel) || BLOCK.test(rel)) {
     skipped++;
     continue;
   }
-  if (process.env.DBG) console.error(rel);
   const info = analyze(fs.readFileSync(file, "utf8"));
   if (!info) {
     skipped++;
@@ -247,55 +228,51 @@ for (const file of files()) {
     id,
     cat: parts[0],
     name: id.split("/").slice(1).join("-"),
-    versions: [],
-    vparams: {},
-    params: new Set(),
-    reqs: null,
-    actions: new Set(),
-    methods: new Set()
+    specs: new Map()
   };
-  if (m) f.versions.push(Number(m[2]));
-  info.params.forEach(p => f.params.add(p));
-  info.actions.forEach(a => f.actions.add(a));
-  info.respKeys.forEach(k => (f.resp ??= new Set()).add(k));
-  f.methods.add(info.methods);
-  f.reqs = f.reqs ? f.reqs.filter(r => info.required.includes(r)) : info.required;
+  f.specs.set(m ? Number(m[2]) : 0, info);
   fam.set(id, f);
 }
+
+const spec = i => ({
+  params: i.params,
+  required: i.required,
+  ...(i.actions.length ? { actions: i.actions } : {}),
+  ...(i.methods !== "any" ? { method: i.methods } : {}),
+  ...(i.binary ? { kind: i.binary } : kindOf(i.respKeys) ? { kind: kindOf(i.respKeys) } : {}),
+  ...(i.respKeys.length ? { resp: i.respKeys.slice(0, 12) } : {})
+});
 
 const RESULT_KEY =
   /^(result|results|url|urls|image|images|imageUrl|video|videoUrl|audio|audioUrl|text|answer|output|data|download|downloadUrl|link|lyrics|translation|transcript)$/i;
 const pluginSrc = fs.existsSync(pluginsArg)
-  ? (function readAll(d) {
-      return fs
-        .readdirSync(d, { withFileTypes: true })
-        .map(e =>
-          e.isDirectory()
-            ? readAll(path.join(d, e.name))
-            : e.name.endsWith(".js") && !path.join(d, e.name).includes(`${path.sep}api${path.sep}`)
-              ? fs.readFileSync(path.join(d, e.name), "utf8")
-              : ""
-        )
-        .join("\n");
-    })(pluginsArg)
+  ? fs
+      .readdirSync(pluginsArg, { recursive: true })
+      .filter(f => f.endsWith(".js"))
+      .map(f => fs.readFileSync(path.join(pluginsArg, f), "utf8"))
+      .filter(code => !code.includes("@generated wudysoft-api"))
+      .join("\n")
   : "";
-const covered = f =>
-  pluginSrc.includes(`/api/${f.id}`) ||
-  pluginSrc.includes(`/api/${f.id.split("/").slice(0, 2).join("/")}`);
+const covered = id =>
+  new RegExp(`/api/${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(pluginSrc);
 const out = [...fam.values()]
-  .map(f => ({
-    id: f.id,
-    cat: f.cat,
-    name: f.name,
-    ...(f.versions.length ? { versions: f.versions.sort((a, b) => a - b) } : {}),
-    params: [...f.params].filter(p => !f.reqs?.includes(p) || true),
-    required: f.reqs ?? [],
-    ...(f.actions.size ? { actions: [...f.actions] } : {}),
-    ...(f.resp ? { resp: [...f.resp].slice(0, 12), kind: kindOf([...f.resp]) } : {}),
-    known: [...(f.resp ?? [])].some(k => RESULT_KEY.test(k)),
-    covered: covered(f),
-    ...(f.methods.size === 1 && !f.methods.has("any") ? { method: [...f.methods][0] } : {})
-  }))
+  .map(f => {
+    const versions = [...f.specs.keys()].sort((a, b) => a - b);
+    const latest = spec(f.specs.get(versions.at(-1)));
+    const multi = versions.length > 1 || versions[0] !== 0;
+    const resp = latest.resp ?? [];
+    return {
+      id: f.id,
+      cat: f.cat,
+      name: f.name,
+      ...latest,
+      ...(multi
+        ? { versions, v: Object.fromEntries(versions.map(n => [n, spec(f.specs.get(n))])) }
+        : {}),
+      known: Boolean(f.specs.get(versions.at(-1)).binary) || resp.some(k => RESULT_KEY.test(k)),
+      covered: covered(f.id)
+    };
+  })
   .sort((a, b) => a.id.localeCompare(b.id));
 fs.mkdirSync(path.dirname(path.resolve(outArg)), { recursive: true });
 fs.writeFileSync(outArg, JSON.stringify(out));

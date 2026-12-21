@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/search/dataset (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/dataset",
-  name: "dataset",
-  params: ["query"],
-  required: ["query"],
-  primary: "query",
-  image: null,
-  title: "Dataset"
-};
+const API = {"id":"search/dataset","name":"dataset","params":["query"],"required":["query"],"primary":"query","image":null,"title":"Dataset"};
 
 export default {
   name: "dataset",

@@ -2,6 +2,7 @@
 import { currentStyle } from "@/ui/style.js";
 import * as buttonsMod from "@/ui/buttons.js";
 
+import { autobind } from "@/helper/autobind.js";
 const CATEGORIES = new Set(["rpg", "game", "games"]);
 const MAX_LINES = 10; // baris isi (di luar judul)
 const MAX_SECTIONS = 3;
@@ -11,7 +12,7 @@ const BOARD = /```|[⬛⬜🟥🟦🟩🟨🟧🟪🟫]{4,}|(?:[1-9]️⃣\s*){3
 
 class CompactService {
   constructor() {
-    for (const k of ["enabled", "title", "text", "buttons", "cta"]) this[k] = this[k].bind(this);
+    autobind(this, ["enabled", "title", "text", "buttons", "cta"]);
   }
 
   /** Aktif bila perintah berkategori RPG/Game, tidak dimatikan di pengaturan atau opsi. */

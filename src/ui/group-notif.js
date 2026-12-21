@@ -4,10 +4,11 @@ import axios from "axios";
 import * as serialize from "@/client/serialize.js";
 import { app } from "@/core/state.js";
 
+import { autobind } from "@/helper/autobind.js";
 /** group-notif: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class GroupNotifService {
   constructor() {
-    for (const k of ["tidyMentions", "mkNotif", "welcomeCard", "ctaMsg"]) this[k] = this[k].bind(this);
+    autobind(this, ["tidyMentions", "mkNotif", "welcomeCard", "ctaMsg"]);
   }
 
   tidyMentions(list = []) {

@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/ai/realchar (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/real-char (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/realchar",
-  name: "realchar",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Realchar"
-};
+const API = {"id":"ai/real-char","name":"realchar","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Real Char"};
 
 export default {
   name: "realchar",
-  aliases: [],
-  description: "Realchar (API ai)",
+  aliases: ["real-char"],
+  description: "Real Char (API ai)",
   example: "realchar <prompt>",
   category: "AI",
   limit: true,

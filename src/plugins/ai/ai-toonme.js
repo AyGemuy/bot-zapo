@@ -1,22 +1,13 @@
 // @generated wudysoft-api — /api/ai/toonme (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/toonme",
-  name: "ai-toonme",
-  params: ["action"],
-  required: ["action"],
-  actions: ["models", "styles", "txt2img", "img2img", "txt2vid", "img2vid", "status"],
-  primary: null,
-  image: null,
-  title: "Toonme"
-};
+const API = {"id":"ai/toonme","name":"ai-toonme","params":["action","prompt","img","jobId"],"required":["action"],"primary":"prompt","image":"img","title":"Toonme"};
 
 export default {
   name: "ai-toonme",
   aliases: ["aitoonme"],
   description: "Toonme (API ai)",
-  example: "ai-toonme",
+  example: "ai-toonme <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

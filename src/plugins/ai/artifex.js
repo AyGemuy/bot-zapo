@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/artifex (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/artifex",
-  name: "artifex",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Artifex",
-  kind: "text",
-  resp: ["status", "message"]
-};
+const API = {"id":"ai/artifex","name":"artifex","params":[],"required":[],"primary":null,"image":null,"title":"Artifex","kind":"text","resp":["status","message"]};
 
 export default {
   name: "artifex",

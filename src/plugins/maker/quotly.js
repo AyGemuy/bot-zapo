@@ -1,16 +1,7 @@
-// @generated wudysoft-api — /api/maker/quotly (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/maker/quotly
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/quotly",
-  name: "quotly",
-  versions: [1, 2],
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Quotly"
-};
+const API = {"id":"maker/quotly","name":"quotly","versions":[1,2],"v":{"1":{"params":[],"required":[]},"2":{"params":[],"required":[],"kind":"image"}},"params":[],"required":[],"primary":null,"image":null,"title":"Quotly","kind":"image"};
 
 export default {
   name: "quotly",
@@ -21,7 +12,6 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

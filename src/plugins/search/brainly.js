@@ -1,18 +1,7 @@
 // @generated wudysoft-api — /api/search/brainly
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/brainly",
-  name: "brainly",
-  versions: [1, 2],
-  params: ["query", "limit"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Brainly",
-  kind: "data",
-  resp: ["status", "total", "result"]
-};
+const API = {"id":"search/brainly","name":"brainly","versions":[1,2],"v":{"1":{"params":["query"],"required":["query"]},"2":{"params":["query","limit"],"required":[],"kind":"data","resp":["status","total","result"]}},"params":["query","limit"],"required":[],"primary":"query","image":null,"title":"Brainly","kind":"data","resp":["status","total","result"]};
 
 export default {
   name: "brainly",

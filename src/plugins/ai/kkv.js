@@ -1,22 +1,13 @@
 // @generated wudysoft-api — /api/ai/kkv (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/kkv",
-  name: "kkv",
-  params: ["action"],
-  required: ["action"],
-  actions: ["chat", "image"],
-  primary: null,
-  image: null,
-  title: "Kkv"
-};
+const API = {"id":"ai/kkv","name":"kkv","params":["action","prompt"],"required":["action"],"actions":["chat","image"],"primary":"prompt","image":null,"title":"Kkv"};
 
 export default {
   name: "kkv",
   aliases: [],
   description: "Kkv (API ai)",
-  example: "kkv",
+  example: "kkv <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

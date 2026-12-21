@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/search/itunes (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/itunes",
-  name: "itunes",
-  params: ["query"],
-  required: ["query"],
-  primary: "query",
-  image: null,
-  title: "Itunes"
-};
+const API = {"id":"search/itunes","name":"itunes","params":["query"],"required":["query"],"primary":"query","image":null,"title":"Itunes"};
 
 export default {
   name: "itunes",

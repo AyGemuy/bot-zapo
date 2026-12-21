@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/tools/url2zip (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/url2zip",
-  name: "url2zip",
-  params: ["url"],
-  required: [],
-  primary: "url",
-  image: null,
-  title: "Url2zip"
-};
+const API = {"id":"tools/url2zip","name":"url2zip","params":["url"],"required":[],"primary":"url","image":null,"title":"Url2zip"};
 
 export default {
   name: "url2zip",

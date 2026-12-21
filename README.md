@@ -29,7 +29,7 @@ Data lama (`src/storage/data/database.json`)? `npm run migrate` sekali.
 | 🧩 **434 plugin · 19 kategori** | AI, downloader, game, RPG, stiker, TTS, tools, admin grup — kategori terdeteksi otomatis                                    |
 | 🖥️ **Dashboard**                | Live log, pairing, jadibot, grup/user, tema & menu, **Vault View Once**, **Kompres Media**                                  |
 | 🗄️ **Vault & store pesan**      | View Once ditangkap otomatis (`.rvo`, `.vault`); pesan disimpan di disk agar quote bertingkat tahan restart                 |
-| 🎬 **Media**                    | ffmpeg otomatis (sistem / `ffmpeg-static`), gagal → fallback API; kompres tanpa turun kualitas; tanpa library gambar native |
+| 🎬 **Media**                    | ffmpeg otomatis (sistem; cadangan opsional `npm run ffmpeg:static`), gagal → fallback API; kompres tanpa turun kualitas; tanpa library gambar native |
 | 🎨 **Tampilan bot**             | Template balasan (`.settemplate`), menu (`.setmenu`), tema & font dari dashboard                                            |
 | 📞 **VoIP**                     | Panggilan WhatsApp lewat panel tombol                                                                                       |
 | 🛠️ **Developer**                | Alias `@/`, `app` global, plugin deklaratif, helper `ctx` pintar                                                            |

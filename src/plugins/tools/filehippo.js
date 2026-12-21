@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/apps/filehippo (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/apps/file-hippo (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/filehippo",
-  name: "filehippo",
-  params: ["action", "query"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Filehippo"
-};
+const API = {"id":"apps/file-hippo","name":"filehippo","params":["action","query"],"required":[],"primary":"query","image":null,"title":"File Hippo"};
 
 export default {
   name: "filehippo",
-  aliases: [],
-  description: "Filehippo (API apps)",
+  aliases: ["file-hippo"],
+  description: "File Hippo (API apps)",
   example: "filehippo <query>",
   category: "Tools",
   limit: false,

@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/search/wallpaper/jndwalls
+// @generated wudysoft-api — /api/search/wallpaper/jnd-walls
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/wallpaper/jndwalls",
-  name: "wallpaper-jndwalls",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Wallpaper Jndwalls",
-  kind: "text",
-  resp: ["status", "error_type", "result", "message"]
-};
+const API = {"id":"search/wallpaper/jnd-walls","name":"wallpaper-jndwalls","params":[],"required":[],"primary":null,"image":null,"title":"Wallpaper Jnd Walls","kind":"text","resp":["status","error_type","result","message"]};
 
 export default {
   name: "wallpaper-jndwalls",
-  aliases: ["wallpaperjndwalls"],
-  description: "Wallpaper Jndwalls (API search)",
+  aliases: ["wallpaperjndwalls","wallpaper-jnd-walls"],
+  description: "Wallpaper Jnd Walls (API search)",
   example: "wallpaper-jndwalls",
   category: "Search",
   limit: false,

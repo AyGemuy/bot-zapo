@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/acepal
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/acepal",
-  name: "acepal",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Acepal",
-  kind: "data",
-  resp: ["result", "sessionId", "usage", "reason"]
-};
+const API = {"id":"ai/acepal","name":"acepal","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Acepal","kind":"data","resp":["result","sessionId","usage","reason"]};
 
 export default {
   name: "acepal",

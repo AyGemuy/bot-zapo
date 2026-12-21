@@ -8,6 +8,37 @@
 
 
 
+
+
+
+## Tanpa environment variable
+- Semua `process.env` dihapus dari kode (src/, index.js). Pengaturan runtime hardcoded di `src/core/runtime.js` (`RT`, juga tersedia di `config.runtime`): log, watcher, ffmpeg (path/timeout/jobs/threads/hw), rich, thumbnail lokasi, dll. Port/host/token web, nomor pairing, device, Turso dan URL API tetap dari `src/core/config.js`.
+
+## Fallback modul modern + hemat memori lokal
+- Bawaan Node/zapo tetap utama; modul populer jadi cadangan opsional (`optionalDependencies`): better-sqlite3 (bila node:sqlite tak ada), chokidar (bila `fs.watch` rekursif gagal, atau `LOADER_WATCH=chokidar`), form-data (bila FormData/Blob bawaan tak ada), fluent-ffmpeg (bila spawn ffmpeg gagal dijalankan), pino/pino-pretty (mode debug; jika tak ada pakai `ConsoleLogger` zapo). Hemat disk: `npm i --omit=optional`.
+- `src/helper/ttlmap.js`: Map terbatas (maks + TTL), penyapu hanya aktif saat ada isi → mengganti Map tak terbatas di handler (cooldown/spam/gate), auth, site, render, fake-thumb, magic, serialize. `setInterval`/`setTimeout` per perintah dihapus.
+- `src/helper/autobind.js`: bind metode malas (saat pertama diakses) menggantikan loop `.bind(this)` di 29 service; tanda tangan publik tetap.
+
+## Full built-in (Node / zapo bawaan)
+- SQLite: `better-sqlite3` (native, ±27 MB) diganti `node:sqlite` bawaan Node lewat pembungkus `db/sqlite.js` (prepare/run/get/all/iterate, exec, pragma, transaction, backup via VACUUM INTO). Store sesi zapo memakai `driver: "node"`. Node minimal 22.13.
+- `chokidar` → `fs.watch` rekursif (hot-reload plugin: tambah, ubah, hapus diuji).
+- `form-data` → `FormData`/`Blob` bawaan; `qrcode-terminal` → `qrcode` (sudah ada); `syntax-error` → `vm.Script`; `similarity` → `helper/similarity.js` (Levenshtein).
+- Lockfile dibersihkan: tanpa better-sqlite3, chokidar, sharp/@img, pino, ffmpeg-static, media-utils.
+- Tetap memakai paket: axios (dipakai di 282 plugin), jimp, file-type, node-webpmux, jszip, cheerio, @libsql/client (Turso), yt-search, chalk.
+- Belum diuji ke WhatsApp asli (store sesi diuji membuat berkas dengan driver node).
+
+## Modul extraneous dibersihkan
+- `@emnapi/runtime`, `@img/sharp-wasm32`, `tslib` (extraneous) berasal dari `@zapo-js/media-utils`, yang mewajibkan peer `sharp`. Paket itu dihapus dari dependensi dan lockfile; `createMediaProcessor` kini dimuat dinamis dan opsional (tanpa sharp bot memakai ffmpeg/jimp/file-type, sama seperti server Anda yang memang tidak punya sharp). Pesan debug: `MEDIA_DEBUG=1`.
+- Skrip baru `npm run prune` (`npm prune --omit=dev && npm dedupe --omit=dev`) membuang paket sisa (extraneous) serta dev (jsdom, prettier, fake-server, acorn) dan `ffmpeg-static`, `ffprobe-installer`, `pino`, `pino-pretty` yang masih terpasang dari package.json lama.
+- Catatan: mode `config.debug` tidak lagi memakai logger pino (otomatis kembali ke logger senyap).
+
+## Dependensi lebih ramping
+- Dihapus dari package.json: `ffmpeg-static` dan `@ffprobe-installer/ffprobe` (≈70 MB biner; opsional, kini lewat `npm run ffmpeg:static` bila server tanpa ffmpeg), `pino` dan `pino-pretty` (tidak dipakai bot; zapo hanya memakainya bila PinoLogger dibuat). Lockfile ikut dibersihkan.
+- `.npmrc`: `omit=dev` (jsdom, prettier, fake-server tidak terpasang di server), tanpa fund/audit.
+- `@zapo-js/voip` dimuat dinamis hanya bila `config.voip !== false` (hemat ±5 MB RSS saat dimatikan).
+- Peringatan jelas `[ FFMPEG ]` bila ffmpeg tidak ada: pasang lewat apt, `FFMPEG_PATH`, atau `npm run ffmpeg:static`.
+- Catatan jujur: biner ffmpeg tidak dimuat ke memori bot (hanya dijalankan sebagai proses), jadi penghematan utama ada di disk/instalasi; RSS bot terutama dari zapo-js (+≈50 MB) dan 1720 plugin.
+
 ## Pairing terlihat & nomor bot otomatis
 - `config.pairing.number = "6283124694738"`: kode pairing diminta otomatis saat belum ada sesi (env `PAIRING_NUMBER` menimpa).
 - Kode pairing kini dicetak satu baris tegas `[ PAIRING ] PAIRING CODE : XXXX-XXXX …` (tidak lagi kotak multi-baris) sehingga muncul di konsol, panel startup, dan log web; juga dicatat untuk kode dari server WhatsApp (`auth_pairing_code`).

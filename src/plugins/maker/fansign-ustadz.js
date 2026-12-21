@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/maker/fansign/ustadz (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/fansign/ustadz",
-  name: "fansign-ustadz",
-  params: ["text"],
-  required: ["text"],
-  primary: "text",
-  image: null,
-  title: "Fansign Ustadz"
-};
+const API = {"id":"maker/fansign/ustadz","name":"fansign-ustadz","params":["text"],"required":["text"],"primary":"text","image":null,"title":"Fansign Ustadz"};
 
 export default {
   name: "fansign-ustadz",

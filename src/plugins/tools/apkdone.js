@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/apps/apkdone (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/apkdone",
-  name: "apkdone",
-  params: ["action", "query", "url"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Apkdone"
-};
+const API = {"id":"apps/apkdone","name":"apkdone","params":["action","query","url"],"required":[],"primary":"query","image":null,"title":"Apkdone"};
 
 export default {
   name: "apkdone",

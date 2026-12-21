@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/heurist/imagine
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/heurist/imagine",
-  name: "heurist-imagine",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Heurist Imagine",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/heurist/imagine","name":"heurist-imagine","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Heurist Imagine","kind":"data","resp":["result"]};
 
 export default {
   name: "heurist-imagine",

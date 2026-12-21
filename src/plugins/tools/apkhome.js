@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/apps/apkhome (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/apkhome",
-  name: "apkhome",
-  params: ["action", "query", "url"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Apkhome"
-};
+const API = {"id":"apps/apkhome","name":"apkhome","params":["action","query","url"],"required":[],"primary":"query","image":null,"title":"Apkhome"};
 
 export default {
   name: "apkhome",

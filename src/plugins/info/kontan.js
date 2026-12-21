@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/news/kontan (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "news/kontan",
-  name: "kontan",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Kontan",
-  kind: "text",
-  resp: ["status", "message"]
-};
+const API = {"id":"news/kontan","name":"kontan","params":[],"required":[],"primary":null,"image":null,"title":"Kontan","kind":"text","resp":["status","message"]};
 
 export default {
   name: "kontan",

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/emoji-design
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/emoji-design",
-  name: "emoji-design",
-  params: ["image"],
-  required: ["image"],
-  primary: null,
-  image: "image",
-  title: "Emoji Design",
-  kind: "data",
-  resp: ["result", "state"]
-};
+const API = {"id":"ai/emoji-design","name":"emoji-design","params":["image"],"required":["image"],"primary":null,"image":"image","title":"Emoji Design","kind":"data","resp":["result","state"]};
 
 export default {
   name: "emoji-design",

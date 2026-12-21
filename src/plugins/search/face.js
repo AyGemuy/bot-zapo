@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/search/face
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/face",
-  name: "face",
-  params: ["image"],
-  required: ["image"],
-  primary: null,
-  image: "image",
-  title: "Face",
-  kind: "data",
-  resp: ["result", "uuid"]
-};
+const API = {"id":"search/face","name":"face","params":["image"],"required":["image"],"primary":null,"image":"image","title":"Face","kind":"data","resp":["result","uuid"]};
 
 export default {
   name: "face",

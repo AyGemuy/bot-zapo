@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/ai/aichattings (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/ai-chattings (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/aichattings",
-  name: "aichattings",
-  params: ["action"],
-  required: ["action"],
-  actions: ["search", "chat"],
-  primary: null,
-  image: null,
-  title: "Aichattings"
-};
+const API = {"id":"ai/ai-chattings","name":"aichattings","params":["action","query","prompt"],"required":["action"],"actions":["search","chat"],"primary":"prompt","image":null,"title":"Ai Chattings"};
 
 export default {
   name: "aichattings",
-  aliases: [],
-  description: "Aichattings (API ai)",
-  example: "aichattings",
+  aliases: ["ai-chattings"],
+  description: "Ai Chattings (API ai)",
+  example: "aichattings <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

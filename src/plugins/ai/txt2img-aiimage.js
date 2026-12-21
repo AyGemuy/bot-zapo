@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/txt2img/aiimage (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/txt2img/aiimage",
-  name: "txt2img-aiimage",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Txt2img Aiimage"
-};
+const API = {"id":"ai/txt2img/aiimage","name":"txt2img-aiimage","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Txt2img Aiimage"};
 
 export default {
   name: "txt2img-aiimage",

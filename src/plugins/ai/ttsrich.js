@@ -8,7 +8,7 @@ import { parseFlags } from "@/helper/utils/util.js";
 import { orThrow } from "@/media/fallback-api.js";
 import * as ffmpeg from "@/media/ffmpeg.js";
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v54`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sound/tts/v54`,
   DEFAULT_VOICE: "Kore",
   DEFAULT_ANIME_VOICE: "anime-girl",
   DEFAULT_LANG: "english",

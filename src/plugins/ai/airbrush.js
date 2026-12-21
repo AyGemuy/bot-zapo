@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/airbrush (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/airbrush",
-  name: "airbrush",
-  params: ["image"],
-  required: ["image"],
-  primary: null,
-  image: "image",
-  title: "Airbrush",
-  resp: ["styles", "mode"]
-};
+const API = {"id":"ai/airbrush","name":"airbrush","params":["image"],"required":["image"],"primary":null,"image":"image","title":"Airbrush","resp":["styles","mode"]};
 
 export default {
   name: "airbrush",

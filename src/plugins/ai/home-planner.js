@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/home-planner (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/home-planner",
-  name: "home-planner",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Home Planner",
-  resp: ["ok", "error"]
-};
+const API = {"id":"ai/home-planner","name":"home-planner","params":[],"required":[],"primary":null,"image":null,"title":"Home Planner","resp":["ok","error"]};
 
 export default {
   name: "home-planner",

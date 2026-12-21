@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/rewind
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/rewind",
-  name: "rewind",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Rewind",
-  kind: "data",
-  resp: ["status", "result", "models"]
-};
+const API = {"id":"ai/rewind","name":"rewind","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Rewind","kind":"data","resp":["status","result","models"]};
 
 export default {
   name: "rewind",

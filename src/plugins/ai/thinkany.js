@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/thinkany (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/think-any (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/thinkany",
-  name: "thinkany",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Thinkany",
-  kind: "text",
-  resp: ["content", "other"]
-};
+const API = {"id":"ai/think-any","name":"thinkany","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Think Any","kind":"text","resp":["content","other"]};
 
 export default {
   name: "thinkany",
-  aliases: [],
-  description: "Thinkany (API ai)",
+  aliases: ["think-any"],
+  description: "Think Any (API ai)",
   example: "thinkany <prompt>",
   category: "AI",
   limit: true,

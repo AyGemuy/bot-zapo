@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/surfsense
+// @generated wudysoft-api — /api/ai/surf-sense
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/surfsense",
-  name: "surfsense",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Surfsense",
-  kind: "data",
-  resp: ["status", "result", "chunks", "state", "messages"]
-};
+const API = {"id":"ai/surf-sense","name":"surfsense","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Surf Sense","kind":"data","resp":["status","result","chunks","state","messages"]};
 
 export default {
   name: "surfsense",
-  aliases: [],
-  description: "Surfsense (API ai)",
+  aliases: ["surf-sense"],
+  description: "Surf Sense (API ai)",
   example: "surfsense <prompt>",
   category: "AI",
   limit: true,

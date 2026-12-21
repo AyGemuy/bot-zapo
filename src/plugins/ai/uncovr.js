@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/uncovr (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/uncovr",
-  name: "uncovr",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Uncovr"
-};
+const API = {"id":"ai/uncovr","name":"uncovr","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Uncovr"};
 
 export default {
   name: "uncovr",

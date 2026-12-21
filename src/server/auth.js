@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { DATA } from "@/core/paths.js";
 
+import { TtlMap } from "@/helper/ttlmap.js";
+import { autobind } from "@/helper/autobind.js";
 const COOKIE = "wb_session";
 const TOKEN_FILE = path.join(DATA, "web-token.txt");
 
@@ -11,12 +13,12 @@ let token = null;
 /** auth: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class AuthService {
   constructor() {
-    for (const k of ["resolveToken", "eq", "sessionValue", "checkToken", "checkCred", "isPrivateIp", "cookieHeader", "clearCookie", "parseCookies", "isAuthed", "loginAllowed", "loginFailed", "loginOk"]) this[k] = this[k].bind(this);
+    autobind(this, ["resolveToken", "eq", "sessionValue", "checkToken", "checkCred", "isPrivateIp", "cookieHeader", "clearCookie", "parseCookies", "isAuthed", "loginAllowed", "loginFailed", "loginOk"]);
   }
 
   resolveToken(cfgToken) {
     if (token) return token;
-    const fromEnv = process.env.WEB_TOKEN || cfgToken;
+    const fromEnv = cfgToken;
     if (fromEnv && String(fromEnv).length >= 8) return (token = String(fromEnv));
     try {
       const saved = fs.readFileSync(TOKEN_FILE, "utf-8").trim();
@@ -131,11 +133,7 @@ const loginOk = authService.loginOk;
 
 
 // pembatasan percobaan login: 8 percobaan / 10 menit / IP
-const attempts = new Map();
-setInterval(() => {
-  const now = Date.now();
-  for (const [k, v] of attempts) if (v.reset < now) attempts.delete(k);
-}, 60e3).unref();
+const attempts = new TtlMap({ max: 5000, ttl: 10 * 60e3 }); // kedaluwarsa & disapu otomatis
 
 export {
   COOKIE,

@@ -5,7 +5,7 @@ import { sendPTT } from "@/media/audio.js";
 import { upload } from "@/media/upload.js";
 app.sessions.voicechanger = app.sessions.voicechanger || new Map();
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/misc/voice-changer/v2`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sound/voice-changer/v2`,
   TIMEOUT: 12e4,
   USER_AGENT:
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",

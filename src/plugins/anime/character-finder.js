@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/anime/character-finder (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/character-finder",
-  name: "character-finder",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Character Finder"
-};
+const API = {"id":"anime/character-finder","name":"character-finder","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Character Finder"};
 
 export default {
   name: "character-finder",

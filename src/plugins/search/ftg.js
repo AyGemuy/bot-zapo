@@ -1,18 +1,7 @@
 // @generated wudysoft-api — /api/search/ftg
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/ftg",
-  name: "ftg",
-  params: ["action", "id", "platform", "category", "sortBy", "tags"],
-  required: ["action"],
-  actions: ["games", "filter", "game"],
-  primary: "id",
-  image: null,
-  title: "Ftg",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"search/ftg","name":"ftg","params":["action","id","platform","category","sortBy","tags"],"required":[],"actions":["games","filter","game"],"primary":"id","image":null,"title":"Ftg","kind":"data","resp":["result"]};
 
 export default {
   name: "ftg",

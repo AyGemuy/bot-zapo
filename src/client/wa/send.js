@@ -7,6 +7,7 @@ import * as messages from "@/client/wa/messages.js";
 import * as utils from "@/helper/utils/wa.js";
 import { proto } from "@/helper/utils/wa.js";
 
+import { RT } from "@/core/runtime.js";
 const MEDIA = ["image", "video", "audio", "document", "sticker"];
 
 /* ---------- quote ---------- */
@@ -432,7 +433,7 @@ async function sendMessage(sock, jid, content, options = {}) {
 // zapo membuka bungkus botForwardedMessage lalu menandainya → klien tetap minta "unduh/verifikasi". Atribut itu dibuang.
 // Kembalikan perilaku lama dengan env RICH_EDIT_ATTR=1.
 function nestedEditDrop(body) {
-  if (process.env.RICH_EDIT_ATTR === "1") return undefined;
+  if (RT.rich.editAttr) return undefined;
   const pm = body?.botForwardedMessage?.message?.protocolMessage;
   const t = pm?.type;
   return pm && (t === 14 || t === "MESSAGE_EDIT") ? ["edit", "decrypt-fail"] : undefined;

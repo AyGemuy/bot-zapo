@@ -1,21 +1,12 @@
-// @generated wudysoft-api — /api/apps/apkmirror (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/apps/apk-mirror (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/apkmirror",
-  name: "apkmirror",
-  params: ["action", "query", "url", "limit"],
-  required: ["action"],
-  actions: ["search", "detail", "download"],
-  primary: "query",
-  image: null,
-  title: "Apkmirror"
-};
+const API = {"id":"apps/apk-mirror","name":"apkmirror","params":["action","query","url","limit"],"required":["action"],"actions":["search","detail","download"],"primary":"query","image":null,"title":"Apk Mirror"};
 
 export default {
   name: "apkmirror",
-  aliases: [],
-  description: "Apkmirror (API apps)",
+  aliases: ["apk-mirror"],
+  description: "Apk Mirror (API apps)",
   example: "apkmirror <query>",
   category: "Tools",
   limit: false,

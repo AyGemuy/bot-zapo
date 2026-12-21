@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/anime/sasangeyou (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/sasangeyou",
-  name: "sasangeyou",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Sasangeyou"
-};
+const API = {"id":"anime/sasangeyou","name":"sasangeyou","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Sasangeyou"};
 
 export default {
   name: "sasangeyou",

@@ -1,23 +1,13 @@
 // @generated wudysoft-api — /api/ai/noowai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/noowai",
-  name: "noowai",
-  params: ["chatId", "prompt"],
-  required: [],
-  primary: "prompt",
-  image: null,
-  title: "Noowai",
-  kind: "text",
-  resp: ["response"]
-};
+const API = {"id":"ai/noowai","name":"noowai","params":["chatId","prompt","message"],"required":["message"],"primary":"message","image":null,"title":"Noowai","kind":"text","resp":["response"]};
 
 export default {
   name: "noowai",
   aliases: [],
   description: "Noowai (API ai)",
-  example: "noowai <prompt>",
+  example: "noowai <message>",
   category: "AI",
   limit: true,
   nsfw: false,

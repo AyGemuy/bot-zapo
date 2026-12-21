@@ -1,18 +1,7 @@
 // @generated wudysoft-api — /api/download/artstation
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/artstation",
-  name: "artstation",
-  versions: [1],
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Artstation",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"download/artstation","name":"artstation","versions":[1],"v":{"1":{"params":["url"],"required":["url"],"kind":"data","resp":["result"]}},"params":["url"],"required":["url"],"primary":"url","image":null,"title":"Artstation","kind":"data","resp":["result"]};
 
 export default {
   name: "artstation",

@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/olabiba (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/olabiba",
-  name: "olabiba",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Olabiba"
-};
+const API = {"id":"ai/olabiba","name":"olabiba","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Olabiba"};
 
 export default {
   name: "olabiba",

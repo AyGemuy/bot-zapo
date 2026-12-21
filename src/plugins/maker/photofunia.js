@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/maker/photofunia
+// @generated wudysoft-api — /api/maker/photo-funia
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/photofunia",
-  name: "photofunia",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Photofunia",
-  kind: "data",
-  resp: ["results"]
-};
+const API = {"id":"maker/photo-funia","name":"photofunia","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Photo Funia","kind":"data","resp":["results"]};
 
 export default {
   name: "photofunia",
-  aliases: [],
-  description: "Photofunia (API maker)",
+  aliases: ["photo-funia"],
+  description: "Photo Funia (API maker)",
   example: "photofunia",
   category: "Maker",
   limit: true,

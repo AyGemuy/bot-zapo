@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/maker/artemis (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/artemis",
-  name: "artemis",
-  params: ["name"],
-  required: ["name"],
-  primary: "name",
-  image: null,
-  title: "Artemis"
-};
+const API = {"id":"maker/artemis","name":"artemis","params":["name"],"required":["name"],"primary":"name","image":null,"title":"Artemis"};
 
 export default {
   name: "artemis",

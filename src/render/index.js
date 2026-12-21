@@ -6,6 +6,7 @@ import axios from "axios";
 import { apiBase } from "@/render/api-base.js";
 import { skinHtml } from "@/render/templates/gameui/skin.js";
 
+import { TtlMap } from "@/helper/ttlmap.js";
 const agent = new https.Agent({ keepAlive: true, maxSockets: 6 });
 
 // v5 sebagai tebakan awal tercepat; sisanya v1..v26 hanya dipakai sebagai fallback/hasil pengukuran.
@@ -32,7 +33,7 @@ const stats = new Map(); // ver -> { ema, ok, fail, streak, failAt }
 // Endpoint bisa membalas redirect (301/302/307/308 — mis. normalisasi trailing-slash Next.js/Netlify atau pindah domain).
 // Diikuti manual: metode + body POST dipertahankan, dan tujuan akhir DIINGAT agar permintaan berikutnya langsung ke sana
 // (tanpa lompatan redirect tiap render). Tujuan yang gagal dilupakan lagi supaya tidak mengunci alamat basi.
-const learned = new Map(); // url awal → { to, at }
+const learned = new TtlMap({ max: 200, ttl: 6 * 3600e3 }); // url awal → { to, at }
 
 const LEARN_TTL = 6e5;
 
@@ -99,7 +100,7 @@ function rankVersions(first = null) {
 }
 
 function html2imgBase() {
-  return apiBase() + "/api/tools/html2img/";
+  return apiBase() + "/api/tools/html-2-img/";
 }
 
 async function postFollow(url, payload, opt, maxHops = 5) {

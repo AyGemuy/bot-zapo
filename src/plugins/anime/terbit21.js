@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/anime/terbit21 (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/terbit21",
-  name: "terbit21",
-  params: ["action", "query", "url"],
-  required: [],
-  actions: ["search", "detail"],
-  primary: "query",
-  image: null,
-  title: "Terbit21"
-};
+const API = {"id":"anime/terbit21","name":"terbit21","params":["action","query","url"],"required":[],"actions":["search","detail"],"primary":"query","image":null,"title":"Terbit21"};
 
 export default {
   name: "terbit21",

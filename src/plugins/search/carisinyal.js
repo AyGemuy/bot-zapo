@@ -1,23 +1,13 @@
-// @generated wudysoft-api — /api/search/carisinyal (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/search/cari-sinyal (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/carisinyal",
-  name: "carisinyal",
-  params: ["action"],
-  required: ["action"],
-  actions: ["search", "detail"],
-  primary: null,
-  image: null,
-  title: "Carisinyal",
-  resp: ["status", "action"]
-};
+const API = {"id":"search/cari-sinyal","name":"carisinyal","params":["action","query","url"],"required":["action"],"actions":["search","detail"],"primary":"query","image":null,"title":"Cari Sinyal","resp":["status","action"]};
 
 export default {
   name: "carisinyal",
-  aliases: [],
-  description: "Carisinyal (API search)",
-  example: "carisinyal",
+  aliases: ["cari-sinyal"],
+  description: "Cari Sinyal (API search)",
+  example: "carisinyal <query>",
   category: "Search",
   limit: false,
   nsfw: false,

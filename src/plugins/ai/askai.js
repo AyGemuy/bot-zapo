@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/askai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/askai",
-  name: "askai",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Askai"
-};
+const API = {"id":"ai/askai","name":"askai","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Askai"};
 
 export default {
   name: "askai",

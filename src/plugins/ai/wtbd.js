@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/wtbd
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/wtbd",
-  name: "wtbd",
-  params: ["prompt", "model"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Wtbd",
-  kind: "data",
-  resp: ["success", "data", "status", "error"]
-};
+const API = {"id":"ai/wtbd","name":"wtbd","params":["prompt","model"],"required":["prompt"],"primary":"prompt","image":null,"title":"Wtbd","kind":"data","resp":["success","data","status","error"]};
 
 export default {
   name: "wtbd",

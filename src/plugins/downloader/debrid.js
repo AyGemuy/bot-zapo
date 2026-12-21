@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/download/debrid
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/debrid",
-  name: "debrid",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Debrid",
-  kind: "data",
-  resp: ["success", "name", "size", "host", "download", "provider"]
-};
+const API = {"id":"download/debrid","name":"debrid","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Debrid","kind":"data","resp":["success","name","size","host","download","provider"]};
 
 export default {
   name: "debrid",

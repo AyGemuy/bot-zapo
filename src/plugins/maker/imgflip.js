@@ -1,16 +1,7 @@
-// @generated wudysoft-api — /api/maker/imgflip (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/maker/imgflip
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/imgflip",
-  name: "imgflip",
-  params: ["action", "id"],
-  required: [],
-  primary: "id",
-  image: null,
-  title: "Imgflip",
-  resp: ["success", "memes"]
-};
+const API = {"id":"maker/imgflip","name":"imgflip","params":["action","id"],"required":[],"method":"get","primary":"id","image":null,"title":"Imgflip","kind":"image","resp":["success","memes"]};
 
 export default {
   name: "imgflip",
@@ -21,7 +12,6 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

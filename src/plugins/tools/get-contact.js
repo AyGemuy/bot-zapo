@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/tools/get-contact
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/get-contact",
-  name: "get-contact",
-  params: ["number"],
-  required: ["number"],
-  primary: "number",
-  image: null,
-  title: "Get Contact",
-  kind: "data",
-  resp: ["status", "error", "result"]
-};
+const API = {"id":"tools/get-contact","name":"get-contact","params":["number"],"required":["number"],"primary":"number","image":null,"title":"Get Contact","kind":"data","resp":["status","error","result"]};
 
 export default {
   name: "get-contact",

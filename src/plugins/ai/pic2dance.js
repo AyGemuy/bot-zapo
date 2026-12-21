@@ -1,21 +1,12 @@
-// @generated wudysoft-api — /api/ai/pic2dance (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/pic-2-dance (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/pic2dance",
-  name: "pic2dance",
-  params: ["action"],
-  required: ["action"],
-  actions: ["generate", "status"],
-  primary: null,
-  image: null,
-  title: "Pic2dance"
-};
+const API = {"id":"ai/pic-2-dance","name":"pic2dance","params":["action","image","provider","task_id"],"required":["action"],"actions":["generate","status"],"primary":null,"image":"image","title":"Pic 2 Dance"};
 
 export default {
   name: "pic2dance",
-  aliases: [],
-  description: "Pic2dance (API ai)",
+  aliases: ["pic-2-dance"],
+  description: "Pic 2 Dance (API ai)",
   example: "pic2dance",
   category: "AI",
   limit: true,

@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/maker/profile/ml (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/maker/profile/ml
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/profile/ml",
-  name: "profile-ml",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Profile Ml"
-};
+const API = {"id":"maker/profile/ml","name":"profile-ml","params":[],"required":[],"primary":null,"image":null,"title":"Profile Ml","kind":"image"};
 
 export default {
   name: "profile-ml",
@@ -20,7 +12,6 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

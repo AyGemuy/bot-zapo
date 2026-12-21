@@ -1,21 +1,13 @@
 // @generated wudysoft-api — /api/gpt/gptpic (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "gpt/gptpic",
-  name: "gptpic",
-  params: ["prompt", "captionModel"],
-  required: [],
-  primary: "prompt",
-  image: null,
-  title: "Gptpic"
-};
+const API = {"id":"gpt/gptpic","name":"gptpic","params":["prompt","captionModel","captionInput"],"required":["captionInput"],"primary":"captionInput","image":null,"title":"Gptpic"};
 
 export default {
   name: "gptpic",
   aliases: [],
   description: "Gptpic (API gpt)",
-  example: "gptpic <prompt>",
+  example: "gptpic <captionInput>",
   category: "AI",
   limit: true,
   nsfw: false,

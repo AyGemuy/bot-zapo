@@ -1,22 +1,13 @@
 // @generated wudysoft-api — /api/ai/honey (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/honey",
-  name: "honey",
-  params: ["action", "host"],
-  required: ["action"],
-  actions: ["search", "chat"],
-  primary: null,
-  image: null,
-  title: "Honey"
-};
+const API = {"id":"ai/honey","name":"honey","params":["action","host","keyword","prompt"],"required":["action"],"actions":["search","chat"],"primary":"prompt","image":null,"title":"Honey"};
 
 export default {
   name: "honey",
   aliases: [],
   description: "Honey (API ai)",
-  example: "honey",
+  example: "honey <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

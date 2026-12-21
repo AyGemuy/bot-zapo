@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/txt2img/skybox (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/txt2img/skybox",
-  name: "txt2img-skybox",
-  params: ["type", "prompt", "id", "skyboxStyleId", "skyboxStarterId", "negativeText"],
-  required: [],
-  primary: "prompt",
-  image: null,
-  title: "Txt2img Skybox"
-};
+const API = {"id":"ai/txt2img/skybox","name":"txt2img-skybox","params":["type","prompt","id","skyboxStyleId","skyboxStarterId","negativeText"],"required":[],"primary":"prompt","image":null,"title":"Txt2img Skybox"};
 
 export default {
   name: "txt2img-skybox",

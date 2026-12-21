@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/ai/juliabot (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/julia-bot (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/juliabot",
-  name: "juliabot",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Juliabot"
-};
+const API = {"id":"ai/julia-bot","name":"juliabot","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Julia Bot"};
 
 export default {
   name: "juliabot",
-  aliases: [],
-  description: "Juliabot (API ai)",
+  aliases: ["julia-bot"],
+  description: "Julia Bot (API ai)",
   example: "juliabot <prompt>",
   category: "AI",
   limit: true,

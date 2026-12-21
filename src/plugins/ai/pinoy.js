@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/gpt/pinoy
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "gpt/pinoy",
-  name: "pinoy",
-  params: ["prompt", "assistant"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Pinoy",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"gpt/pinoy","name":"pinoy","params":["prompt","assistant"],"required":["prompt"],"primary":"prompt","image":null,"title":"Pinoy","kind":"data","resp":["result"]};
 
 export default {
   name: "pinoy",

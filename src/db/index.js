@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { defaultInventory, ensure as rpgEnsure } from "@/rpg/core.js";
 import path from "node:path";
 
-import Database from "better-sqlite3";
+import Database from "@/db/sqlite.js";
 import chalk from "chalk";
 
 import { app } from "@/core/state.js";
@@ -27,8 +27,6 @@ const RETRY_CONFIG = {
 function getTursoClient() {
   if (turso) return turso;
   const config = { ...(app.config?.turso ?? {}) };
-  if (process.env.TURSO_URL) config.url = process.env.TURSO_URL;
-  if (process.env.TURSO_TOKEN) config.token = process.env.TURSO_TOKEN;
   if (
     !config.url ||
     (!config.token && !config.url.startsWith("file:")) ||

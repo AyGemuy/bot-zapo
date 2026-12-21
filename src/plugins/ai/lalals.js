@@ -1,24 +1,13 @@
 // @generated wudysoft-api — /api/ai/lalals
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/lalals",
-  name: "lalals",
-  params: ["action"],
-  required: ["action"],
-  actions: ["search", "projects", "music", "voice", "tts"],
-  primary: null,
-  image: null,
-  title: "Lalals",
-  kind: "data",
-  resp: ["success", "result"]
-};
+const API = {"id":"ai/lalals","name":"lalals","params":["action","query","prompt","lyrics","audioUrl","duration","text"],"required":["action"],"actions":["search","projects","music","voice","tts"],"primary":"prompt","image":null,"title":"Lalals","kind":"data","resp":["success","result"]};
 
 export default {
   name: "lalals",
   aliases: [],
   description: "Lalals (API ai)",
-  example: "lalals",
+  example: "lalals <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

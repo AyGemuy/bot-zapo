@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/oms (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/oms",
-  name: "oms",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Oms"
-};
+const API = {"id":"ai/oms","name":"oms","params":[],"required":[],"primary":null,"image":null,"title":"Oms"};
 
 export default {
   name: "oms",

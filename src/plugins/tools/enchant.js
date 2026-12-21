@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/tools/enchant (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/enchant",
-  name: "enchant",
-  params: ["text"],
-  required: ["text"],
-  primary: "text",
-  image: null,
-  title: "Enchant",
-  resp: ["input", "converted"]
-};
+const API = {"id":"tools/enchant","name":"enchant","params":["text"],"required":[],"primary":"text","image":null,"title":"Enchant","resp":["input","converted"]};
 
 export default {
   name: "enchant",

@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/bubble (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/bubble",
-  name: "bubble",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Bubble"
-};
+const API = {"id":"ai/bubble","name":"bubble","params":["prompt"],"required":[],"primary":"prompt","image":null,"title":"Bubble"};
 
 export default {
   name: "bubble",

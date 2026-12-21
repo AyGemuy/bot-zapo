@@ -2,7 +2,7 @@ import axios from "axios";
 
 import { parseFlags } from "@/helper/utils/util.js";
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/anime/ruangkomiku`,
+  API_URL: `${app.config?.api?.wudysoft}/api/anime/ruang-komiku`,
   TIMEOUT: 45e3,
   CHAPTERS_PER_PAGE: 15
 };

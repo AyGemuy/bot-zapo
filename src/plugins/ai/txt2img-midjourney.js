@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/txt2img/midjourney (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/txt2img/midjourney",
-  name: "txt2img-midjourney",
-  params: ["_"],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Txt2img Midjourney"
-};
+const API = {"id":"ai/txt2img/midjourney","name":"txt2img-midjourney","params":["_"],"required":[],"primary":null,"image":null,"title":"Txt2img Midjourney"};
 
 export default {
   name: "txt2img-midjourney",

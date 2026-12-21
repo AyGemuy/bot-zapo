@@ -1,24 +1,13 @@
 // @generated wudysoft-api — /api/ai/uiuc
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/uiuc",
-  name: "uiuc",
-  params: ["action"],
-  required: ["action"],
-  actions: ["chat", "describe"],
-  primary: null,
-  image: null,
-  title: "Uiuc",
-  kind: "data",
-  resp: ["success", "result"]
-};
+const API = {"id":"ai/uiuc","name":"uiuc","params":["action","prompt","imageUrl"],"required":["action"],"actions":["chat","describe"],"primary":"prompt","image":"imageUrl","title":"Uiuc","kind":"data","resp":["success","result"]};
 
 export default {
   name: "uiuc",
   aliases: [],
   description: "Uiuc (API ai)",
-  example: "uiuc",
+  example: "uiuc <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

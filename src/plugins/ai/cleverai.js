@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/ai/cleverai (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/clever-ai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/cleverai",
-  name: "cleverai",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Cleverai"
-};
+const API = {"id":"ai/clever-ai","name":"cleverai","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Clever Ai"};
 
 export default {
   name: "cleverai",
-  aliases: [],
-  description: "Cleverai (API ai)",
+  aliases: ["clever-ai"],
+  description: "Clever Ai (API ai)",
   example: "cleverai <prompt>",
   category: "AI",
   limit: true,

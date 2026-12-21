@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/random/wallpaper/lumina (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "random/wallpaper/lumina",
-  name: "wallpaper-lumina",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Wallpaper Lumina",
-  resp: ["currentPage", "wallpapers"]
-};
+const API = {"id":"random/wallpaper/lumina","name":"wallpaper-lumina","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Wallpaper Lumina","resp":["currentPage","wallpapers"]};
 
 export default {
   name: "wallpaper-lumina",

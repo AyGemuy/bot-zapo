@@ -2,7 +2,7 @@ import axios from "axios";
 
 import { formatNumber } from "@/helper/utils/util.js";
 
-const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundboard`;
+const API_URL = `${app.config?.api?.wudysoft}/api/sound/sound-board`;
 
 function parseFlags(input = "") {
   const flags = {};

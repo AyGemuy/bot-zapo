@@ -1,3 +1,4 @@
+import { autobind } from "@/helper/autobind.js";
 // Kategori perintah: normalisasi nama (alias → kanonik) + auto-detect bila kosong/ambigu (folder, flag, kata kunci).
 const CATEGORIES = [
   "Main",
@@ -100,7 +101,7 @@ const GENERIC = new Set(["Main", "Tools", ""]);
 /** categories: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class CategoriesService {
   constructor() {
-    for (const k of ["canonical", "detectCategory"]) this[k] = this[k].bind(this);
+    autobind(this, ["canonical", "detectCategory"]);
   }
 
   canonical(name) {

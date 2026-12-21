@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/smart-chat (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/smart-chat",
-  name: "smart-chat",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Smart Chat",
-  resp: ["messages"]
-};
+const API = {"id":"ai/smart-chat","name":"smart-chat","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Smart Chat","resp":["messages"]};
 
 export default {
   name: "smart-chat",

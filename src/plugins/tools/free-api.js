@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/tools/free-api
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/free-api",
-  name: "free-api",
-  params: ["fzsid"],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Free Api",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"tools/free-api","name":"free-api","params":["fzsid"],"required":[],"primary":null,"image":null,"title":"Free Api","kind":"data","resp":["result"]};
 
 export default {
   name: "free-api",

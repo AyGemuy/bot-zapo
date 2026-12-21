@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/photoready
+// @generated wudysoft-api — /api/ai/photo-ready
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/photoready",
-  name: "photoready",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Photoready",
-  kind: "data",
-  resp: ["result", "status", "model", "id", "provider", "created", "usage", "timestamp"]
-};
+const API = {"id":"ai/photo-ready","name":"photoready","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Photo Ready","kind":"data","resp":["result","status","model","id","provider","created","usage","timestamp"]};
 
 export default {
   name: "photoready",
-  aliases: [],
-  description: "Photoready (API ai)",
+  aliases: ["photo-ready"],
+  description: "Photo Ready (API ai)",
   example: "photoready <prompt>",
   category: "AI",
   limit: true,

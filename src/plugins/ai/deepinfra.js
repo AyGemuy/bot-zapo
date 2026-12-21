@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/deepinfra
+// @generated wudysoft-api — /api/ai/deep-infra
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/deepinfra",
-  name: "deepinfra",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Deepinfra",
-  kind: "data",
-  resp: ["result", "error", "availableModels", "array_stream", "details"]
-};
+const API = {"id":"ai/deep-infra","name":"deepinfra","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Deep Infra","kind":"data","resp":["result","error","availableModels","array_stream","details"]};
 
 export default {
   name: "deepinfra",
-  aliases: [],
-  description: "Deepinfra (API ai)",
+  aliases: ["deep-infra"],
+  description: "Deep Infra (API ai)",
   example: "deepinfra <prompt>",
   category: "AI",
   limit: true,

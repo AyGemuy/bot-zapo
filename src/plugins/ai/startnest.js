@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/ai/startnest (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/start-nest (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/startnest",
-  name: "startnest",
-  params: ["action"],
-  required: ["action"],
-  actions: ["chat", "image"],
-  primary: null,
-  image: null,
-  title: "Startnest"
-};
+const API = {"id":"ai/start-nest","name":"startnest","params":["action","prompt"],"required":["action"],"actions":["chat","image"],"primary":"prompt","image":null,"title":"Start Nest"};
 
 export default {
   name: "startnest",
-  aliases: [],
-  description: "Startnest (API ai)",
-  example: "startnest",
+  aliases: ["start-nest"],
+  description: "Start Nest (API ai)",
+  example: "startnest <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

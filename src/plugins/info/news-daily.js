@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/news/daily (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "news/daily",
-  name: "news-daily",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Daily",
-  kind: "text",
-  resp: ["status", "message"]
-};
+const API = {"id":"news/daily","name":"news-daily","params":[],"required":[],"primary":null,"image":null,"title":"Daily","kind":"text","resp":["status","message"]};
 
 export default {
   name: "news-daily",

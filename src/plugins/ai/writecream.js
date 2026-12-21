@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/ai/writecream (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/write-cream (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/writecream",
-  name: "writecream",
-  params: ["prompt", "system", "messages"],
-  required: [],
-  primary: "prompt",
-  image: null,
-  title: "Writecream"
-};
+const API = {"id":"ai/write-cream","name":"writecream","params":["prompt","system","messages"],"required":[],"primary":"prompt","image":null,"title":"Write Cream"};
 
 export default {
   name: "writecream",
-  aliases: [],
-  description: "Writecream (API ai)",
+  aliases: ["write-cream"],
+  description: "Write Cream (API ai)",
   example: "writecream <prompt>",
   category: "AI",
   limit: true,

@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/download/snapsave
+// @generated wudysoft-api — /api/download/snap-save
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/snapsave",
-  name: "snapsave",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Snapsave",
-  kind: "data",
-  resp: ["status", "code", "result"]
-};
+const API = {"id":"download/snap-save","name":"snapsave","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Snap Save","kind":"data","resp":["status","code","result"]};
 
 export default {
   name: "snapsave",
-  aliases: [],
-  description: "Snapsave (API download)",
+  aliases: ["snap-save"],
+  description: "Snap Save (API download)",
   example: "snapsave <url>",
   category: "Downloader",
   limit: true,

@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/apps/playmods (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/apps/play-mods (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/playmods",
-  name: "playmods",
-  params: ["action", "query"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Playmods"
-};
+const API = {"id":"apps/play-mods","name":"playmods","params":["action","query"],"required":[],"primary":"query","image":null,"title":"Play Mods"};
 
 export default {
   name: "playmods",
-  aliases: [],
-  description: "Playmods (API apps)",
+  aliases: ["play-mods"],
+  description: "Play Mods (API apps)",
   example: "playmods <query>",
   category: "Tools",
   limit: false,

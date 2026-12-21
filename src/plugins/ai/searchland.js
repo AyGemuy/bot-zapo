@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/searchland
+// @generated wudysoft-api — /api/ai/search-land
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/searchland",
-  name: "searchland",
-  params: ["prompt", "action"],
-  required: ["prompt", "action"],
-  primary: "prompt",
-  image: null,
-  title: "Searchland",
-  kind: "data",
-  resp: ["success", "result"]
-};
+const API = {"id":"ai/search-land","name":"searchland","params":["prompt","action"],"required":["prompt","action"],"primary":"prompt","image":null,"title":"Search Land","kind":"data","resp":["success","result"]};
 
 export default {
   name: "searchland",
-  aliases: [],
-  description: "Searchland (API ai)",
+  aliases: ["search-land"],
+  description: "Search Land (API ai)",
   example: "searchland <prompt>",
   category: "AI",
   limit: true,

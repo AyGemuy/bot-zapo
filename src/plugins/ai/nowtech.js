@@ -1,24 +1,13 @@
 // @generated wudysoft-api — /api/ai/nowtech
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/nowtech",
-  name: "nowtech",
-  params: ["action"],
-  required: ["action"],
-  actions: ["chat", "art"],
-  primary: null,
-  image: null,
-  title: "Nowtech",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/nowtech","name":"nowtech","params":["action","prompt"],"required":["action"],"actions":["chat","art"],"primary":"prompt","image":null,"title":"Nowtech","kind":"data","resp":["result"]};
 
 export default {
   name: "nowtech",
   aliases: [],
   description: "Nowtech (API ai)",
-  example: "nowtech",
+  example: "nowtech <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

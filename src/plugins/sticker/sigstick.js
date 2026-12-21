@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/sticker/sigstick (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/sticker/sig-stick (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "sticker/sigstick",
-  name: "sigstick",
-  params: ["query"],
-  required: ["query"],
-  primary: "query",
-  image: null,
-  title: "Sigstick"
-};
+const API = {"id":"sticker/sig-stick","name":"sigstick","params":["query"],"required":["query"],"primary":"query","image":null,"title":"Sig Stick"};
 
 export default {
   name: "sigstick",
-  aliases: [],
-  description: "Sigstick (API sticker)",
+  aliases: ["sig-stick"],
+  description: "Sig Stick (API sticker)",
   example: "sigstick <query>",
   category: "Sticker",
   limit: false,

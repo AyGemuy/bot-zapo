@@ -1,5 +1,6 @@
 import { app } from "@/core/state.js";
 
+import { autobind } from "@/helper/autobind.js";
 // Mode "edit": indikator proses berupa SATU pesan yang di-edit (bukan reaksi emoji).
 //   ⏳ *Sedang memproses*…        ← tulisan, titik animasi
 //   ▰▰▰▰▱▱▱▱▱▱ 40%              ← bar bergaya pilihan, persen perkiraan
@@ -122,7 +123,7 @@ const ONE_EMOJI =
 /** status: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class StatusService {
   constructor() {
-    for (const k of ["clamp", "glyphs", "makeBar", "estimate", "renderLoading", "finishMode", "startLoading", "finishLoading", "plain", "normalize", "layer", "getReactions", "reactBase", "isEmoji", "reactionKey", "mapReaction"]) this[k] = this[k].bind(this);
+    autobind(this, ["clamp", "glyphs", "makeBar", "estimate", "renderLoading", "finishMode", "startLoading", "finishLoading", "plain", "normalize", "layer", "getReactions", "reactBase", "isEmoji", "reactionKey", "mapReaction"]);
   }
 
   clamp(n, a, b) {

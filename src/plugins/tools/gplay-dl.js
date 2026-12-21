@@ -1,31 +1,7 @@
-// @generated wudysoft-api — /api/apps/gplay/dl
+// @generated wudysoft-api — /api/apps/gplay/dl (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/gplay/dl",
-  name: "gplay-dl",
-  versions: [1, 2, 3],
-  params: ["query", "url"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Gplay Dl",
-  kind: "text",
-  resp: [
-    "error",
-    "message",
-    "source",
-    "status",
-    "download",
-    "detail",
-    "success",
-    "details",
-    "version_code",
-    "channel",
-    "type",
-    "pkg"
-  ]
-};
+const API = {"id":"apps/gplay/dl","name":"gplay-dl","versions":[1,2,3],"v":{"1":{"params":["query"],"required":["query"],"kind":"text","resp":["error","message","source","status","download","detail"]},"2":{"params":["url"],"required":["url"],"kind":"text","resp":["success","message","download","details","version_code","channel"]},"3":{"params":["query"],"required":["query"],"resp":["status","type","pkg","arch","dl_url","meta","error"]}},"params":["query"],"required":["query"],"primary":"query","image":null,"title":"Gplay Dl","resp":["status","type","pkg","arch","dl_url","meta","error"]};
 
 export default {
   name: "gplay-dl",
@@ -36,6 +12,7 @@ export default {
   limit: false,
   nsfw: false,
   cooldown: 5,
+  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

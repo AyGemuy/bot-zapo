@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/lenna
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/lenna",
-  name: "lenna",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Lenna",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/lenna","name":"lenna","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Lenna","kind":"data","resp":["result"]};
 
 export default {
   name: "lenna",

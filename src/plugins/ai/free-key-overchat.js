@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/free-key/overchat
+// @generated wudysoft-api — /api/ai/free-key/over-chat
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/free-key/overchat",
-  name: "free-key-overchat",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Free Key Overchat",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/free-key/over-chat","name":"free-key-overchat","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Free Key Over Chat","kind":"data","resp":["result"]};
 
 export default {
   name: "free-key-overchat",
-  aliases: ["freekeyoverchat"],
-  description: "Free Key Overchat (API ai)",
+  aliases: ["freekeyoverchat","free-key-over-chat"],
+  description: "Free Key Over Chat (API ai)",
   example: "free-key-overchat",
   category: "AI",
   limit: true,

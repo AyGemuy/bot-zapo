@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/search/sourcegraph (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/search/source-graph (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/sourcegraph",
-  name: "sourcegraph",
-  params: ["query"],
-  required: ["query"],
-  primary: "query",
-  image: null,
-  title: "Sourcegraph"
-};
+const API = {"id":"search/source-graph","name":"sourcegraph","params":["query"],"required":["query"],"primary":"query","image":null,"title":"Source Graph"};
 
 export default {
   name: "sourcegraph",
-  aliases: [],
-  description: "Sourcegraph (API search)",
+  aliases: ["source-graph"],
+  description: "Source Graph (API search)",
   example: "sourcegraph <query>",
   category: "Search",
   limit: false,

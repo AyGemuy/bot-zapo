@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/download/dirpy (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/dirpy",
-  name: "dirpy",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Dirpy"
-};
+const API = {"id":"download/dirpy","name":"dirpy","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Dirpy"};
 
 export default {
   name: "dirpy",

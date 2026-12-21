@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/askgpt5 (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/askgpt5",
-  name: "askgpt5",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Askgpt5"
-};
+const API = {"id":"ai/askgpt5","name":"askgpt5","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Askgpt5"};
 
 export default {
   name: "askgpt5",

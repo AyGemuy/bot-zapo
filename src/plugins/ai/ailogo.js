@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/ai/ailogo (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/ailogo
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/ailogo",
-  name: "ailogo",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Ailogo"
-};
+const API = {"id":"ai/ailogo","name":"ailogo","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Ailogo","kind":"image"};
 
 export default {
   name: "ailogo",
@@ -20,7 +12,6 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

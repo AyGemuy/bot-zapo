@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/ai/crushchat (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/crush-chat (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/crushchat",
-  name: "crushchat",
-  params: ["action"],
-  required: ["action"],
-  actions: ["search", "chat", "image"],
-  primary: null,
-  image: null,
-  title: "Crushchat"
-};
+const API = {"id":"ai/crush-chat","name":"crushchat","params":["action","query","prompt"],"required":["action"],"actions":["search","chat","image"],"primary":"prompt","image":null,"title":"Crush Chat"};
 
 export default {
   name: "crushchat",
-  aliases: [],
-  description: "Crushchat (API ai)",
-  example: "crushchat",
+  aliases: ["crush-chat"],
+  description: "Crush Chat (API ai)",
+  example: "crushchat <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

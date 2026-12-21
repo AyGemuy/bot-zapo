@@ -39,7 +39,7 @@ Silakan kirim atau balas gambar yang ingin diubah warnanya menjadi putih bersih.
         image_input: imageUrlInput
       };
       const { data } = await axios.post(
-        `${app.config?.api?.wudysoft}/api/ai/imagetoimageai`,
+        `${app.config?.api?.wudysoft}/api/ai/image-to-image-ai`,
         payload,
         {
           headers: {

@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/search/9gag (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/9gag",
-  name: "9gag",
-  params: ["query", "url"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "9gag"
-};
+const API = {"id":"search/9gag","name":"9gag","params":["query","url"],"required":[],"method":"get","primary":"query","image":null,"title":"9gag"};
 
 export default {
   name: "9gag",

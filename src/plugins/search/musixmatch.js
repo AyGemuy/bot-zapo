@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/search/musixmatch (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/musixmatch",
-  name: "musixmatch",
-  params: ["action"],
-  required: ["action"],
-  primary: null,
-  image: null,
-  title: "Musixmatch"
-};
+const API = {"id":"search/musixmatch","name":"musixmatch","params":["action"],"required":["action"],"primary":null,"image":null,"title":"Musixmatch"};
 
 export default {
   name: "musixmatch",

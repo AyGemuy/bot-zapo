@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/film/ngedrakor (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/film/nge-drakor (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "film/ngedrakor",
-  name: "ngedrakor",
-  params: ["action"],
-  required: ["action"],
-  actions: ["auth", "settings", "home", "search", "detail"],
-  primary: null,
-  image: null,
-  title: "Ngedrakor"
-};
+const API = {"id":"film/nge-drakor","name":"ngedrakor","params":["action","keyword","query","content_id"],"required":["action"],"actions":["auth","settings","home","search","detail"],"primary":"query","image":null,"title":"Nge Drakor"};
 
 export default {
   name: "ngedrakor",
-  aliases: [],
-  description: "Ngedrakor (API film)",
-  example: "ngedrakor",
+  aliases: ["nge-drakor"],
+  description: "Nge Drakor (API film)",
+  example: "ngedrakor <query>",
   category: "Film",
   limit: false,
   nsfw: false,

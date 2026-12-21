@@ -11,7 +11,7 @@ import * as ffmpeg from "@/media/ffmpeg.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/dadu");
-const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
+const API_URL = `${app.config?.api?.wudysoft}/api/tools/html-2-vid/v1`;
 const DEFAULT_THEME = "original";
 const DEFAULT_BET = 500;
 const OUT_SIZE = 512;

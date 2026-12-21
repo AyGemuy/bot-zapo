@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/news/antara (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "news/antara",
-  name: "antara",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Antara",
-  kind: "text",
-  resp: ["status", "message"]
-};
+const API = {"id":"news/antara","name":"antara","params":[],"required":[],"primary":null,"image":null,"title":"Antara","kind":"text","resp":["status","message"]};
 
 export default {
   name: "antara",

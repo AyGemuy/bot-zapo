@@ -1,23 +1,13 @@
-// @generated wudysoft-api — /api/islami/quranmurottal (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/islami/quran-murottal (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "islami/quranmurottal",
-  name: "quranmurottal",
-  params: ["action"],
-  required: ["action"],
-  actions: ["qori", "list", "info", "ayat", "surah", "extract"],
-  primary: null,
-  image: null,
-  title: "Quranmurottal",
-  resp: ["action"]
-};
+const API = {"id":"islami/quran-murottal","name":"quranmurottal","params":["action","surah","s","ayat","a","qori","q","format"],"required":["action"],"actions":["qori","list","info","ayat","surah","extract"],"primary":"q","image":null,"title":"Quran Murottal","resp":["action"]};
 
 export default {
   name: "quranmurottal",
-  aliases: [],
-  description: "Quranmurottal (API islami)",
-  example: "quranmurottal",
+  aliases: ["quran-murottal"],
+  description: "Quran Murottal (API islami)",
+  example: "quranmurottal <q>",
   category: "Info",
   limit: false,
   nsfw: false,

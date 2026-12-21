@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/txt2img/live3d (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/txt2img/live3d",
-  name: "txt2img-live3d",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Txt2img Live3d"
-};
+const API = {"id":"ai/txt2img/live3d","name":"txt2img-live3d","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Txt2img Live3d"};
 
 export default {
   name: "txt2img-live3d",

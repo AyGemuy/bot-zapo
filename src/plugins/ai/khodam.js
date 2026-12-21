@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/khodam
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/khodam",
-  name: "khodam",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Khodam",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/khodam","name":"khodam","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Khodam","kind":"data","resp":["result"]};
 
 export default {
   name: "khodam",

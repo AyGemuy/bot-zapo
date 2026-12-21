@@ -1,28 +1,7 @@
 // @generated wudysoft-api — /api/info/ai-token (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "info/ai-token",
-  name: "ai-token",
-  params: ["text"],
-  required: ["text"],
-  primary: "text",
-  image: null,
-  title: "Ai Token",
-  resp: [
-    "detailedAnalysis",
-    "inputTokens",
-    "outputTokens",
-    "costPerCall",
-    "totalCost",
-    "inputCost",
-    "outputCost",
-    "apiCallCost",
-    "modelId",
-    "numApiCall",
-    "originalText"
-  ]
-};
+const API = {"id":"info/ai-token","name":"ai-token","params":["text"],"required":["text"],"primary":"text","image":null,"title":"Ai Token","resp":["detailedAnalysis","inputTokens","outputTokens","costPerCall","totalCost","inputCost","outputCost","apiCallCost","modelId","numApiCall","originalText"]};
 
 export default {
   name: "ai-token",

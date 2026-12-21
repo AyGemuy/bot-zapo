@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/tools/imggen
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/imggen",
-  name: "imggen",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Imggen",
-  kind: "data",
-  resp: ["status", "result", "supported_modes"]
-};
+const API = {"id":"tools/imggen","name":"imggen","params":[],"required":[],"primary":null,"image":null,"title":"Imggen","kind":"data","resp":["status","result","supported_modes"]};
 
 export default {
   name: "imggen",

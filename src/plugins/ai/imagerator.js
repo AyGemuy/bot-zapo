@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/imagerator
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/imagerator",
-  name: "imagerator",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Imagerator",
-  kind: "data",
-  resp: ["status", "result", "session"]
-};
+const API = {"id":"ai/imagerator","name":"imagerator","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Imagerator","kind":"data","resp":["status","result","session"]};
 
 export default {
   name: "imagerator",

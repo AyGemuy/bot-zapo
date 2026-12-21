@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/docsbot (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/docsbot",
-  name: "docsbot",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Docsbot"
-};
+const API = {"id":"ai/docsbot","name":"docsbot","params":[],"required":[],"primary":null,"image":null,"title":"Docsbot"};
 
 export default {
   name: "docsbot",

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/blackbox/chat
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/blackbox/chat",
-  name: "blackbox-chat",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Blackbox Chat",
-  kind: "data",
-  resp: ["result", "uid", "history"]
-};
+const API = {"id":"ai/blackbox/chat","name":"blackbox-chat","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Blackbox Chat","kind":"data","resp":["result","uid","history"]};
 
 export default {
   name: "blackbox-chat",

@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/txt2img/pixai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/txt2img/pixai",
-  name: "txt2img-pixai",
-  params: ["prompt", "image", "isNsfw"],
-  required: [],
-  primary: "prompt",
-  image: "image",
-  title: "Txt2img Pixai"
-};
+const API = {"id":"ai/txt2img/pixai","name":"txt2img-pixai","params":["prompt","image","isNsfw"],"required":[],"primary":"prompt","image":"image","title":"Txt2img Pixai"};
 
 export default {
   name: "txt2img-pixai",

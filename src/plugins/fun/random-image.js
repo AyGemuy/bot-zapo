@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/random/image (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/random/image
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "random/image",
-  name: "random-image",
-  params: ["source", "height", "width"],
-  required: ["source"],
-  primary: "source",
-  image: null,
-  title: "Image"
-};
+const API = {"id":"random/image","name":"random-image","params":["source","height","width","sourceData"],"required":["source","sourceData"],"primary":"source","image":null,"title":"Image","kind":"image"};
 
 export default {
   name: "random-image",
@@ -20,7 +12,6 @@ export default {
   limit: false,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

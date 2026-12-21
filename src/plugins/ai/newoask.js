@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/newoask (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/newoask",
-  name: "newoask",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Newoask"
-};
+const API = {"id":"ai/newoask","name":"newoask","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Newoask"};
 
 export default {
   name: "newoask",

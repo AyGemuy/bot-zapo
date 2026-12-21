@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/cloud-ai
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/cloud-ai",
-  name: "cloud-ai",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Cloud Ai",
-  kind: "data",
-  resp: ["result", "error"]
-};
+const API = {"id":"ai/cloud-ai","name":"cloud-ai","params":[],"required":[],"primary":null,"image":null,"title":"Cloud Ai","kind":"data","resp":["result","error"]};
 
 export default {
   name: "cloud-ai",

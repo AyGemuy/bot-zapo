@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/tools/styletext (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/tools/style-text (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/styletext",
-  name: "styletext",
-  params: ["text"],
-  required: ["text"],
-  primary: "text",
-  image: null,
-  title: "Styletext"
-};
+const API = {"id":"tools/style-text","name":"styletext","params":["text"],"required":["text"],"primary":"text","image":null,"title":"Style Text"};
 
 export default {
   name: "styletext",
-  aliases: [],
-  description: "Styletext (API tools)",
+  aliases: ["style-text"],
+  description: "Style Text (API tools)",
   example: "styletext <text>",
   category: "Tools",
   limit: false,

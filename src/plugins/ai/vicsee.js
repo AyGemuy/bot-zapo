@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/vicsee
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/vicsee",
-  name: "vicsee",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Vicsee",
-  kind: "data",
-  resp: ["status", "result", "error", "state"]
-};
+const API = {"id":"ai/vicsee","name":"vicsee","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Vicsee","kind":"data","resp":["status","result","error","state"]};
 
 export default {
   name: "vicsee",

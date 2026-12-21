@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/memecam (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/memecam",
-  name: "memecam",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Memecam"
-};
+const API = {"id":"ai/memecam","name":"memecam","params":[],"required":[],"primary":null,"image":null,"title":"Memecam"};
 
 export default {
   name: "memecam",

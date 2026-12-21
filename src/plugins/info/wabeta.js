@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/info/wabeta
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "info/wabeta",
-  name: "wabeta",
-  params: ["action", "url", "q"],
-  required: ["action"],
-  primary: "q",
-  image: null,
-  title: "Wabeta",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"info/wabeta","name":"wabeta","params":["action","url","q"],"required":["action"],"primary":"q","image":null,"title":"Wabeta","kind":"data","resp":["result"]};
 
 export default {
   name: "wabeta",

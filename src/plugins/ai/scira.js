@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/ai/scira (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/scira
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/scira",
-  name: "scira",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Scira"
-};
+const API = {"id":"ai/scira","name":"scira","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Scira","kind":"data","resp":["result"]};
 
 export default {
   name: "scira",
@@ -20,7 +12,6 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

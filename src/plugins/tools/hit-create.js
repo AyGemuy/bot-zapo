@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/tools/hit/create
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/hit/create",
-  name: "hit-create",
-  params: ["sites"],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Hit Create",
-  kind: "text",
-  resp: ["success", "response", "data"]
-};
+const API = {"id":"tools/hit/create","name":"hit-create","params":["sites"],"required":[],"method":"get","primary":null,"image":null,"title":"Hit Create","kind":"text","resp":["success","response","data"]};
 
 export default {
   name: "hit-create",

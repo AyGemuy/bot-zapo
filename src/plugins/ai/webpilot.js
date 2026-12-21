@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/webpilot
+// @generated wudysoft-api — /api/ai/web-pilot
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/webpilot",
-  name: "webpilot",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Webpilot",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/web-pilot","name":"webpilot","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Web Pilot","kind":"data","resp":["result"]};
 
 export default {
   name: "webpilot",
-  aliases: [],
-  description: "Webpilot (API ai)",
+  aliases: ["web-pilot"],
+  description: "Web Pilot (API ai)",
   example: "webpilot <prompt>",
   category: "AI",
   limit: true,

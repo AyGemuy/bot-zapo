@@ -4,7 +4,19 @@ import { fileURLToPath } from "node:url";
 import { format } from "node:util";
 
 import axios from "axios";
-import syntaxerror from "syntax-error";
+import vm from "node:vm";
+
+/** Cek sintaks bawaan Node (menggantikan paket syntax-error): pesan galat + baris, atau null. */
+function syntaxerror(code, filename) {
+  try {
+    new vm.Script(`(async () => {\n${code}\n})`, { filename });
+    return null;
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) return null;
+    const line = String(e.stack || "").split("\n").slice(0, 4).join("\n");
+    return line.replace(/(:\d+)/, m => `:${Math.max(1, Number(m.slice(1)) - 1)}`);
+  }
+}
 
 import * as Wa from "@/client/wa/index.js";
 
@@ -184,11 +196,7 @@ export default {
         await ctx.react?.("✅");
       } catch (e) {
         await ctx.react?.("❌");
-        const err = syntaxerror(_text, "Execution Function", {
-          allowReturnOutsideFunction: true,
-          allowAwaitOutsideFunction: true,
-          sourceType: "module"
-        });
+        const err = syntaxerror(_text, "Execution Function");
         if (err) _syntax = "```\n" + err + "\n```\n\n";
         _return = e;
       }

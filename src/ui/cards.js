@@ -2,6 +2,7 @@
 
 import * as consoleTheme from "@/ui/console.js";
 
+import { RT } from "@/core/runtime.js";
 const ANSI = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
 
 // Banyak panel web hosting (dashboard VPS/bot) menjalankan proses dalam pty yang kolomnya dipatok ke default
@@ -50,7 +51,7 @@ function badge(s, name) {
 }
 
 function envWidth() {
-  const n = parseInt(process.env.CONSOLE_WIDTH ?? "", 10);
+  const n = RT.consoleWidth;
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
@@ -227,7 +228,7 @@ function pill({ time, tag, text, level = "info" }) {
   const W = termWidth(40, 160),
     tagTxt = String(tag).toUpperCase();
   const th = consoleTheme.conTheme();
-  const st = (LOG_STYLES[process.env.LOG_STYLE] ?? LOG_STYLES[th.log] ?? LOG_STYLES.pill)({
+  const st = (LOG_STYLES[RT.logStyle] ?? LOG_STYLES[th.log] ?? LOG_STYLES.pill)({
     t: time,
     g: tagTxt,
     c: tagColor(tag),

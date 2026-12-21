@@ -1,21 +1,12 @@
-// @generated wudysoft-api — /api/apps/apkfolder (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/apps/apk-folder (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/apkfolder",
-  name: "apkfolder",
-  params: ["action", "query", "url", "limit"],
-  required: ["action"],
-  actions: ["search", "detail"],
-  primary: "query",
-  image: null,
-  title: "Apkfolder"
-};
+const API = {"id":"apps/apk-folder","name":"apkfolder","params":["action","query","url","limit"],"required":["action"],"actions":["search","detail"],"primary":"query","image":null,"title":"Apk Folder"};
 
 export default {
   name: "apkfolder",
-  aliases: [],
-  description: "Apkfolder (API apps)",
+  aliases: ["apk-folder"],
+  description: "Apk Folder (API apps)",
   example: "apkfolder <query>",
   category: "Tools",
   limit: false,

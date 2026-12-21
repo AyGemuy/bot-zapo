@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/anime/auratail (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/auratail",
-  name: "auratail",
-  params: ["action", "url", "query"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Auratail"
-};
+const API = {"id":"anime/auratail","name":"auratail","params":["action","url","query"],"required":[],"method":"get","primary":"query","image":null,"title":"Auratail"};
 
 export default {
   name: "auratail",

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/tools/fsymbol
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/fsymbol",
-  name: "fsymbol",
-  params: ["text"],
-  required: ["text"],
-  primary: "text",
-  image: null,
-  title: "Fsymbol",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"tools/fsymbol","name":"fsymbol","params":["text"],"required":["text"],"primary":"text","image":null,"title":"Fsymbol","kind":"data","resp":["result"]};
 
 export default {
   name: "fsymbol",

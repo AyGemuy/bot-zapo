@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/download/storiesig
+// @generated wudysoft-api — /api/download/stories-ig
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/storiesig",
-  name: "storiesig",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Storiesig",
-  kind: "data",
-  resp: ["success", "error", "output"]
-};
+const API = {"id":"download/stories-ig","name":"storiesig","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Stories Ig","kind":"data","resp":["success","error","output"]};
 
 export default {
   name: "storiesig",
-  aliases: [],
-  description: "Storiesig (API download)",
+  aliases: ["stories-ig"],
+  description: "Stories Ig (API download)",
   example: "storiesig <url>",
   category: "Downloader",
   limit: true,

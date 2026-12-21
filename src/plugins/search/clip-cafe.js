@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/search/clip-cafe (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/clip-cafe",
-  name: "clip-cafe",
-  params: ["action"],
-  required: [],
-  actions: ["search", "detail", "download"],
-  primary: null,
-  image: null,
-  title: "Clip Cafe"
-};
+const API = {"id":"search/clip-cafe","name":"clip-cafe","params":["action"],"required":[],"actions":["search","detail","download"],"primary":null,"image":null,"title":"Clip Cafe"};
 
 export default {
   name: "clip-cafe",

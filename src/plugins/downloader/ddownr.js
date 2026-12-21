@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/download/ddownr
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/ddownr",
-  name: "ddownr",
-  params: ["url", "format"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Ddownr",
-  kind: "image",
-  resp: ["id", "image", "title", "downloadUrl"]
-};
+const API = {"id":"download/ddownr","name":"ddownr","params":["url","format"],"required":["url"],"primary":"url","image":null,"title":"Ddownr","kind":"image","resp":["id","image","title","downloadUrl"]};
 
 export default {
   name: "ddownr",

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/piax
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/piax",
-  name: "piax",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Piax",
-  kind: "data",
-  resp: ["status", "result", "chunks", "token"]
-};
+const API = {"id":"ai/piax","name":"piax","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Piax","kind":"data","resp":["status","result","chunks","token"]};
 
 export default {
   name: "piax",

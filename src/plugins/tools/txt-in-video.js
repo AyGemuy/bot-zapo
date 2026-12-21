@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/tools/txt-in-video (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/tools/txt-in-video
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/txt-in-video",
-  name: "txt-in-video",
-  params: ["link", "text1", "text2"],
-  required: ["link", "text1", "text2"],
-  primary: "link",
-  image: null,
-  title: "Txt In Video"
-};
+const API = {"id":"tools/txt-in-video","name":"txt-in-video","params":["link","text1","text2"],"required":[],"primary":"link","image":null,"title":"Txt In Video","kind":"video"};
 
 export default {
   name: "txt-in-video",
@@ -20,7 +12,6 @@ export default {
   limit: false,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

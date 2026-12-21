@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/visionwizard
+// @generated wudysoft-api — /api/ai/vision-wizard
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/visionwizard",
-  name: "visionwizard",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Visionwizard",
-  kind: "data",
-  resp: ["result", "history", "info", "error"]
-};
+const API = {"id":"ai/vision-wizard","name":"visionwizard","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Vision Wizard","kind":"data","resp":["result","history","info","error"]};
 
 export default {
   name: "visionwizard",
-  aliases: [],
-  description: "Visionwizard (API ai)",
+  aliases: ["vision-wizard"],
+  description: "Vision Wizard (API ai)",
   example: "visionwizard <prompt>",
   category: "AI",
   limit: true,

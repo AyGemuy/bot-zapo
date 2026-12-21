@@ -1,38 +1,13 @@
-// @generated wudysoft-api — /api/film/dramashorts (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/film/drama-shorts (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "film/dramashorts",
-  name: "dramashorts",
-  params: ["action"],
-  required: ["action"],
-  actions: [
-    "auth",
-    "home",
-    "discover",
-    "shorts",
-    "continue",
-    "tags",
-    "trending",
-    "search",
-    "detail",
-    "episodes",
-    "recommended",
-    "stream",
-    "profile",
-    "gift_config",
-    "gift_checkin"
-  ],
-  primary: null,
-  image: null,
-  title: "Dramashorts"
-};
+const API = {"id":"film/drama-shorts","name":"dramashorts","params":["action","query","movie_id","episode_id"],"required":["action"],"actions":["auth","home","discover","shorts","continue","tags","trending","search","detail","episodes","recommended","stream","profile","gift_config","gift_checkin"],"primary":"query","image":null,"title":"Drama Shorts"};
 
 export default {
   name: "dramashorts",
-  aliases: [],
-  description: "Dramashorts (API film)",
-  example: "dramashorts",
+  aliases: ["drama-shorts"],
+  description: "Drama Shorts (API film)",
+  example: "dramashorts <query>",
   category: "Film",
   limit: false,
   nsfw: false,

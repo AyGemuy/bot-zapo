@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/quotes/bucin (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "quotes/bucin",
-  name: "quotes-bucin",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Bucin",
-  resp: ["quote"]
-};
+const API = {"id":"quotes/bucin","name":"quotes-bucin","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Bucin","resp":["quote"]};
 
 export default {
   name: "quotes-bucin",

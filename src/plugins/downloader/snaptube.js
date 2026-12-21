@@ -1,23 +1,13 @@
-// @generated wudysoft-api — /api/download/snaptube (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/download/snap-tube (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/snaptube",
-  name: "snaptube",
-  params: ["action"],
-  required: ["action"],
-  actions: ["search", "batch", "lyrics", "subtitles", "download", "formats"],
-  primary: null,
-  image: null,
-  title: "Snaptube",
-  resp: ["status", "action"]
-};
+const API = {"id":"download/snap-tube","name":"snaptube","params":["action","query","items","id","url","format","lyrics","subtitle"],"required":["action"],"actions":["search","batch","lyrics","subtitles","download","formats"],"primary":"query","image":null,"title":"Snap Tube","resp":["status","action"]};
 
 export default {
   name: "snaptube",
-  aliases: [],
-  description: "Snaptube (API download)",
-  example: "snaptube",
+  aliases: ["snap-tube"],
+  description: "Snap Tube (API download)",
+  example: "snaptube <query>",
   category: "Downloader",
   limit: true,
   nsfw: false,

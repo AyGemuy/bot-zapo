@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/game/nexus-battle
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "game/nexus-battle",
-  name: "nexus-battle",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Nexus Battle",
-  kind: "image",
-  resp: ["success", "winner", "total", "image", "data", "error"]
-};
+const API = {"id":"game/nexus-battle","name":"nexus-battle","params":[],"required":[],"primary":null,"image":null,"title":"Nexus Battle","kind":"image","resp":["success","winner","total","image","data","error"]};
 
 export default {
   name: "nexus-battle",

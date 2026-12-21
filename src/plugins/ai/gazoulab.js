@@ -1,21 +1,12 @@
-// @generated wudysoft-api — /api/ai/gazoulab (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/gazou-lab (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/gazoulab",
-  name: "gazoulab",
-  params: ["action"],
-  required: ["action"],
-  actions: ["replace_bg", "remove_bg", "upscale"],
-  primary: null,
-  image: null,
-  title: "Gazoulab"
-};
+const API = {"id":"ai/gazou-lab","name":"gazoulab","params":["action","imageUrl"],"required":["action"],"actions":["replace_bg","remove_bg","upscale"],"primary":null,"image":"imageUrl","title":"Gazou Lab"};
 
 export default {
   name: "gazoulab",
-  aliases: [],
-  description: "Gazoulab (API ai)",
+  aliases: ["gazou-lab"],
+  description: "Gazou Lab (API ai)",
   example: "gazoulab",
   category: "AI",
   limit: true,

@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { createSqliteStore } from "@zapo-js/store-sqlite";
-import { voipPlugin } from "@zapo-js/voip";
 import { createNoopLogger, createStore, WaClient } from "zapo-js";
 
 import { app } from "@/core/state.js";
@@ -17,6 +16,8 @@ import * as send from "@/client/wa/send.js";
 import * as jidMod from "@/helper/utils/wa.js";
 import { newId } from "@/helper/utils/wa.js";
 
+import { autobind } from "@/helper/autobind.js";
+import { sqliteDriver } from "@/db/sqlite.js";
 // Fasad "sock" di atas WaClient (zapo-js).
 
 /* ---------------- store ---------------- */
@@ -34,7 +35,7 @@ const DOMAINS = [
 /** socket: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class SocketService {
   constructor() {
-    for (const k of ["mkStore", "unsupported", "mapGroup", "makeWASocket", "deviceOptions"]) this[k] = this[k].bind(this);
+    autobind(this, ["mkStore", "unsupported", "mapGroup", "makeWASocket", "deviceOptions"]);
   }
 
   async mkStore({ file, cacheLayer = true } = {}) {
@@ -42,7 +43,7 @@ class SocketService {
     const providers = Object.fromEntries(DOMAINS.map(d => [d, "sqlite"]));
     Object.assign(providers, { messages: "none", threads: "none", contacts: "none" });
     return createStore({
-      backends: { sqlite: createSqliteStore({ path: file, driver: "auto" }) },
+      backends: { sqlite: createSqliteStore({ path: file, driver: sqliteDriver() === "node" ? "node" : "auto" }) },
       providers,
       cacheProviders: { messageSecret: "sqlite" },
       ...(cacheLayer
@@ -97,10 +98,10 @@ class SocketService {
   deviceOptions(config = {}) {
     const d = app.config?.device || {};
     return {
-      deviceBrowser: config.deviceBrowser || process.env.WA_BROWSER || d.browser || "Android",
-      deviceOsDisplayName: config.deviceOs || process.env.WA_OS_NAME || d.osName || "Chrome",
-      deviceOsVersion: String(config.deviceOsVersion || process.env.WA_OS_VERSION || d.osVersion || "13"),
-      devicePlatform: String(config.devicePlatform || process.env.WA_PLATFORM || d.platform || "9")
+      deviceBrowser: config.deviceBrowser || d.browser || "Android",
+      deviceOsDisplayName: config.deviceOs || d.osName || "Chrome",
+      deviceOsVersion: String(config.deviceOsVersion || d.osVersion || "13"),
+      devicePlatform: String(config.devicePlatform || d.platform || "9")
     };
   }
 
@@ -116,6 +117,7 @@ class SocketService {
     let plugins = [];
     if (config.voip !== false) {
       try {
+        const { voipPlugin } = await import("@zapo-js/voip"); // dimuat hanya bila VoIP aktif (config.voip !== false)
         plugins = [voipPlugin({ maxConcurrentCalls: config.voipMaxCalls ?? 5, logLevel: "warn" })];
       } catch (e) {
         (logger || console).warn?.(`[wa] @zapo-js/voip tidak aktif: ${e?.message || e}`);
@@ -126,7 +128,7 @@ class SocketService {
         plugins,
         store,
         sessionId,
-        // identitas perangkat tertaut (bisa diubah di config.device / env WA_BROWSER, WA_OS_NAME, WA_OS_VERSION, WA_PLATFORM)
+        // identitas perangkat tertaut (bisa diubah di config.device)
         ...this.deviceOptions(config),
         markOnlineOnConnect: false,
         history: { enabled: false },

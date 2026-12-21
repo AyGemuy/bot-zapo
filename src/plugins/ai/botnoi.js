@@ -4,7 +4,7 @@ import { parseFlags } from "@/helper/utils/util.js";
 import { sendPTT } from "@/media/audio.js";
 
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v62`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sound/tts/v62`,
   DEFAULT_SPEAKER_ID: "8",
   DEFAULT_SPEAKER_NAME: "Ava V2",
   DEFAULT_LANG: "th",

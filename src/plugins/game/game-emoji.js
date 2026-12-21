@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/game/emoji (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "game/emoji",
-  name: "game-emoji",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Emoji"
-};
+const API = {"id":"game/emoji","name":"game-emoji","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Emoji"};
 
 export default {
   name: "game-emoji",

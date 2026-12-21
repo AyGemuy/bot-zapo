@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/tools/am-dl
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/am-dl",
-  name: "am-dl",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Am Dl",
-  kind: "data",
-  resp: ["status", "result"]
-};
+const API = {"id":"tools/am-dl","name":"am-dl","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Am Dl","kind":"data","resp":["status","result"]};
 
 export default {
   name: "am-dl",

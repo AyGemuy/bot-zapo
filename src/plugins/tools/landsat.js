@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/tools/landsat (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/landsat",
-  name: "landsat",
-  params: ["text"],
-  required: ["text"],
-  primary: "text",
-  image: null,
-  title: "Landsat",
-  resp: ["input", "count", "letters", "html", "upload"]
-};
+const API = {"id":"tools/landsat","name":"landsat","params":["text"],"required":["text"],"primary":"text","image":null,"title":"Landsat","resp":["input","count","letters","html","upload"]};
 
 export default {
   name: "landsat",

@@ -2,10 +2,11 @@ import crypto from "node:crypto";
 
 import * as wa from "@/client/wa/index.js";
 import { relayRich } from "@/client/wa/rich-relay.js";
+import { autobind } from "@/helper/autobind.js";
 /** a2ui: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class A2uiService {
   constructor() {
-    for (const k of ["bizNode", "sendA2UIWidget"]) this[k] = this[k].bind(this);
+    autobind(this, ["bizNode", "sendA2UIWidget"]);
   }
 
   bizNode(message) {

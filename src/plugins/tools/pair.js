@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/tools/pair (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/pair",
-  name: "pair",
-  versions: [1],
-  params: ["number"],
-  required: ["number"],
-  primary: "number",
-  image: null,
-  title: "Pair"
-};
+const API = {"id":"tools/pair","name":"pair","versions":[1],"v":{"1":{"params":["number"],"required":["number"]}},"params":["number"],"required":["number"],"primary":"number","image":null,"title":"Pair"};
 
 export default {
   name: "pair",

@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/koala (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/koala",
-  name: "koala",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Koala"
-};
+const API = {"id":"ai/koala","name":"koala","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Koala"};
 
 export default {
   name: "koala",

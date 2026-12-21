@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/together
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/together",
-  name: "together",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Together",
-  kind: "text",
-  resp: ["status", "message", "data", "details"]
-};
+const API = {"id":"ai/together","name":"together","params":[],"required":[],"primary":null,"image":null,"title":"Together","kind":"text","resp":["status","message","data","details"]};
 
 export default {
   name: "together",

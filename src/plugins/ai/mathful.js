@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/mathful (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/mathful",
-  name: "mathful",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Mathful",
-  resp: ["success", "aiAnswer", "directAnswer", "sessionId", "csrfToken", "sessionData", "error"]
-};
+const API = {"id":"ai/mathful","name":"mathful","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Mathful","resp":["success","aiAnswer","directAnswer","sessionId","csrfToken","sessionData","error"]};
 
 export default {
   name: "mathful",

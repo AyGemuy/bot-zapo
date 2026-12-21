@@ -4,6 +4,7 @@
 import * as wa from "@/client/wa/index.js";
 import { hasUnified } from "@/client/rich-native.js";
 
+import { RT } from "@/core/runtime.js";
 // semua rich (native, unified, bloks) di-edit susulan agar bubble tidak minta verifikasi; signature <bot> hanya untuk unifiedResponse
 const hasRichPayload = m =>
   Boolean(
@@ -25,7 +26,7 @@ const newMsgId = (sock, jid) =>
 // AIRich 4.7: editedMessage = SELURUH pesan (messageContextInfo + botForwardedMessage). Contoh ipleak memakai isi dalamnya saja.
 // Bawaan mengikuti 4.7 (lebih baru); RICH_EDIT_INNER=1 memakai isi dalam saja.
 const innerOf = message =>
-  process.env.RICH_EDIT_INNER === "1" ? (message?.botForwardedMessage?.message ?? message) : message;
+  RT.rich.editInner ? (message?.botForwardedMessage?.message ?? message) : message;
 
 const editEnvelope = (jid, id, message) =>
   wa.proto.Message.fromObject({
@@ -45,7 +46,7 @@ const editEnvelope = (jid, id, message) =>
  * @param fullMsg  { key:{id}, message } (hasil buildMsg)
  * @param options  { useCachedGroupMetadata, statusJidList, additionalNodes, relayOptions, bypassDownload, forceRichEdit }
  */
-const EDIT_DELAY = Number(process.env.RICH_EDIT_DELAY ?? 500); // jeda sebelum edit susulan (ms)
+const EDIT_DELAY = RT.rich.editDelay; // jeda sebelum edit susulan (ms)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // negative ack dari server (mis. error=479): node <bot> ditolak → coba lagi tanpa signature
 const isNack = e => /negative publish ack|error=4\d\d|ack/i.test(String(e?.message ?? e));
@@ -109,7 +110,7 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
     throw lastErr;
   }
   if (needsSignature(fullMsg.message)) modeFor.set(kind, used);
-  if (process.env.RICH_DEBUG !== "0")
+  if (RT.rich.debug)
     console.log(`[ RICH ] terkirim (${kind}, ${used}) ${fullMsg.key.id} → ${jid}`);
 
   if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
@@ -130,7 +131,7 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
         editMsg = mkEdit(); // id baru; edit juga membawa node <bot> bila relay pertama memakainya
         await sock.relayMessage(jid, editMsg.message, { ...signed, messageId: editMsg.key.id });
       }
-      if (process.env.RICH_DEBUG !== "0") console.log(`[ RICH ] edit terkirim ${editMsg.key.id} → ${fullMsg.key.id}`);
+      if (RT.rich.debug) console.log(`[ RICH ] edit terkirim ${editMsg.key.id} → ${fullMsg.key.id}`);
     } catch (e) {
       // edit susulan opsional: gagal tidak boleh menggagalkan pengiriman utama
       console.warn("[rich] edit susulan gagal:", e?.message || e);

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/code-explain
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/code-explain",
-  name: "code-explain",
-  params: ["code"],
-  required: ["code"],
-  primary: "code",
-  image: null,
-  title: "Code Explain",
-  kind: "data",
-  resp: ["data", "error"]
-};
+const API = {"id":"ai/code-explain","name":"code-explain","params":["code"],"required":[],"primary":"code","image":null,"title":"Code Explain","kind":"data","resp":["data","error"]};
 
 export default {
   name: "code-explain",

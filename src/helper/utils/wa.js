@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { RT } from "@/core/runtime.js";
 import {
   delay as zDelay,
   getContentType as zGetContentType,
@@ -290,7 +291,7 @@ function wrap(v) {
 }
 
 // ── Signature rich (mengikuti zapo-js): <bot biz_bot="1"/>, messageSecret 32 byte, capability bot ──
-const richSignOn = o => o?.richSign !== false && process.env.RICH_SIGN !== "0";
+const richSignOn = o => o?.richSign !== false && RT.rich.sign;
 /** Node stanza bot (1P) — menandai pesan rich sebagai respons bot agar klien tidak minta verifikasi. */
 const botNode = () => ({
   tag: "bot",

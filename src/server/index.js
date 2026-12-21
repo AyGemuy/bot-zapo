@@ -342,14 +342,14 @@ async function route(req, res) {
 }
 
 function resolvePort() {
-  const n = +(process.env.PORT || process.env.SERVER_PORT || app.config?.web?.port || 3000);
+  const n = +(app.config?.web?.port || 3000);
   return Number.isInteger(n) && n > 0 && n < 65536 ? n : 3000;
 }
 
 async function startWebServer() {
   if (server) return server;
   const cfg = app.config?.web ?? {};
-  if (cfg.enabled === false || process.env.WEB_ENABLED === "false") {
+  if (cfg.enabled === false) {
     console.log(chalk.gray("[ WEB ] Dashboard dinonaktifkan."));
     return null;
   }
@@ -357,7 +357,7 @@ async function startWebServer() {
   api.sampleStats();
   const token = auth.resolveToken(cfg.token);
   const port = resolvePort();
-  const host = process.env.HOST || cfg.host || "0.0.0.0";
+  const host = cfg.host || "0.0.0.0";
 
   server = http.createServer((req, res) => {
     route(req, res).catch(err => {
@@ -391,7 +391,7 @@ async function startWebServer() {
   );
   console.log(
     chalk.cyan("[ WEB ] ") +
-      `Login: masukkan nomor bot${api.botNumbers().size ? "" : " (isi pairing.number di src/core/config.js)"} — auto-login: ${chalk.bold(String(app.config?.web?.autoLogin ?? "local"))}. Token cadangan: ${chalk.gray(process.env.WEB_TOKEN ? "env WEB_TOKEN" : "data/web-token.txt")}`
+      `Login: masukkan nomor bot${api.botNumbers().size ? "" : " (isi pairing.number di src/core/config.js)"} — auto-login: ${chalk.bold(String(app.config?.web?.autoLogin ?? "local"))}. Token cadangan: ${chalk.gray("data/web-token.txt")}`
   );
   return server;
 }

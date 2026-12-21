@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/ai/yousearch (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/you-search (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/yousearch",
-  name: "yousearch",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Yousearch"
-};
+const API = {"id":"ai/you-search","name":"yousearch","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"You Search"};
 
 export default {
   name: "yousearch",
-  aliases: [],
-  description: "Yousearch (API ai)",
+  aliases: ["you-search"],
+  description: "You Search (API ai)",
   example: "yousearch <prompt>",
   category: "AI",
   limit: true,

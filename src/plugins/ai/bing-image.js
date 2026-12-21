@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/bing/image (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/bing/image",
-  name: "bing-image",
-  versions: [1],
-  params: ["prompt", "cookie"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Bing Image"
-};
+const API = {"id":"ai/bing/image","name":"bing-image","versions":[1],"v":{"1":{"params":["prompt","cookie"],"required":[]}},"params":["prompt","cookie"],"required":[],"primary":"prompt","image":null,"title":"Bing Image"};
 
 export default {
   name: "bing-image",

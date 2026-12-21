@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/sound/jungle
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "sound/jungle",
-  name: "jungle",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Jungle",
-  kind: "data",
-  resp: ["success", "data"]
-};
+const API = {"id":"sound/jungle","name":"jungle","params":[],"required":[],"primary":null,"image":null,"title":"Jungle","kind":"data","resp":["success","data"]};
 
 export default {
   name: "jungle",

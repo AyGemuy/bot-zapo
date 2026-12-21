@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/perchanceai
+// @generated wudysoft-api — /api/ai/perchance-ai
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/perchanceai",
-  name: "perchanceai",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Perchanceai",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/perchance-ai","name":"perchanceai","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Perchance Ai","kind":"data","resp":["result"]};
 
 export default {
   name: "perchanceai",
-  aliases: [],
-  description: "Perchanceai (API ai)",
+  aliases: ["perchance-ai"],
+  description: "Perchance Ai (API ai)",
   example: "perchanceai <prompt>",
   category: "AI",
   limit: true,

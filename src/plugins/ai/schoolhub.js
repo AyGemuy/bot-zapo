@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/schoolhub
+// @generated wudysoft-api — /api/ai/school-hub
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/schoolhub",
-  name: "schoolhub",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Schoolhub",
-  kind: "data",
-  resp: ["result", "sessionId", "anonymousUserId", "model", "status"]
-};
+const API = {"id":"ai/school-hub","name":"schoolhub","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"School Hub","kind":"data","resp":["result","sessionId","anonymousUserId","model","status"]};
 
 export default {
   name: "schoolhub",
-  aliases: [],
-  description: "Schoolhub (API ai)",
+  aliases: ["school-hub"],
+  description: "School Hub (API ai)",
   example: "schoolhub <prompt>",
   category: "AI",
   limit: true,

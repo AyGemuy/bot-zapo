@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/txt2img/briaai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/txt2img/briaai",
-  name: "txt2img-briaai",
-  params: ["_"],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Txt2img Briaai"
-};
+const API = {"id":"ai/txt2img/briaai","name":"txt2img-briaai","params":["_"],"required":[],"primary":null,"image":null,"title":"Txt2img Briaai"};
 
 export default {
   name: "txt2img-briaai",

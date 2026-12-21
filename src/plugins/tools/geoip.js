@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/tools/geoip (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/geoip",
-  name: "geoip",
-  params: ["ip"],
-  required: ["ip"],
-  primary: "ip",
-  image: null,
-  title: "Geoip"
-};
+const API = {"id":"tools/geoip","name":"geoip","params":["ip"],"required":["ip"],"primary":"ip","image":null,"title":"Geoip"};
 
 export default {
   name: "geoip",

@@ -5,6 +5,7 @@ import { orThrow } from "@/media/fallback-api.js";
 import { runFfmpeg } from "@/media/ffmpeg.js";
 import { TMP } from "@/core/paths.js";
 
+import { autobind } from "@/helper/autobind.js";
 const TMP_DIR = path.join(TMP, "audio");
 
 const EIGHT_D_OPTIONS = [
@@ -22,7 +23,7 @@ const EIGHT_D_OPTIONS = [
 /** audio: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class AudioService {
   constructor() {
-    for (const k of ["ensureTmpDir", "fetchAudio", "toPTT", "toMP3", "to8DAudio", "filterAudio", "sendPTT"]) this[k] = this[k].bind(this);
+    autobind(this, ["ensureTmpDir", "fetchAudio", "toPTT", "toMP3", "to8DAudio", "filterAudio", "sendPTT"]);
   }
 
   async ensureTmpDir() {

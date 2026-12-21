@@ -1,19 +1,7 @@
 // @generated wudysoft-api — /api/tools/braille
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/braille",
-  name: "braille",
-  versions: [1, 2],
-  params: ["action", "imageUrl", "text"],
-  required: [],
-  actions: ["image", "text"],
-  primary: "text",
-  image: "imageUrl",
-  title: "Braille",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"tools/braille","name":"braille","versions":[1,2],"v":{"1":{"params":["action","imageUrl","text"],"required":[],"actions":["image","text"]},"2":{"params":["action","text","url"],"required":[],"actions":["text","image"],"kind":"data","resp":["result"]}},"params":["action","text","url"],"required":[],"actions":["text","image"],"primary":"text","image":null,"title":"Braille","kind":"data","resp":["result"]};
 
 export default {
   name: "braille",

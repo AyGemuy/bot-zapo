@@ -3,11 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import util from "node:util";
 
-import { createMediaProcessor } from "@zapo-js/media-utils";
-import Database from "better-sqlite3";
+import Database from "@/db/sqlite.js";
 import chalk from "chalk";
-import qrcode from "qrcode-terminal";
-import { createNoopLogger, createPinoLogger } from "zapo-js";
+import qrcode from "qrcode";
+import { ConsoleLogger, createNoopLogger, createPinoLogger } from "zapo-js";
 
 import { setTextStyler } from "@/client/wa/index.js";
 import { parseButton } from "@/ui/buttons.js";
@@ -31,6 +30,7 @@ import { lazyRequire, sleep, formatSize } from "@/helper/utils/util.js";
 import { msgTypeLabel } from "@/helper/utils/util.js";
 import { DATA, TMP, SESSION, PLUGINS } from "@/core/paths.js";
 
+import { RT } from "@/core/runtime.js";
 const JSZip = lazyRequire("jszip");
 const _SUPPRESS_LOG_PREFIXES = [
   "Closing session",
@@ -365,8 +365,7 @@ function normPairingNum(v) {
 }
 function pairNum() {
   const fromCfg = normPairingNum(
-    process.env.PAIRING_NUMBER ||
-      state.app.config?.pairing?.number ||
+    state.app.config?.pairing?.number ||
       state.app.config?.pairingNumber
   );
   if (fromCfg) return fromCfg;
@@ -481,7 +480,7 @@ async function zipSession(sessionDir) {
   await loader.loadAll();
   // sampah kompilasi 1700+ plugin dibuang sekarang agar RSS awal tidak membengkak
   global.gc?.();
-  if (process.env.PLUGIN_WATCH !== "0") loader.watch();
+  if (RT.pluginWatch) loader.watch();
   const total = Object.values(loader.getCommandsByCategory()).flat().length;
   console.log(
     `[ BOOT ] ${state.app.config?.name || "Wudysoft"} v${state.app.config?.versions || "3.0.1"} · zapo-js · ${total} perintah · ${os.platform()}/${os.arch()} · Node ${process.versions.node}`
@@ -533,15 +532,18 @@ async function zipSession(sessionDir) {
     if (!mainSock) {
       let logger = createNoopLogger();
       if (state.app.config?.debug)
-        logger = await createPinoLogger({ level: "info", pretty: true }).catch(() => logger);
+        // pino (+pino-pretty) bila terpasang (opsional); jika tidak, ConsoleLogger bawaan zapo
+        logger = await createPinoLogger({ level: "info", pretty: true }).catch(() => new ConsoleLogger("info"));
       zapoStore ||= await wa.mkStore({ file: path.join(sessionDir, "zapo.sqlite") });
       state.app.stores.zapo = zapoStore;
       let mediaProcessor;
       try {
+        // opsional: @zapo-js/media-utils butuh `sharp` (berat); tanpa itu bot memakai ffmpeg/jimp/file-type
+        const { createMediaProcessor } = await import("@zapo-js/media-utils");
         mediaProcessor = createMediaProcessor();
         state.app.stores.mediaProcessor = mediaProcessor;
       } catch (e) {
-        console.log(chalk.gray("[ MEDIA ] @zapo-js/media-utils tidak aktif: " + (e?.message || e)));
+        if (RT.mediaDebug) console.log(chalk.gray("[ MEDIA ] media-utils tidak aktif (pakai ffmpeg/jimp): " + (e?.message || e)));
       }
       mainSock = await wa.makeWASocket({
         store: zapoStore,
@@ -589,7 +591,7 @@ async function zipSession(sessionDir) {
     // atau dipilih manual di dashboard (/start → tab QR).
     if (!isRegistered && selectedPairing === null) {
       const forceQr =
-        String(process.env.PAIRING_MODE || state.app.config?.pairing?.mode || "").toLowerCase() ===
+        String(state.app.config?.pairing?.mode || "").toLowerCase() ===
         "qr";
       selectedPairing = !forceQr;
       console.log(
@@ -667,7 +669,7 @@ async function zipSession(sessionDir) {
     enrichSockUser();
     if (pairing && !sock._pairingHooked) {
       sock._pairingHooked = true;
-      // nomor dari config.pairing.number (atau PAIRING_NUMBER / tersimpan dari dashboard) — tanpa input console
+      // nomor dari config.pairing.number (atau tersimpan dari dashboard) — tanpa input console
       async function askNumber() {
         return pairNum();
       }
@@ -857,9 +859,7 @@ async function zipSession(sessionDir) {
       }
       if (qr && !isRegistered && !pairing) {
         console.log(chalk.gray(`\n–  Pindai Kode QR:`));
-        qrcode.generate(qr, {
-          small: true
-        });
+        console.log(await qrcode.toString(qr, { type: "terminal", small: true }));
       }
       if (connection === "close") {
         const reason = lastDisconnect?.error?.output?.statusCode;

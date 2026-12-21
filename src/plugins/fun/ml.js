@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/sound/ml (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "sound/ml",
-  name: "ml",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Ml",
-  resp: ["success", "sound"]
-};
+const API = {"id":"sound/ml","name":"ml","params":[],"required":[],"primary":null,"image":null,"title":"Ml","resp":["success","sound"]};
 
 export default {
   name: "ml",

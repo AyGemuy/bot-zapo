@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/anime/zoro (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/zoro",
-  name: "zoro",
-  params: ["action", "episodeId", "id"],
-  required: [],
-  primary: "id",
-  image: null,
-  title: "Zoro"
-};
+const API = {"id":"anime/zoro","name":"zoro","params":["action","episodeId","id"],"required":[],"primary":"id","image":null,"title":"Zoro"};
 
 export default {
   name: "zoro",

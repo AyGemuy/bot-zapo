@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/search/bing (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/bing",
-  name: "bing",
-  params: ["query", "type", "count", "offset", "safeSearch"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Bing"
-};
+const API = {"id":"search/bing","name":"bing","params":["query","type","count","offset","safeSearch"],"required":[],"primary":"query","image":null,"title":"Bing"};
 
 export default {
   name: "bing",

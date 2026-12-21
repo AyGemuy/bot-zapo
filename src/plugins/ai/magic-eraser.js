@@ -61,7 +61,7 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
         }
         params.image = uploadRes.url;
       }
-      const { data } = await axios.get(`${app.config?.api?.wudysoft}/api/ai/magiceraser/v2`, {
+      const { data } = await axios.get(`${app.config?.api?.wudysoft}/api/ai/magic-eraser/v2`, {
         params,
         headers: {
           "User-Agent": CONFIG.USER_AGENT

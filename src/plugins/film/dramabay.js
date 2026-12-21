@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/film/dramabay (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/film/drama-bay (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "film/dramabay",
-  name: "dramabay",
-  params: ["action"],
-  required: ["action"],
-  actions: ["auth", "home", "search", "detail", "stream", "mark"],
-  primary: null,
-  image: null,
-  title: "Dramabay"
-};
+const API = {"id":"film/drama-bay","name":"dramabay","params":["action","query","srlId","epId"],"required":["action"],"actions":["auth","home","search","detail","stream","mark"],"primary":"query","image":null,"title":"Drama Bay"};
 
 export default {
   name: "dramabay",
-  aliases: [],
-  description: "Dramabay (API film)",
-  example: "dramabay",
+  aliases: ["drama-bay"],
+  description: "Drama Bay (API film)",
+  example: "dramabay <query>",
   category: "Film",
   limit: false,
   nsfw: false,

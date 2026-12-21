@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/photiu (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/photiu",
-  name: "photiu",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Photiu"
-};
+const API = {"id":"ai/photiu","name":"photiu","params":[],"required":[],"primary":null,"image":null,"title":"Photiu"};
 
 export default {
   name: "photiu",

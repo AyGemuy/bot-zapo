@@ -2,7 +2,7 @@ import axios from "axios";
 
 import { parseFlags, saveDB } from "@/helper/utils/util.js";
 import { upload } from "@/media/upload.js";
-const API_URL = `${app.config?.api?.wudysoft}/api/ai/chattide`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/chat-tide`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const MAX_HISTORY = 10;
 const CONFIG = {

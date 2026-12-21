@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/txt2img/capcut
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/txt2img/capcut",
-  name: "txt2img-capcut",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Txt2img Capcut",
-  kind: "data",
-  resp: ["status", "result", "error"]
-};
+const API = {"id":"ai/txt2img/capcut","name":"txt2img-capcut","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Txt2img Capcut","kind":"data","resp":["status","result","error"]};
 
 export default {
   name: "txt2img-capcut",

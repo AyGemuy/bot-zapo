@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/apps/apkfab (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/apkfab",
-  name: "apkfab",
-  params: ["action", "query", "url"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Apkfab"
-};
+const API = {"id":"apps/apkfab","name":"apkfab","params":["action","query","url"],"required":[],"primary":"query","image":null,"title":"Apkfab"};
 
 export default {
   name: "apkfab",

@@ -1,18 +1,7 @@
 // @generated wudysoft-api — /api/search/squid (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/squid",
-  name: "squid",
-  params: ["action", "q", "input", "quality", "isAlbum"],
-  required: [],
-  actions: ["search", "download"],
-  primary: "q",
-  image: null,
-  title: "Squid",
-  kind: "text",
-  resp: ["content"]
-};
+const API = {"id":"search/squid","name":"squid","params":["action","q","input","quality","isAlbum"],"required":[],"actions":["search","download"],"primary":"q","image":null,"title":"Squid","kind":"text","resp":["content"]};
 
 export default {
   name: "squid",

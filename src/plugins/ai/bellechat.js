@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/ai/bellechat (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/belle-chat (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/bellechat",
-  name: "bellechat",
-  params: ["action"],
-  required: ["action"],
-  actions: ["search", "detail", "start", "end", "list", "chat"],
-  primary: null,
-  image: null,
-  title: "Bellechat"
-};
+const API = {"id":"ai/belle-chat","name":"bellechat","params":["action","query","role_id","prompt"],"required":["action"],"actions":["search","detail","start","end","list","chat"],"primary":"prompt","image":null,"title":"Belle Chat"};
 
 export default {
   name: "bellechat",
-  aliases: [],
-  description: "Bellechat (API ai)",
-  example: "bellechat",
+  aliases: ["belle-chat"],
+  description: "Belle Chat (API ai)",
+  example: "bellechat <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

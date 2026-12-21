@@ -1,18 +1,7 @@
 // @generated wudysoft-api — /api/ai/math-gpt
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/math-gpt",
-  name: "math-gpt",
-  versions: [1, 2],
-  params: ["prompt", "action"],
-  required: [],
-  primary: "prompt",
-  image: null,
-  title: "Math Gpt",
-  kind: "data",
-  resp: ["status", "result", "metadata", "msg"]
-};
+const API = {"id":"ai/math-gpt","name":"math-gpt","versions":[1,2],"v":{"1":{"params":["prompt"],"required":["prompt"],"kind":"data","resp":["status","result","metadata","msg"]},"2":{"params":["action","prompt"],"required":["action","prompt"],"kind":"data","resp":["result"]}},"params":["action","prompt"],"required":["action","prompt"],"primary":"prompt","image":null,"title":"Math Gpt","kind":"data","resp":["result"]};
 
 export default {
   name: "math-gpt",

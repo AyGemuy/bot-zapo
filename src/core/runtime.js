@@ -1,0 +1,25 @@
+// Pengaturan runtime TERPUSAT & hardcoded (tanpa environment variable). Ubah nilai di sini.
+// Tanpa import → aman dipakai modul mana pun (tidak ada siklus). Disalin juga ke config.runtime.
+export const RT = {
+  // log / konsol
+  logClear: true, // bersihkan layar saat panel startup
+  logBanner: true,
+  logCommands: true,
+  logStyle: "", // "" = ikut tema konsol
+  logTheme: "", // "" = trending
+  consoleWidth: 0, // 0 = otomatis
+  noColor: false,
+  botName: "WUDYSOFT",
+  // plugin
+  pluginWatch: true,
+  loaderWatch: "fs", // "fs" (fs.watch) | "chokidar" (paket opsional)
+  // media
+  mediaDebug: false,
+  locationThumb: 150,
+  ffmpeg: { path: "", probePath: "", timeoutMs: 6e5, hw: true, jobs: 0, threads: 0 }, // 0 = otomatis
+  // pesan
+  musicNote: true,
+  rich: { sign: true, native: true, botJid: "", editInner: false, editAttr: false, editDelay: 500, debug: true },
+  debugEvents: false
+};
+export default RT;

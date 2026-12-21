@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/correkt
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/correkt",
-  name: "correkt",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Correkt",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/correkt","name":"correkt","params":["action"],"required":[],"actions":["search","serp"],"primary":null,"image":null,"title":"Correkt","kind":"data","resp":["result"]};
 
 export default {
   name: "correkt",

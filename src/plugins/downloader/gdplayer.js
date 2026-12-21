@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/download/gdplayer (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/download/gd-player (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/gdplayer",
-  name: "gdplayer",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Gdplayer"
-};
+const API = {"id":"download/gd-player","name":"gdplayer","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Gd Player"};
 
 export default {
   name: "gdplayer",
-  aliases: [],
-  description: "Gdplayer (API download)",
+  aliases: ["gd-player"],
+  description: "Gd Player (API download)",
   example: "gdplayer <url>",
   category: "Downloader",
   limit: true,

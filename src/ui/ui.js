@@ -8,6 +8,7 @@ import { app } from "@/core/state.js";
 import * as cards from "@/ui/cards.js";
 import * as consoleTheme from "@/ui/console.js";
 
+import { RT } from "@/core/runtime.js";
 const STEPS = [
   ["init", "Init"],
   ["db", "Database"],
@@ -26,7 +27,7 @@ let code = "",
   version = "",
   info = {};
 function canClear() {
-  return process.stdout.isTTY && process.env.LOG_CLEAR !== "0" && !done;
+  return process.stdout.isTTY && RT.logClear && !done;
 }
 let rawWrite = null;
 function out(s) {
@@ -82,10 +83,10 @@ const FONT = {
 function bannerCfg() {
   const c = app.config?.log?.banner ?? {};
   return {
-    enabled: c.enabled !== false && process.env.LOG_BANNER !== "0",
+    enabled: c.enabled !== false && RT.logBanner,
     style: c.style === "line" ? "line" : "block",
     info: c.info !== false,
-    text: String(c.text || info.name || process.env.BOT_NAME || "WUDYSOFT")
+    text: String(c.text || info.name || RT.botName)
       .trim()
       .toUpperCase()
   };
@@ -227,7 +228,7 @@ setInterval(() => {
 function ready() {
   const th = consoleTheme.conTheme(),
     mu = process.memoryUsage();
-  if (process.stdout.isTTY && process.env.LOG_CLEAR !== "0")
+  if (process.stdout.isTTY && RT.logClear)
     process.stdout.write("\x1b[2J\x1b[3J\x1b[H");
   const W = cards.termWidth(44, 100),
     inner = W - 4;
@@ -404,7 +405,7 @@ const ui = {
       text: named ? (m[2] ?? "") : plain,
       level
     };
-    const layout = process.env.LOG_LAYOUT || app.config?.log?.layout;
+    const layout = app.config?.log?.layout;
     if (layout === "tab" || layout === "flat")
       return cards.line({ ...row, layout, indent: Number(app.config?.log?.indent) || 2 });
     return cards.pill(row);

@@ -3,7 +3,7 @@ import axios from "axios";
 import { writeExif } from "@/media/exif.js";
 import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/search/stickercloud`,
+  API_URL: `${app.config?.api?.wudysoft}/api/search/sticker-cloud`,
   TIMEOUT: 35e3,
   USER_AGENT:
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",

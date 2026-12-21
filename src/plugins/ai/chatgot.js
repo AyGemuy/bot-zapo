@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/chatgot (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/chatgot",
-  name: "chatgot",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Chatgot"
-};
+const API = {"id":"ai/chatgot","name":"chatgot","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Chatgot"};
 
 export default {
   name: "chatgot",

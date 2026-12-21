@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/idea-generator
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/idea-generator",
-  name: "idea-generator",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Idea Generator",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/idea-generator","name":"idea-generator","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Idea Generator","kind":"data","resp":["result"]};
 
 export default {
   name: "idea-generator",

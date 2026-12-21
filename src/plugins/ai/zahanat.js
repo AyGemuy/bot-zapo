@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/zahanat
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/zahanat",
-  name: "zahanat",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Zahanat",
-  kind: "data",
-  resp: ["result", "email", "password", "error"]
-};
+const API = {"id":"ai/zahanat","name":"zahanat","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Zahanat","kind":"data","resp":["result","email","password","error"]};
 
 export default {
   name: "zahanat",

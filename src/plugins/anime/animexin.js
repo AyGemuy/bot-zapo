@@ -1,23 +1,12 @@
-// @generated wudysoft-api — /api/anime/animexin
+// @generated wudysoft-api — /api/anime/anime-xin
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/animexin",
-  name: "animexin",
-  params: ["action", "keyword", "url"],
-  required: [],
-  actions: ["search", "detail", "update"],
-  primary: "url",
-  image: null,
-  title: "Animexin",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"anime/anime-xin","name":"animexin","params":["action","keyword","url"],"required":[],"actions":["search","detail","update"],"primary":"url","image":null,"title":"Anime Xin","kind":"data","resp":["result"]};
 
 export default {
   name: "animexin",
-  aliases: [],
-  description: "Animexin (API anime)",
+  aliases: ["anime-xin"],
+  description: "Anime Xin (API anime)",
   example: "animexin <url>",
   category: "Anime",
   limit: false,

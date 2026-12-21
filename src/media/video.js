@@ -6,6 +6,7 @@ import { orThrow } from "@/media/fallback-api.js";
 import * as ffmpeg from "@/media/ffmpeg.js";
 import { TMP } from "@/core/paths.js";
 
+import { autobind } from "@/helper/autobind.js";
 const TMP_DIR = path.join(TMP, "video");
 
 // Filter HD (di-escape untuk argumen langsung, bukan untuk shell).
@@ -17,7 +18,7 @@ const AUDIO_SYNC = "aresample=async=1:first_pts=0";
 /** video: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class VideoService {
   constructor() {
-    for (const k of ["ensureTmpDir", "tmpName", "processVideo", "enhanceHDVideo", "canRemux", "normalizeVideo", "compressVideo"]) this[k] = this[k].bind(this);
+    autobind(this, ["ensureTmpDir", "tmpName", "processVideo", "enhanceHDVideo", "canRemux", "normalizeVideo", "compressVideo"]);
   }
 
   async ensureTmpDir() {

@@ -4,6 +4,7 @@ import * as serialize from "@/client/serialize.js";
 import { app } from "@/core/state.js";
 import { onMsg } from "@/core/handler.js";
 
+import { autobind } from "@/helper/autobind.js";
 // Mesin respons otomatis: poll vote, edit pesan, tombol/list/native flow → dieksekusi sebagai perintah bot.
 // Dipakai plugin auto (poll-res, edit-res, button-res) agar perilakunya seragam.
 
@@ -12,7 +13,7 @@ const LOCK_MS = 3e3;
 /** respond: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class RespondService {
   constructor() {
-    for (const k of ["toCommand", "once", "runAs", "logRun"]) this[k] = this[k].bind(this);
+    autobind(this, ["toCommand", "once", "runAs", "logRun"]);
   }
 
   /** Kandidat perintah dari teks: { text (sudah berprefix), name } bila kata pertama adalah perintah terdaftar, selain itu null. */

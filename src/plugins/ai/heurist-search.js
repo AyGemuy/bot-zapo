@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/heurist/search
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/heurist/search",
-  name: "heurist-search",
-  params: ["query", "searchUuid"],
-  required: ["query"],
-  primary: "query",
-  image: null,
-  title: "Heurist Search",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/heurist/search","name":"heurist-search","params":["query","searchUuid"],"required":["query"],"primary":"query","image":null,"title":"Heurist Search","kind":"data","resp":["result"]};
 
 export default {
   name: "heurist-search",

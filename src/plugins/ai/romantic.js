@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/romantic (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/romantic",
-  name: "romantic",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Romantic"
-};
+const API = {"id":"ai/romantic","name":"romantic","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Romantic"};
 
 export default {
   name: "romantic",

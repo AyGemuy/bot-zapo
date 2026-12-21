@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/search/cerpenmu (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/search/cerpen-mu (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/cerpenmu",
-  name: "cerpenmu",
-  params: ["action", "query"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Cerpenmu"
-};
+const API = {"id":"search/cerpen-mu","name":"cerpenmu","params":["action","query"],"required":[],"primary":"query","image":null,"title":"Cerpen Mu"};
 
 export default {
   name: "cerpenmu",
-  aliases: [],
-  description: "Cerpenmu (API search)",
+  aliases: ["cerpen-mu"],
+  description: "Cerpen Mu (API search)",
   example: "cerpenmu <query>",
   category: "Search",
   limit: false,

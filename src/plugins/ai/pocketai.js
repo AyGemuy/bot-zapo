@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/pocketai
+// @generated wudysoft-api — /api/ai/pocket-ai
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/pocketai",
-  name: "pocketai",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Pocketai",
-  kind: "text",
-  resp: ["success", "error", "message", "available", "result", "status", "data"]
-};
+const API = {"id":"ai/pocket-ai","name":"pocketai","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Pocket Ai","kind":"text","resp":["success","error","message","available","result","status","data"]};
 
 export default {
   name: "pocketai",
-  aliases: [],
-  description: "Pocketai (API ai)",
+  aliases: ["pocket-ai"],
+  description: "Pocket Ai (API ai)",
   example: "pocketai <prompt>",
   category: "AI",
   limit: true,

@@ -65,7 +65,7 @@ Layanan render visual instan untuk pembuatan gambar baru atau pengeditan foto ya
       if (imageUrl) {
         body.image = imageUrl;
       }
-      const { data } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/ezimgeditor`, body, {
+      const { data } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/ez-img-editor`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT

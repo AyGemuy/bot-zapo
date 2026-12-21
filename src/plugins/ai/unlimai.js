@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/unlimai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/unlimai",
-  name: "unlimai",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Unlimai",
-  resp: ["error", "msg"]
-};
+const API = {"id":"ai/unlimai","name":"unlimai","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Unlimai","resp":["error","msg"]};
 
 export default {
   name: "unlimai",

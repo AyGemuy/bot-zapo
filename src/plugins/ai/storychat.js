@@ -1,7 +1,7 @@
 import axios from "axios";
 
 import { parseFlags } from "@/helper/utils/util.js";
-const API_URL = `${app.config?.api?.wudysoft}/api/ai/storychat`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/story-chat`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,

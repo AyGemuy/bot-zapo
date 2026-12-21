@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/download/publer (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/publer",
-  name: "publer",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Publer"
-};
+const API = {"id":"download/publer","name":"publer","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Publer"};
 
 export default {
   name: "publer",

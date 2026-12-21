@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/msquare (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/msquare",
-  name: "msquare",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Msquare"
-};
+const API = {"id":"ai/msquare","name":"msquare","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Msquare"};
 
 export default {
   name: "msquare",

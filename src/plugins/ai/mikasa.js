@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/mikasa
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/mikasa",
-  name: "mikasa",
-  params: ["prompt", "custom"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Mikasa",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/mikasa","name":"mikasa","params":["prompt","custom"],"required":["prompt"],"primary":"prompt","image":null,"title":"Mikasa","kind":"data","resp":["result"]};
 
 export default {
   name: "mikasa",

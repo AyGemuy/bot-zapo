@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/lyrics/random (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/lyrics/random",
-  name: "lyrics-random",
-  versions: [1, 2],
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Lyrics Random"
-};
+const API = {"id":"ai/lyrics/random","name":"lyrics-random","versions":[1,2],"v":{"1":{"params":[],"required":[],"method":"get"},"2":{"params":[],"required":[]}},"params":[],"required":[],"primary":null,"image":null,"title":"Lyrics Random"};
 
 export default {
   name: "lyrics-random",

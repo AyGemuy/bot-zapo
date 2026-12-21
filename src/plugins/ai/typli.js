@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/typli
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/typli",
-  name: "typli",
-  params: ["prompt", "temperature"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Typli",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/typli","name":"typli","params":["prompt","temperature"],"required":[],"primary":"prompt","image":null,"title":"Typli","kind":"data","resp":["result"]};
 
 export default {
   name: "typli",

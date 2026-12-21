@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/tools/alp-engine (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/alp-engine",
-  name: "alp-engine",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Alp Engine",
-  resp: ["styles", "count", "total", "categories"]
-};
+const API = {"id":"tools/alp-engine","name":"alp-engine","params":[],"required":[],"primary":null,"image":null,"title":"Alp Engine","resp":["styles","count","total","categories"]};
 
 export default {
   name: "alp-engine",

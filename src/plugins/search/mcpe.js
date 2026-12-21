@@ -1,18 +1,7 @@
 // @generated wudysoft-api — /api/search/mcpe
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/mcpe",
-  name: "mcpe",
-  params: ["action", "page", "id", "query", "max"],
-  required: ["action"],
-  actions: ["list", "download", "search"],
-  primary: "query",
-  image: null,
-  title: "Mcpe",
-  kind: "text",
-  resp: ["error", "message", "url", "version", "size", "success", "result"]
-};
+const API = {"id":"search/mcpe","name":"mcpe","params":["action","page","id","query","max"],"required":[],"actions":["list","download","search"],"primary":"query","image":null,"title":"Mcpe","kind":"text","resp":["error","message","url","version","size","success","result"]};
 
 export default {
   name: "mcpe",

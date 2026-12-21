@@ -5,7 +5,7 @@ import { sendPTT } from "@/media/audio.js";
 import { upload } from "@/media/upload.js";
 
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v64`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sound/tts/v64`,
   DEFAULT_SPEAKER: "Adam",
   DEFAULT_TTS_TYPE: "kokoro",
   TIMEOUT: 120000,

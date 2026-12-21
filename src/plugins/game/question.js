@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/game/question
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "game/question",
-  name: "question",
-  params: ["difficulty"],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Question",
-  kind: "data",
-  resp: ["results"]
-};
+const API = {"id":"game/question","name":"question","params":["difficulty"],"required":[],"primary":null,"image":null,"title":"Question","kind":"data","resp":["results"]};
 
 export default {
   name: "question",

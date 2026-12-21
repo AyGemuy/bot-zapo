@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/aichat
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/aichat",
-  name: "ai-aichat",
-  params: ["prompt", "model"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Aichat",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/aichat","name":"ai-aichat","params":["prompt","model"],"required":["prompt"],"primary":"prompt","image":null,"title":"Aichat","kind":"data","resp":["result"]};
 
 export default {
   name: "ai-aichat",

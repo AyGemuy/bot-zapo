@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/tools/whatsapp (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/whatsapp",
-  name: "whatsapp",
-  params: ["tool"],
-  required: ["tool"],
-  primary: "tool",
-  image: null,
-  title: "Whatsapp"
-};
+const API = {"id":"tools/whatsapp","name":"whatsapp","params":["tool"],"required":["tool"],"primary":"tool","image":null,"title":"Whatsapp"};
 
 export default {
   name: "whatsapp",

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/genigpt
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/genigpt",
-  name: "genigpt",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Genigpt",
-  kind: "data",
-  resp: ["status", "result", "state"]
-};
+const API = {"id":"ai/genigpt","name":"genigpt","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Genigpt","kind":"data","resp":["status","result","state"]};
 
 export default {
   name: "genigpt",

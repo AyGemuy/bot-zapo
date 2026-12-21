@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/download/retatube
+// @generated wudysoft-api — /api/download/reta-tube
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/retatube",
-  name: "retatube",
-  params: ["url", "host"],
-  required: [],
-  primary: "url",
-  image: null,
-  title: "Retatube",
-  kind: "data",
-  resp: ["success", "data"]
-};
+const API = {"id":"download/reta-tube","name":"retatube","params":["url","host"],"required":[],"primary":"url","image":null,"title":"Reta Tube","kind":"data","resp":["success","data"]};
 
 export default {
   name: "retatube",
-  aliases: [],
-  description: "Retatube (API download)",
+  aliases: ["reta-tube"],
+  description: "Reta Tube (API download)",
   example: "retatube <url>",
   category: "Downloader",
   limit: true,

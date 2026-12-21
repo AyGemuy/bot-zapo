@@ -1,3 +1,4 @@
+import { autobind } from "@/helper/autobind.js";
 // Gambar pratinjau tautan (Open Graph 1200×630). Satu templat, warna/ikon/judul berbeda per halaman.
 // Varian "code" menampilkan cuplikan kode (paste). SVG dirender ke PNG lewat ffmpeg (librsvg); cadangan: jimp murni; terakhir SVG apa adanya.
 const W = 1200;
@@ -43,7 +44,7 @@ const esc = s =>
 /** og: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class OgService {
   constructor() {
-    for (const k of ["wrap", "tokens", "codeCard", "svg", "viaFfmpeg", "hslRgb", "viaJimp", "render"]) this[k] = this[k].bind(this);
+    autobind(this, ["wrap", "tokens", "codeCard", "svg", "viaFfmpeg", "hslRgb", "viaJimp", "render"]);
   }
 
   wrap(text, max, lines) {

@@ -1,16 +1,7 @@
-// @generated wudysoft-api — /api/maker/contact (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/maker/contact
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/contact",
-  name: "contact",
-  versions: [1],
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Contact"
-};
+const API = {"id":"maker/contact","name":"contact","versions":[1],"v":{"1":{"params":[],"required":[],"kind":"image"}},"params":[],"required":[],"primary":null,"image":null,"title":"Contact","kind":"image"};
 
 export default {
   name: "contact",
@@ -21,7 +12,6 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

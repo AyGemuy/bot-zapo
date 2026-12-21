@@ -1,22 +1,13 @@
 // @generated wudysoft-api — /api/ai/jibjab (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/jibjab",
-  name: "jibjab",
-  params: ["action"],
-  required: ["action"],
-  actions: ["search", "generate"],
-  primary: null,
-  image: null,
-  title: "Jibjab"
-};
+const API = {"id":"ai/jibjab","name":"jibjab","params":["action","query","image","slug"],"required":["action"],"actions":["search","generate"],"primary":"query","image":"image","title":"Jibjab"};
 
 export default {
   name: "jibjab",
   aliases: [],
   description: "Jibjab (API ai)",
-  example: "jibjab",
+  example: "jibjab <query>",
   category: "AI",
   limit: true,
   nsfw: false,

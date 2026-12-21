@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/game/tebak-hero-ff (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "game/tebak-hero-ff",
-  name: "tebak-hero-ff",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Tebak Hero Ff",
-  kind: "text",
-  resp: ["status", "quiz", "message"]
-};
+const API = {"id":"game/tebak-hero-ff","name":"tebak-hero-ff","params":[],"required":[],"primary":null,"image":null,"title":"Tebak Hero Ff","kind":"text","resp":["status","quiz","message"]};
 
 export default {
   name: "tebak-hero-ff",

@@ -1,23 +1,12 @@
-// @generated wudysoft-api — /api/anime/kurogaze
+// @generated wudysoft-api — /api/anime/kuro-gaze
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/kurogaze",
-  name: "kurogaze",
-  params: ["action", "query", "url", "page"],
-  required: [],
-  actions: ["search", "details", "download", "schedule", "ongoing"],
-  primary: "query",
-  image: null,
-  title: "Kurogaze",
-  kind: "data",
-  resp: ["success", "code", "result"]
-};
+const API = {"id":"anime/kuro-gaze","name":"kurogaze","params":["action","query","url","page"],"required":[],"actions":["search","details","download","schedule","ongoing"],"primary":"query","image":null,"title":"Kuro Gaze","kind":"data","resp":["success","code","result"]};
 
 export default {
   name: "kurogaze",
-  aliases: [],
-  description: "Kurogaze (API anime)",
+  aliases: ["kuro-gaze"],
+  description: "Kuro Gaze (API anime)",
   example: "kurogaze <query>",
   category: "Anime",
   limit: false,

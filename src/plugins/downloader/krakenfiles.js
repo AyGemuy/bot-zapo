@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/download/krakenfiles
+// @generated wudysoft-api — /api/download/kraken-files
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/krakenfiles",
-  name: "krakenfiles",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Krakenfiles",
-  kind: "data",
-  resp: ["metadata", "download"]
-};
+const API = {"id":"download/kraken-files","name":"krakenfiles","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Kraken Files","kind":"data","resp":["metadata","download"]};
 
 export default {
   name: "krakenfiles",
-  aliases: [],
-  description: "Krakenfiles (API download)",
+  aliases: ["kraken-files"],
+  description: "Kraken Files (API download)",
   example: "krakenfiles <url>",
   category: "Downloader",
   limit: true,

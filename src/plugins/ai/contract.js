@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/gpt/contract
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "gpt/contract",
-  name: "contract",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Contract",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"gpt/contract","name":"contract","params":["prompt"],"required":[],"primary":"prompt","image":null,"title":"Contract","kind":"data","resp":["result"]};
 
 export default {
   name: "contract",

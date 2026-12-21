@@ -1,18 +1,7 @@
 // @generated wudysoft-api — /api/tools/ascii
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/ascii",
-  name: "ascii",
-  versions: [1],
-  params: ["input"],
-  required: ["input"],
-  primary: "input",
-  image: null,
-  title: "Ascii",
-  kind: "text",
-  resp: ["success", "result", "message"]
-};
+const API = {"id":"tools/ascii","name":"ascii","versions":[1],"v":{"1":{"params":["input"],"required":["input"],"kind":"text","resp":["success","result","message"]}},"params":["input"],"required":["input"],"primary":"input","image":null,"title":"Ascii","kind":"text","resp":["success","result","message"]};
 
 export default {
   name: "ascii",

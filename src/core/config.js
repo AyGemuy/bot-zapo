@@ -1,3 +1,4 @@
+import { RT } from "@/core/runtime.js";
 import { normalizeBase } from "@/render/api-base.js";
 import { MSG_DEFAULTS } from "@/ui/brand.js";
 
@@ -9,6 +10,7 @@ const API_DOMAIN = "wudysoft.my.id";
 
 app.config = {
   // identitas perangkat tertaut saat pairing/login (env WA_BROWSER, WA_OS_NAME, WA_OS_VERSION, WA_PLATFORM menimpa)
+  runtime: RT,
   device: { browser: "Android", osName: "Chrome", osVersion: "13", platform: "9" },
   name: "wudysoft",
   version: "2.0.0",
@@ -23,7 +25,7 @@ app.config = {
     url: "https://wa.me/6282195322106"
   },
   api: {
-    wudysoft: normalizeBase(process.env.WUDYSOFT_API || API_DOMAIN)
+    wudysoft: normalizeBase(API_DOMAIN)
   },
   turso: {
     url: "libsql://bot-aygemuy.aws-us-west-2.turso.io",

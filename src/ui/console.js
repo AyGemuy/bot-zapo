@@ -4,6 +4,7 @@ import util from "node:util";
 import { CARD_MARK } from "@/ui/cards.js";
 import { ui } from "@/ui/ui.js";
 
+import { RT } from "@/core/runtime.js";
 // Menangkap output console ke ring buffer (untuk halaman Live Log) tanpa mengubah output asli.
 
 const MAX = 1500,
@@ -112,7 +113,7 @@ function clearLogs() {
 
 // Tema konsol (warna 256, latar teks, bar, spinner) — dipakai panel startup, pill/kartu log, dan banner siap.
 function noColor() {
-  return !process.stdout.isTTY || !!process.env.NO_COLOR;
+  return !process.stdout.isTTY || RT.noColor;
 }
 function mk(p, extra = {}) {
   return {
@@ -390,7 +391,7 @@ const CONSOLE_THEMES = {
   }
 };
 const CONSOLE_THEME_IDS = Object.keys(CONSOLE_THEMES);
-let current = CONSOLE_THEMES[process.env.LOG_THEME] ? process.env.LOG_THEME : "trending";
+let current = CONSOLE_THEMES[RT.logTheme] ? RT.logTheme : "trending";
 function conTheme() {
   return { id: current, ...CONSOLE_THEMES[current] };
 }

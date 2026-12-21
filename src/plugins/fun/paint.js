@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/fun/paint
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "fun/paint",
-  name: "paint",
-  params: ["imageUrl", "prompt"],
-  required: ["imageUrl", "prompt"],
-  primary: "prompt",
-  image: "imageUrl",
-  title: "Paint",
-  kind: "data",
-  resp: ["status", "data"]
-};
+const API = {"id":"fun/paint","name":"paint","params":["imageUrl","prompt"],"required":["imageUrl","prompt"],"primary":"prompt","image":"imageUrl","title":"Paint","kind":"data","resp":["status","data"]};
 
 export default {
   name: "paint",

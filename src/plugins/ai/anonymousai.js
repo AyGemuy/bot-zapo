@@ -2,7 +2,7 @@ import axios from "axios";
 
 import { parseFlags, saveDB } from "@/helper/utils/util.js";
 import { upload } from "@/media/upload.js";
-const API_URL = `${app.config?.api?.wudysoft}/api/ai/anonymousai`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/anonymous-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 75e3,

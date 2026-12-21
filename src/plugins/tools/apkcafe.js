@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/apps/apkcafe (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/apkcafe",
-  name: "apkcafe",
-  params: ["action", "query", "url"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Apkcafe"
-};
+const API = {"id":"apps/apkcafe","name":"apkcafe","params":["action","query","url"],"required":[],"primary":"query","image":null,"title":"Apkcafe"};
 
 export default {
   name: "apkcafe",

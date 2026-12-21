@@ -1,23 +1,12 @@
-// @generated wudysoft-api — /api/ai/onlinechatbot
+// @generated wudysoft-api — /api/ai/online-chatbot
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/onlinechatbot",
-  name: "onlinechatbot",
-  params: ["action", "characterName", "prompt", "userQuestion"],
-  required: ["action"],
-  actions: ["getCharacters", "chat", "create"],
-  primary: "prompt",
-  image: null,
-  title: "Onlinechatbot",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/online-chatbot","name":"onlinechatbot","params":["action","characterName","prompt","userQuestion"],"required":["action"],"actions":["getCharacters","chat","create"],"primary":"prompt","image":null,"title":"Online Chatbot","kind":"data","resp":["result"]};
 
 export default {
   name: "onlinechatbot",
-  aliases: [],
-  description: "Onlinechatbot (API ai)",
+  aliases: ["online-chatbot"],
+  description: "Online Chatbot (API ai)",
   example: "onlinechatbot <prompt>",
   category: "AI",
   limit: true,

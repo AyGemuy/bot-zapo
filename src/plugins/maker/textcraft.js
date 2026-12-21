@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/maker/textcraft (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/maker/text-craft (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/textcraft",
-  name: "textcraft",
-  params: ["text", "text2", "text3"],
-  required: [],
-  primary: "text",
-  image: null,
-  title: "Textcraft"
-};
+const API = {"id":"maker/text-craft","name":"textcraft","params":["text","text2","text3"],"required":[],"primary":"text","image":null,"title":"Text Craft"};
 
 export default {
   name: "textcraft",
-  aliases: [],
-  description: "Textcraft (API maker)",
+  aliases: ["text-craft"],
+  description: "Text Craft (API maker)",
   example: "textcraft <text>",
   category: "Maker",
   limit: true,

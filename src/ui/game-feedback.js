@@ -1,6 +1,7 @@
 // Umpan balik jawaban game yang terasa "real": Benar / Dikit lagi / Hangat / Salah — dengan petunjuk bertahap & hitungan percobaan.
 import { BoundedMap } from "@/core/state.js";
 
+import { autobind } from "@/helper/autobind.js";
 const attempts = new BoundedMap(500, 30 * 60e3);
 
 const WRONG = [
@@ -18,7 +19,7 @@ const WARM = ["Lumayan dekat… 🤏", "Mulai hangat 🌡️", "Arahnya sudah be
 /** game-feedback: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class GameFeedbackService {
   constructor() {
-    for (const k of ["norm", "lev", "similarity", "judge", "mask", "pick", "wrongFeedback"]) this[k] = this[k].bind(this);
+    autobind(this, ["norm", "lev", "similarity", "judge", "mask", "pick", "wrongFeedback"]);
   }
 
   norm(s) {

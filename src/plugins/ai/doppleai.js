@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/doppleai
+// @generated wudysoft-api — /api/ai/dopple-ai
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/doppleai",
-  name: "doppleai",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Doppleai",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/dopple-ai","name":"doppleai","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Dopple Ai","kind":"data","resp":["result"]};
 
 export default {
   name: "doppleai",
-  aliases: [],
-  description: "Doppleai (API ai)",
+  aliases: ["dopple-ai"],
+  description: "Dopple Ai (API ai)",
   example: "doppleai <prompt>",
   category: "AI",
   limit: true,

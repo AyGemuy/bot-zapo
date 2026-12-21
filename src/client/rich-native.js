@@ -1,15 +1,16 @@
 // Rich NATIVE — format yang sama dengan relayMessage acuan (richResponseMessage.submessages saja).
 // Tanpa `unifiedResponse`, tanpa messageContextInfo/botMetadata, tanpa edit susulan → bubble tampil langsung,
 // tidak muncul "WhatsApp tidak bisa memverifikasi keamanan media ini. Unduh".
-// Matikan (kembali ke format lama) dengan env RICH_NATIVE=0 atau opsi kirim { native:false }.
+// Matikan (kembali ke format lama) dengan RT.rich.native=false (src/core/runtime.js) atau opsi kirim { native:false }.
 
 import { WA_BOT_KNOWN_JIDS } from "zapo-js/protocol";
 
+import { RT } from "@/core/runtime.js";
 // bot jid bawaan zapo-js (HATCH_FBID = 1807055946647697@bot, sama dengan kode acuan)
-export const NATIVE_BOT_JID = process.env.RICH_BOT_JID || WA_BOT_KNOWN_JIDS.HATCH_FBID;
+export const NATIVE_BOT_JID = RT.rich.botJid || WA_BOT_KNOWN_JIDS.HATCH_FBID;
 export const NATIVE_FORWARD_ORIGIN = 5;
 
-export const nativeOn = o => o?.native !== false && process.env.RICH_NATIVE !== "0";
+export const nativeOn = o => o?.native !== false && RT.rich.native;
 
 /** Markdown tautan/latex/sitasi ala builder → teks biasa yang terbaca di submessage. */
 export function readable(text) {

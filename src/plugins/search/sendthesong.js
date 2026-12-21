@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/search/sendthesong
+// @generated wudysoft-api — /api/search/send-the-song
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/sendthesong",
-  name: "sendthesong",
-  params: ["name", "page", "limit"],
-  required: ["name"],
-  primary: "name",
-  image: null,
-  title: "Sendthesong",
-  kind: "text",
-  resp: ["status", "message", "data", "total", "page", "limit", "offset"]
-};
+const API = {"id":"search/send-the-song","name":"sendthesong","params":["name","page","limit"],"required":["name"],"primary":"name","image":null,"title":"Send The Song","kind":"text","resp":["status","message","data","total","page","limit","offset"]};
 
 export default {
   name: "sendthesong",
-  aliases: [],
-  description: "Sendthesong (API search)",
+  aliases: ["send-the-song"],
+  description: "Send The Song (API search)",
   example: "sendthesong <name>",
   category: "Search",
   limit: false,

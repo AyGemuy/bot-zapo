@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/news/kompas (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "news/kompas",
-  name: "kompas",
-  versions: [1, 2],
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Kompas"
-};
+const API = {"id":"news/kompas","name":"kompas","versions":[1,2],"v":{"1":{"params":[],"required":[]},"2":{"params":[],"required":[]}},"params":[],"required":[],"primary":null,"image":null,"title":"Kompas"};
 
 export default {
   name: "kompas",

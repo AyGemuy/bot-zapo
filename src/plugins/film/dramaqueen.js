@@ -1,42 +1,13 @@
-// @generated wudysoft-api — /api/film/dramaqueen (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/film/drama-queen (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "film/dramaqueen",
-  name: "dramaqueen",
-  params: ["action"],
-  required: ["action"],
-  actions: [
-    "upcoming",
-    "list",
-    "by_genre",
-    "recommend",
-    "actors",
-    "detail",
-    "ep_detail",
-    "related",
-    "actor_detail",
-    "history",
-    "popular",
-    "search",
-    "filter",
-    "stats",
-    "dh_list",
-    "dh_detail",
-    "dh_popular",
-    "dh_ep",
-    "dh_search"
-  ],
-  primary: null,
-  image: null,
-  title: "Dramaqueen"
-};
+const API = {"id":"film/drama-queen","name":"dramaqueen","params":["action","genre","id","user_id","query","ep"],"required":["action"],"actions":["upcoming","list","by_genre","recommend","actors","detail","ep_detail","related","actor_detail","history","popular","search","filter","stats","dh_list","dh_detail","dh_popular","dh_ep","dh_search"],"primary":"query","image":null,"title":"Drama Queen"};
 
 export default {
   name: "dramaqueen",
-  aliases: [],
-  description: "Dramaqueen (API film)",
-  example: "dramaqueen",
+  aliases: ["drama-queen"],
+  description: "Drama Queen (API film)",
+  example: "dramaqueen <query>",
   category: "Film",
   limit: false,
   nsfw: false,

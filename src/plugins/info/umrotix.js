@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/islami/umrotix (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "islami/umrotix",
-  name: "umrotix",
-  params: ["type", "surah", "ayat", "q"],
-  required: [],
-  primary: "q",
-  image: null,
-  title: "Umrotix"
-};
+const API = {"id":"islami/umrotix","name":"umrotix","params":["type","surah","ayat","q"],"required":[],"primary":"q","image":null,"title":"Umrotix"};
 
 export default {
   name: "umrotix",

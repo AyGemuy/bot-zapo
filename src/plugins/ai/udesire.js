@@ -1,22 +1,13 @@
 // @generated wudysoft-api — /api/ai/udesire (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/udesire",
-  name: "udesire",
-  params: ["action"],
-  required: ["action"],
-  actions: ["model", "chat", "image"],
-  primary: null,
-  image: null,
-  title: "Udesire"
-};
+const API = {"id":"ai/udesire","name":"udesire","params":["action","type","prompt"],"required":["action"],"actions":["model","chat","image"],"primary":"prompt","image":null,"title":"Udesire"};
 
 export default {
   name: "udesire",
   aliases: [],
   description: "Udesire (API ai)",
-  example: "udesire",
+  example: "udesire <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

@@ -1,3 +1,4 @@
+import { autobind } from "@/helper/autobind.js";
 // Inti RPG: satu sumber untuk skema inventory, rumus level/exp, dan fungsi tambah/ambil item.
 // Dipakai handler, db, helper dan semua plugin RPG agar data tetap sinkron.
 
@@ -59,8 +60,7 @@ const ITEMS = {
 
 class RpgService {
   constructor() {
-    for (const k of ["defaultInventory", "ensure", "count", "has", "add", "take", "expNeeded", "levelUp", "gainExp", "gainMoney", "spend", "findItem", "itemInfo", "profile"])
-      this[k] = this[k].bind(this);
+    autobind(this, ["defaultInventory", "ensure", "count", "has", "add", "take", "expNeeded", "levelUp", "gainExp", "gainMoney", "spend", "findItem", "itemInfo", "profile"]);
   }
 
   defaultInventory() {

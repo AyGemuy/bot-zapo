@@ -6,6 +6,7 @@ import * as jidMod from "@/helper/utils/wa.js";
 import { proto } from "@/helper/utils/wa.js";
 import { SESSION } from "@/core/paths.js";
 
+import { RT } from "@/core/runtime.js";
 // Menerjemahkan event WaClient (zapo) menjadi event ringkas pada sock.ev
 
 const REVOKE = 0,
@@ -498,7 +499,7 @@ function attachEvents(sock) {
     });
   }
   ZAPO_PASSTHROUGH.forEach(forward);
-  if (process.env.ZAPO_DEBUG_EVENTS === "1") ZAPO_DEBUG_EVENTS.forEach(forward);
+  if (RT.debugEvents) ZAPO_DEBUG_EVENTS.forEach(forward);
 }
 
 export { toWebMessage, HARD_LOGOUT_REASONS, ZAPO_PASSTHROUGH, ZAPO_DEBUG_EVENTS, attachEvents };

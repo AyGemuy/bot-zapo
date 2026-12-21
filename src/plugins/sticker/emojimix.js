@@ -70,7 +70,7 @@ export default {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const res = await axios.get(
-        `${app.config?.api?.wudysoft}/api/misc/emojimix/v4?emoji=${encodeURIComponent(finalEmoji)}`,
+        `${app.config?.api?.wudysoft}/api/maker/emojimix/v4?emoji=${encodeURIComponent(finalEmoji)}`,
         {
           responseType: "arraybuffer",
           headers: {

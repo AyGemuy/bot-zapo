@@ -3,6 +3,7 @@
 // jadi gaya bisa diganti sekali lewat `.settemplate` dan ikut tema teks aktif (garis, bullet, huruf).
 import * as custom from "@/core/custom.js";
 
+import { autobind } from "@/helper/autobind.js";
 const KINDS = {
   ok: { icon: "✅", title: "Berhasil" },
   fail: { icon: "❌", title: "Terjadi kendala" },
@@ -21,7 +22,7 @@ const STYLES = {
 /** template: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class TemplateService {
   constructor() {
-    for (const k of ["getTemplate", "setTemplate", "render"]) this[k] = this[k].bind(this);
+    autobind(this, ["getTemplate", "setTemplate", "render"]);
   }
 
   getTemplate() {

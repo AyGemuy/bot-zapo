@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/ai/askaiquestions (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/ask-ai-questions (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/askaiquestions",
-  name: "askaiquestions",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Askaiquestions"
-};
+const API = {"id":"ai/ask-ai-questions","name":"askaiquestions","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Ask Ai Questions"};
 
 export default {
   name: "askaiquestions",
-  aliases: [],
-  description: "Askaiquestions (API ai)",
+  aliases: ["ask-ai-questions"],
+  description: "Ask Ai Questions (API ai)",
   example: "askaiquestions <prompt>",
   category: "AI",
   limit: true,

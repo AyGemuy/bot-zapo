@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/other/artikata (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/info/arti-kata (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "other/artikata",
-  name: "other-artikata",
-  params: ["text"],
-  required: [],
-  primary: "text",
-  image: null,
-  title: "Artikata"
-};
+const API = {"id":"info/arti-kata","name":"other-artikata","params":["text"],"required":[],"primary":"text","image":null,"title":"Arti Kata"};
 
 export default {
   name: "other-artikata",
-  aliases: ["otherartikata"],
-  description: "Artikata (API other)",
+  aliases: ["otherartikata","arti-kata"],
+  description: "Arti Kata (API info)",
   example: "other-artikata <text>",
   category: "Info",
   limit: false,

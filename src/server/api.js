@@ -329,7 +329,6 @@ function botNumbers() {
     );
     if (d.length >= 6) set.add(d);
   }
-  add(process.env.PAIRING_NUMBER);
   add(app.config?.pairing?.number);
   add(app.config?.pairingNumber);
   add(savedNumber());
@@ -351,7 +350,7 @@ function session() {
   const p = app.runtime.pairing;
   const known =
     digits(
-      process.env.PAIRING_NUMBER || app.config?.pairing?.number || app.config?.pairingNumber
+      app.config?.pairing?.number || app.config?.pairingNumber
     ) || savedNumber();
   return {
     registered: p.registered,
@@ -387,7 +386,7 @@ async function sessionPair({ body }) {
   let number =
     digits(body.number) ||
     digits(
-      process.env.PAIRING_NUMBER || app.config?.pairing?.number || app.config?.pairingNumber
+      app.config?.pairing?.number || app.config?.pairingNumber
     ) ||
     savedNumber();
   if (number.startsWith("0")) number = "62" + number.slice(1);
@@ -861,7 +860,7 @@ function settings() {
     web: app.runtime.web,
     env: {
       node: process.version,
-      tz: process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone
     }
   };
 }

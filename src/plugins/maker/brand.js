@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/maker/brand (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/maker/brand
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/brand",
-  name: "brand",
-  params: ["id", "text"],
-  required: [],
-  primary: "text",
-  image: null,
-  title: "Brand"
-};
+const API = {"id":"maker/brand","name":"brand","params":["id","text"],"required":[],"primary":"text","image":null,"title":"Brand","kind":"image"};
 
 export default {
   name: "brand",
@@ -20,7 +12,6 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

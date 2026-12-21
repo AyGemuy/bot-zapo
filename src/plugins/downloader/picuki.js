@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/download/picuki
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/picuki",
-  name: "picuki",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Picuki",
-  kind: "data",
-  resp: ["success", "error", "output"]
-};
+const API = {"id":"download/picuki","name":"picuki","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Picuki","kind":"data","resp":["success","error","output"]};
 
 export default {
   name: "picuki",

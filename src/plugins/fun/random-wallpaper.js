@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/random/wallpaper (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/random/wallpaper
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "random/wallpaper",
-  name: "random-wallpaper",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Wallpaper"
-};
+const API = {"id":"random/wallpaper","name":"random-wallpaper","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Wallpaper","kind":"image"};
 
 export default {
   name: "random-wallpaper",
@@ -20,7 +12,6 @@ export default {
   limit: false,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

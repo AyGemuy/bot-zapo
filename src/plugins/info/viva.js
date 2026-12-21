@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/news/viva (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "news/viva",
-  name: "viva",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Viva",
-  kind: "text",
-  resp: ["status", "message"]
-};
+const API = {"id":"news/viva","name":"viva","params":[],"required":[],"primary":null,"image":null,"title":"Viva","kind":"text","resp":["status","message"]};
 
 export default {
   name: "viva",

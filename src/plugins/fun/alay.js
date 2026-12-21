@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/fun/alay
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "fun/alay",
-  name: "alay",
-  params: ["text"],
-  required: ["text"],
-  primary: "text",
-  image: null,
-  title: "Alay",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"fun/alay","name":"alay","params":["text"],"required":["text"],"primary":"text","image":null,"title":"Alay","kind":"data","resp":["result"]};
 
 export default {
   name: "alay",

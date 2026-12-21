@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/neural4d
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/neural4d",
-  name: "neural4d",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Neural4d",
-  kind: "data",
-  resp: ["status", "result", "token"]
-};
+const API = {"id":"ai/neural4d","name":"neural4d","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Neural4d","kind":"data","resp":["status","result","token"]};
 
 export default {
   name: "neural4d",

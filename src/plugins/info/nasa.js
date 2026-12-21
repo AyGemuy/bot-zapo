@@ -1,24 +1,7 @@
 // @generated wudysoft-api — /api/info/nasa (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "info/nasa",
-  name: "nasa",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Nasa",
-  resp: [
-    "earthImage",
-    "apod",
-    "issLocation",
-    "nearEarthObjects",
-    "marsRoverPhoto",
-    "marsWeather",
-    "error"
-  ]
-};
+const API = {"id":"info/nasa","name":"nasa","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Nasa","resp":["earthImage","apod","issLocation","nearEarthObjects","marsRoverPhoto","marsWeather","error"]};
 
 export default {
   name: "nasa",

@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/gainai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/gainai",
-  name: "gainai",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Gainai",
-  resp: ["mp3"]
-};
+const API = {"id":"ai/gainai","name":"gainai","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Gainai","resp":["mp3"]};
 
 export default {
   name: "gainai",

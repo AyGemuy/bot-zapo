@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/creen (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/creen",
-  name: "creen",
-  params: ["action"],
-  required: ["action"],
-  actions: ["create", "status"],
-  primary: null,
-  image: null,
-  title: "Creen",
-  resp: ["status", "action"]
-};
+const API = {"id":"ai/creen","name":"creen","params":["action","token"],"required":["action"],"actions":["create","status"],"primary":null,"image":null,"title":"Creen","resp":["status","action"]};
 
 export default {
   name: "creen",

@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/tecuts-chat (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/tecuts-chat",
-  name: "tecuts-chat",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Tecuts Chat"
-};
+const API = {"id":"ai/tecuts-chat","name":"tecuts-chat","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Tecuts Chat"};
 
 export default {
   name: "tecuts-chat",

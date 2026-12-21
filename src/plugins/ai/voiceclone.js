@@ -4,7 +4,7 @@ import { parseFlags } from "@/helper/utils/util.js";
 import { sendPTT } from "@/media/audio.js";
 
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v63`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sound/tts/v63`,
   DEFAULT_VOICE_ID: "af_heart",
   DEFAULT_VOICE_NAME: "Heart (US Female)",
   TIMEOUT: 90000,

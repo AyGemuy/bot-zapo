@@ -4,12 +4,13 @@ import { delay as zDelay } from "zapo-js";
 
 import { app } from "@/core/state.js";
 
+import { autobind } from "@/helper/autobind.js";
 // bawaan zapo-js
 const delay = zDelay;
 /** tools: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class ToolsService {
   constructor() {
-    for (const k of ["Stringify", "getTime", "runtime", "getBuffer", "font", "newUser", "makeJid", "ensureUser", "getExpNeeded"]) this[k] = this[k].bind(this);
+    autobind(this, ["Stringify", "getTime", "runtime", "getBuffer", "font", "newUser", "makeJid", "ensureUser", "getExpNeeded"]);
   }
 
   Stringify(data, { space = 2, sort = false, filter = null } = {}) {

@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/inkeep (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/inkeep",
-  name: "inkeep",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Inkeep"
-};
+const API = {"id":"ai/inkeep","name":"inkeep","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Inkeep"};
 
 export default {
   name: "inkeep",

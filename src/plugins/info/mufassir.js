@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/islami/mufassir (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "islami/mufassir",
-  name: "mufassir",
-  params: ["kitabId", "page"],
-  required: ["kitabId"],
-  primary: "kitabId",
-  image: null,
-  title: "Mufassir"
-};
+const API = {"id":"islami/mufassir","name":"mufassir","params":["kitabId","page"],"required":["kitabId"],"primary":"kitabId","image":null,"title":"Mufassir"};
 
 export default {
   name: "mufassir",

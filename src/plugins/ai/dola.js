@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/dola (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/dola",
-  name: "dola",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Dola"
-};
+const API = {"id":"ai/dola","name":"dola","params":[],"required":[],"primary":null,"image":null,"title":"Dola"};
 
 export default {
   name: "dola",

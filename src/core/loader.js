@@ -3,7 +3,6 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import chalk from "chalk";
-import chokidar from "chokidar";
 
 import { ui } from "@/ui/ui.js";
 
@@ -11,6 +10,7 @@ import { detectCategory } from "@/core/categories.js";
 import { app } from "@/core/state.js";
 import { PLUGINS } from "@/core/paths.js";
 
+import { RT } from "@/core/runtime.js";
 // execute({ sock, ctx, msg, ... }) → true; execute(sock, ctx, msg) (gaya lama) → false
 function isObjStyle(fn) {
   if (typeof fn !== "function" || fn.length > 1) return false;
@@ -294,7 +294,7 @@ class CommandLoader {
     this._ensureDir();
     const files = this._walkDir(this.pluginsDir);
     const t0 = Date.now(),
-      tty = process.stdout.isTTY && !process.env.NO_COLOR;
+      tty = process.stdout.isTTY && !RT.noColor;
     this._quiet = true;
     this._errors = [];
     let cmds = 0,
@@ -307,7 +307,7 @@ class CommandLoader {
         (i / Math.max(files.length, 1)) * 100,
         `memuat ${i}/${files.length} berkas`
       );
-      if (!tty || (!ui.done && process.env.LOG_CLEAR !== "0")) return; // panel startup sudah menampilkan progres
+      if (!tty || (!ui.done && RT.logClear)) return; // panel startup sudah menampilkan progres
       const W = 24,
         f = Math.round((W * i) / Math.max(files.length, 1));
       process.stdout.write(
@@ -343,25 +343,63 @@ class CommandLoader {
   watch() {
     if (this.watcher) return;
     this._ensureDir();
-    this.watcher = chokidar.watch(this.pluginsDir, {
-      ignoreInitial: true,
-      persistent: true,
-      depth: 5,
-      awaitWriteFinish: {
-        stabilityThreshold: 300,
-        pollInterval: 100
+    // fs.watch bawaan Node (rekursif); menggantikan chokidar. rename = tambah/hapus, change = ubah.
+    const known = new Set();
+    const walk = dir => {
+      try {
+        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fp = path.join(dir, e.name);
+          if (e.isDirectory()) walk(fp);
+          else if (fp.endsWith(".js")) known.add(fp);
+        }
+      } catch {}
+    };
+    walk(this.pluginsDir);
+    const onChange = fp => {
+      this._debounce(
+        fp,
+        () => {
+          const exists = fs.existsSync(fp);
+          if (!exists) {
+            if (known.delete(fp)) this.unloadPlugin(fp);
+          } else if (!known.has(fp)) {
+            known.add(fp);
+            this.loadPlugin(fp);
+          } else this.reloadPlugin(fp);
+        },
+        300
+      );
+    };
+    const viaChokidar = RT.loaderWatch === "chokidar";
+    if (!viaChokidar) {
+      try {
+        this.watcher = fs.watch(this.pluginsDir, { recursive: true, persistent: true }, (event, name) => {
+          if (!name || !String(name).endsWith(".js")) return;
+          onChange(path.join(this.pluginsDir, String(name)));
+        });
+        this.watcher.on("error", () => this._watchChokidar(onChange));
+        return;
+      } catch {
+        // fs.watch rekursif tak tersedia di platform ini → cadangan chokidar
       }
-    });
-    this.watcher
-      .on("add", fp => {
-        if (fp.endsWith(".js")) this._debounce(fp, () => this.loadPlugin(fp));
+    }
+    this._watchChokidar(onChange);
+  }
+  /** Cadangan: chokidar (optionalDependencies). Diam bila tak terpasang. */
+  _watchChokidar(onChange) {
+    if (this._chok) return;
+    this._chok = true;
+    try {
+      this.watcher?.close?.();
+    } catch {}
+    import("chokidar")
+      .then(({ default: chokidar }) => {
+        const w = chokidar.watch(this.pluginsDir, { ignoreInitial: true });
+        for (const ev of ["add", "change", "unlink"]) w.on(ev, fp => String(fp).endsWith(".js") && onChange(fp));
+        w.on("error", () => {});
+        this.watcher = w;
       })
-      .on("change", fp => {
-        if (fp.endsWith(".js")) this._debounce(fp, () => this.reloadPlugin(fp));
-      })
-      .on("unlink", fp => {
-        if (fp.endsWith(".js")) this._debounce(fp, () => this.unloadPlugin(fp));
-      });
+      .catch(() => {});
   }
   getCommand(name) {
     if (!name) return undefined;

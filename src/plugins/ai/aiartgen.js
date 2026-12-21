@@ -1,23 +1,13 @@
-// @generated wudysoft-api — /api/ai/aiartgen (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/ai-art-gen (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/aiartgen",
-  name: "aiartgen",
-  params: ["action"],
-  required: ["action"],
-  actions: ["generate", "status"],
-  primary: null,
-  image: null,
-  title: "Aiartgen",
-  resp: ["status", "action"]
-};
+const API = {"id":"ai/ai-art-gen","name":"aiartgen","params":["action","prompt","state"],"required":["action"],"actions":["generate","status"],"primary":"prompt","image":null,"title":"Ai Art Gen","resp":["status","action"]};
 
 export default {
   name: "aiartgen",
-  aliases: [],
-  description: "Aiartgen (API ai)",
-  example: "aiartgen",
+  aliases: ["ai-art-gen"],
+  description: "Ai Art Gen (API ai)",
+  example: "aiartgen <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

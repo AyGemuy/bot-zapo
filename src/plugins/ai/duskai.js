@@ -1,23 +1,13 @@
 // @generated wudysoft-api — /api/ai/duskai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/duskai",
-  name: "duskai",
-  params: ["action"],
-  required: ["action"],
-  actions: ["search", "chat"],
-  primary: null,
-  image: null,
-  title: "Duskai",
-  resp: ["action"]
-};
+const API = {"id":"ai/duskai","name":"duskai","params":["action","query","prompt"],"required":["action"],"actions":["search","chat"],"primary":"prompt","image":null,"title":"Duskai","resp":["action"]};
 
 export default {
   name: "duskai",
   aliases: [],
   description: "Duskai (API ai)",
-  example: "duskai",
+  example: "duskai <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

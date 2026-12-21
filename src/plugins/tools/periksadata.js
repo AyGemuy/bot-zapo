@@ -1,31 +1,12 @@
-// @generated wudysoft-api — /api/tools/periksadata (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/tools/periksa-data (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/periksadata",
-  name: "periksadata",
-  params: ["email"],
-  required: ["email"],
-  primary: "email",
-  image: null,
-  title: "Periksadata",
-  kind: "text",
-  resp: [
-    "email",
-    "status",
-    "message",
-    "totalIncidents",
-    "totalDataLeaked",
-    "breaches",
-    "recommendations",
-    "error"
-  ]
-};
+const API = {"id":"tools/periksa-data","name":"periksadata","params":["email"],"required":["email"],"primary":"email","image":null,"title":"Periksa Data","kind":"text","resp":["email","status","message","totalIncidents","totalDataLeaked","breaches","recommendations","error"]};
 
 export default {
   name: "periksadata",
-  aliases: [],
-  description: "Periksadata (API tools)",
+  aliases: ["periksa-data"],
+  description: "Periksa Data (API tools)",
   example: "periksadata <email>",
   category: "Tools",
   limit: false,

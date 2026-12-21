@@ -1,33 +1,13 @@
-// @generated wudysoft-api — /api/search/wallpaper/4kwallpapers (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/search/wallpaper/4k-wallpapers (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/wallpaper/4kwallpapers",
-  name: "wallpaper-4kwallpapers",
-  params: ["action"],
-  required: ["action"],
-  actions: [
-    "home",
-    "popular",
-    "featured",
-    "random",
-    "collections",
-    "category",
-    "tag",
-    "search",
-    "detail"
-  ],
-  primary: null,
-  image: null,
-  title: "Wallpaper 4kwallpapers",
-  resp: ["action"]
-};
+const API = {"id":"search/wallpaper/4k-wallpapers","name":"wallpaper-4kwallpapers","params":["action","page","slug","category","tag","query","q","keyword","url","link"],"required":[],"actions":["home","popular","featured","random","collections","category","tag","search","detail"],"primary":"query","image":null,"title":"Wallpaper 4k Wallpapers","resp":["action"]};
 
 export default {
   name: "wallpaper-4kwallpapers",
-  aliases: ["wallpaper4kwallpapers"],
-  description: "Wallpaper 4kwallpapers (API search)",
-  example: "wallpaper-4kwallpapers",
+  aliases: ["wallpaper4kwallpapers","wallpaper-4k-wallpapers"],
+  description: "Wallpaper 4k Wallpapers (API search)",
+  example: "wallpaper-4kwallpapers <query>",
   category: "Search",
   limit: false,
   nsfw: false,

@@ -11,6 +11,7 @@ import axios from "axios";
 import * as ffmpeg from "@/media/ffmpeg.js";
 import { renderHtml } from "@/render/index.js";
 
+import { TtlMap } from "@/helper/ttlmap.js";
 const run = promisify(execFile);
 
 const stats = { hits: 0, fail: 0, last: null };
@@ -58,7 +59,7 @@ const ROUTES = [
   [/\/maker\/brat\/v1/, { out: "image", draw: brat, kind: "brat" }]
 ];
 
-const health = new Map(); // kind -> { ok, at } — hindari probe tiap menu/level-up
+const health = new TtlMap({ max: 64, ttl: 10 * 60e3 }); // kind -> { ok, at } — hindari probe tiap menu/level-up
 
 const HEALTH_TTL = 6e4;
 

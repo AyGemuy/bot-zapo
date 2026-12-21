@@ -3,7 +3,7 @@ import axios from "axios";
 import * as exifMod from "@/media/exif.js";
 import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/sticker/stickerbox`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sticker/sticker-box`,
   TIMEOUT: 3e4,
   API_TIMEOUT: 6e4,
   USER_AGENT:

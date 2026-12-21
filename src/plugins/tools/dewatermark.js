@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/tools/dewatermark
+// @generated wudysoft-api — /api/tools/de-watermark
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/dewatermark",
-  name: "dewatermark",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Dewatermark",
-  kind: "data",
-  resp: ["url", "error"]
-};
+const API = {"id":"tools/de-watermark","name":"dewatermark","params":["url"],"required":["url"],"primary":"url","image":null,"title":"De Watermark","kind":"data","resp":["url","error"]};
 
 export default {
   name: "dewatermark",
-  aliases: [],
-  description: "Dewatermark (API tools)",
+  aliases: ["de-watermark"],
+  description: "De Watermark (API tools)",
   example: "dewatermark <url>",
   category: "Tools",
   limit: false,

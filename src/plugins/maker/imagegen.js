@@ -1,21 +1,12 @@
-// @generated wudysoft-api — /api/canvas/imagegen (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/canvas/image-gen (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "canvas/imagegen",
-  name: "imagegen",
-  params: ["type", "json", "format"],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Imagegen",
-  resp: ["status", "type", "contentType", "base64"]
-};
+const API = {"id":"canvas/image-gen","name":"imagegen","params":["type","json","format"],"required":[],"primary":null,"image":null,"title":"Image Gen","resp":["status","type","contentType","base64"]};
 
 export default {
   name: "imagegen",
-  aliases: [],
-  description: "Imagegen (API canvas)",
+  aliases: ["image-gen"],
+  description: "Image Gen (API canvas)",
   example: "imagegen",
   category: "Maker",
   limit: true,

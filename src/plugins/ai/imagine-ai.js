@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/imagine-ai
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/imagine-ai",
-  name: "imagine-ai",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Imagine Ai",
-  kind: "data",
-  resp: ["status", "action", "result"]
-};
+const API = {"id":"ai/imagine-ai","name":"imagine-ai","params":[],"required":[],"primary":null,"image":null,"title":"Imagine Ai","kind":"data","resp":["status","action","result"]};
 
 export default {
   name: "imagine-ai",

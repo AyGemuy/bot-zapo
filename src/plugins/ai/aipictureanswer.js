@@ -1,7 +1,7 @@
 import axios from "axios";
 
 import { upload } from "@/media/upload.js";
-const API_URL = `${app.config?.api?.wudysoft}/api/ai/aipictureanswer`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/ai-picture-answer`;
 const CONFIG = {
   TIMEOUT: 9e4,
   USER_AGENT:

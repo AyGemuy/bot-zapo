@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/sound/voice (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "sound/voice",
-  name: "voice",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Voice"
-};
+const API = {"id":"sound/voice","name":"voice","params":[],"required":[],"primary":null,"image":null,"title":"Voice"};
 
 export default {
   name: "voice",

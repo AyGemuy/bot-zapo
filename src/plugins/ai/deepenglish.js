@@ -1,23 +1,13 @@
-// @generated wudysoft-api — /api/ai/deepenglish
+// @generated wudysoft-api — /api/ai/deep-english
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/deepenglish",
-  name: "deepenglish",
-  params: ["prompt", "instruction"],
-  required: [],
-  primary: "prompt",
-  image: null,
-  title: "Deepenglish",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/deep-english","name":"deepenglish","params":["prompt","instruction","query"],"required":["query"],"method":"get","primary":"query","image":null,"title":"Deep English","kind":"data","resp":["result"]};
 
 export default {
   name: "deepenglish",
-  aliases: [],
-  description: "Deepenglish (API ai)",
-  example: "deepenglish <prompt>",
+  aliases: ["deep-english"],
+  description: "Deep English (API ai)",
+  example: "deepenglish <query>",
   category: "AI",
   limit: true,
   nsfw: false,

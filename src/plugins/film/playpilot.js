@@ -1,36 +1,13 @@
-// @generated wudysoft-api — /api/film/playpilot (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/film/play-pilot (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "film/playpilot",
-  name: "playpilot",
-  params: ["action"],
-  required: ["action"],
-  actions: [
-    "browse",
-    "notifications",
-    "trailers",
-    "playlists",
-    "most_watchlisted",
-    "playlist_detail",
-    "latest_rated",
-    "profiles",
-    "boost",
-    "search",
-    "title_detail",
-    "profile"
-  ],
-  primary: null,
-  image: null,
-  title: "Playpilot",
-  resp: ["success", "action", "timestamp"]
-};
+const API = {"id":"film/play-pilot","name":"playpilot","params":["action","playlistId","query","sids"],"required":["action"],"actions":["browse","notifications","trailers","playlists","most_watchlisted","playlist_detail","latest_rated","profiles","boost","search","title_detail","profile"],"primary":"query","image":null,"title":"Play Pilot","resp":["success","action","timestamp"]};
 
 export default {
   name: "playpilot",
-  aliases: [],
-  description: "Playpilot (API film)",
-  example: "playpilot",
+  aliases: ["play-pilot"],
+  description: "Play Pilot (API film)",
+  example: "playpilot <query>",
   category: "Film",
   limit: false,
   nsfw: false,

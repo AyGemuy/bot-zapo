@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/download/luluvid
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/luluvid",
-  name: "luluvid",
-  params: ["url", "output"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Luluvid",
-  kind: "data",
-  resp: ["success", "result"]
-};
+const API = {"id":"download/luluvid","name":"luluvid","params":["url","output"],"required":[],"primary":"url","image":null,"title":"Luluvid","kind":"data","resp":["success","result"]};
 
 export default {
   name: "luluvid",

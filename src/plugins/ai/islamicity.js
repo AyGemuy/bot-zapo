@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/islamicity (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/islamicity",
-  name: "islamicity",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Islamicity"
-};
+const API = {"id":"ai/islamicity","name":"islamicity","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Islamicity"};
 
 export default {
   name: "islamicity",

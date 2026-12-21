@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/film/dramawave
+// @generated wudysoft-api — /api/film/drama-wave
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "film/dramawave",
-  name: "dramawave",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Dramawave",
-  kind: "data",
-  resp: ["status", "action", "value", "result"]
-};
+const API = {"id":"film/drama-wave","name":"dramawave","params":["action"],"required":["action"],"primary":null,"image":null,"title":"Drama Wave","kind":"data","resp":["status","action","value","result"]};
 
 export default {
   name: "dramawave",
-  aliases: [],
-  description: "Dramawave (API film)",
+  aliases: ["drama-wave"],
+  description: "Drama Wave (API film)",
   example: "dramawave",
   category: "Film",
   limit: false,

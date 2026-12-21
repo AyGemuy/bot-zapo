@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/ai/ooai (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/ooai
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/ooai",
-  name: "ooai",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Ooai"
-};
+const API = {"id":"ai/ooai","name":"ooai","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Ooai","kind":"data","resp":["result"]};
 
 export default {
   name: "ooai",
@@ -20,7 +12,6 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

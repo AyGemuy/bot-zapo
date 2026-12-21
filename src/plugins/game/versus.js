@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/game/versus
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "game/versus",
-  name: "versus",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Versus",
-  kind: "image",
-  resp: ["success", "winner", "highScore", "image", "theme", "players", "error"]
-};
+const API = {"id":"game/versus","name":"versus","params":[],"required":[],"primary":null,"image":null,"title":"Versus","kind":"image","resp":["success","winner","highScore","image","theme","players","error"]};
 
 export default {
   name: "versus",

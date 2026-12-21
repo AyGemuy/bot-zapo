@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/metir (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/metir",
-  name: "metir",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Metir",
-  resp: ["email", "pass", "is_new", "error"]
-};
+const API = {"id":"ai/metir","name":"metir","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Metir","resp":["email","pass","is_new","error"]};
 
 export default {
   name: "metir",

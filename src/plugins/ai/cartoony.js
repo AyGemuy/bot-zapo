@@ -1,27 +1,17 @@
-// @generated wudysoft-api — /api/ai/cartoony (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/cartoony
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/cartoony",
-  name: "cartoony",
-  params: ["action"],
-  required: ["action"],
-  actions: ["generate", "styles"],
-  primary: null,
-  image: null,
-  title: "Cartoony"
-};
+const API = {"id":"ai/cartoony","name":"cartoony","params":["action","prompt"],"required":["action"],"actions":["generate","styles"],"primary":"prompt","image":null,"title":"Cartoony","kind":"image"};
 
 export default {
   name: "cartoony",
   aliases: [],
   description: "Cartoony (API ai)",
-  example: "cartoony",
+  example: "cartoony <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

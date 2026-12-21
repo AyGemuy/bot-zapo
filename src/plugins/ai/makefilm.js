@@ -1,23 +1,13 @@
-// @generated wudysoft-api — /api/ai/makefilm (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/make-film (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/makefilm",
-  name: "makefilm",
-  params: ["action"],
-  required: ["action"],
-  actions: ["txt2vid", "img2vid", "status"],
-  primary: null,
-  image: null,
-  title: "Makefilm",
-  resp: ["task_id", "error"]
-};
+const API = {"id":"ai/make-film","name":"makefilm","params":["action","prompt","imageUrl","task_id"],"required":["action"],"actions":["txt2vid","img2vid","status"],"primary":"prompt","image":"imageUrl","title":"Make Film","resp":["task_id","error"]};
 
 export default {
   name: "makefilm",
-  aliases: [],
-  description: "Makefilm (API ai)",
-  example: "makefilm",
+  aliases: ["make-film"],
+  description: "Make Film (API ai)",
+  example: "makefilm <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

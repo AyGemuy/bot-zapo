@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/search/pexels (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/pexels",
-  name: "pexels",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Pexels"
-};
+const API = {"id":"search/pexels","name":"pexels","params":[],"required":[],"primary":null,"image":null,"title":"Pexels"};
 
 export default {
   name: "pexels",

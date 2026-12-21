@@ -1,24 +1,13 @@
 // @generated wudysoft-api — /api/ai/talkie
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/talkie",
-  name: "talkie",
-  params: ["action"],
-  required: [],
-  actions: ["chat", "search"],
-  primary: null,
-  image: null,
-  title: "Talkie",
-  kind: "data",
-  resp: ["success", "result"]
-};
+const API = {"id":"ai/talkie","name":"talkie","params":["action","prompt","query"],"required":[],"actions":["chat","search"],"primary":"prompt","image":null,"title":"Talkie","kind":"data","resp":["success","result"]};
 
 export default {
   name: "talkie",
   aliases: [],
   description: "Talkie (API ai)",
-  example: "talkie",
+  example: "talkie <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

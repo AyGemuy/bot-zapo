@@ -1,21 +1,12 @@
-// @generated wudysoft-api — /api/tools/makestickers (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/tools/make-stickers (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/makestickers",
-  name: "makestickers",
-  params: ["action"],
-  required: [],
-  actions: ["search", "detail", "create"],
-  primary: null,
-  image: null,
-  title: "Makestickers"
-};
+const API = {"id":"tools/make-stickers","name":"makestickers","params":["action"],"required":[],"actions":["search","detail","create"],"primary":null,"image":null,"title":"Make Stickers"};
 
 export default {
   name: "makestickers",
-  aliases: [],
-  description: "Makestickers (API tools)",
+  aliases: ["make-stickers"],
+  description: "Make Stickers (API tools)",
   example: "makestickers",
   category: "Tools",
   limit: false,

@@ -1,21 +1,12 @@
-// @generated wudysoft-api — /api/anime/usagipoi (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/anime/usagi-poi (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/usagipoi",
-  name: "usagipoi",
-  params: ["action", "query", "url"],
-  required: [],
-  actions: ["search", "detail", "download"],
-  primary: "query",
-  image: null,
-  title: "Usagipoi"
-};
+const API = {"id":"anime/usagi-poi","name":"usagipoi","params":["action","query","url"],"required":[],"actions":["search","detail","download"],"primary":"query","image":null,"title":"Usagi Poi"};
 
 export default {
   name: "usagipoi",
-  aliases: [],
-  description: "Usagipoi (API anime)",
+  aliases: ["usagi-poi"],
+  description: "Usagi Poi (API anime)",
   example: "usagipoi <query>",
   category: "Anime",
   limit: false,

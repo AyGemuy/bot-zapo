@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/turbochat
+// @generated wudysoft-api — /api/ai/turbo-chat
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/turbochat",
-  name: "turbochat",
-  params: ["prompt", "type"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Turbochat",
-  kind: "data",
-  resp: ["result", "base64", "type", "error"]
-};
+const API = {"id":"ai/turbo-chat","name":"turbochat","params":["prompt","type"],"required":["prompt"],"primary":"prompt","image":null,"title":"Turbo Chat","kind":"image","resp":["result","base64","type","error"]};
 
 export default {
   name: "turbochat",
-  aliases: [],
-  description: "Turbochat (API ai)",
+  aliases: ["turbo-chat"],
+  description: "Turbo Chat (API ai)",
   example: "turbochat <prompt>",
   category: "AI",
   limit: true,

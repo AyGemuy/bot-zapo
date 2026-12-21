@@ -21,7 +21,9 @@ import { app } from "@/core/state.js";
 import { LEVEL_GAIN, expNeeded } from "@/rpg/core.js";
 import { msgTypeLabel } from "@/helper/utils/util.js";
 
-const cooldowns = new Map();
+import { TtlMap } from "@/helper/ttlmap.js";
+import { RT } from "@/core/runtime.js";
+const cooldowns = new TtlMap({ max: 20000, ttl: 15 * 60e3 });
 app.caches.avatar ||= new Map();
 const AVATAR_CACHE_TTL = 30 * 60 * 1e3;
 function withTimeout(promise, ms = 2e3) {
@@ -63,19 +65,8 @@ async function cachedAvatar(sock, jid, fallback = null) {
     return fallback;
   }
 }
-setInterval(
-  () => {
-    const now = Date.now();
-    for (const [k, v] of cooldowns.entries()) {
-      if (now - v > 15 * 60 * 1e3) cooldowns.delete(k);
-    }
-    for (const [k, v] of userSpamMap.entries()) {
-      if (typeof v === "number" && now - v > 5 * 60 * 1e3) userSpamMap.delete(k);
-    }
-  },
-  5 * 60 * 1e3
-);
-const userSpamMap = new Map();
+// cooldowns / userSpamMap berupa TtlMap: kedaluwarsa & disapu sendiri (tanpa setInterval / setTimeout per perintah)
+const userSpamMap = new TtlMap({ max: 20000, ttl: 5 * 60e3 });
 
 function tidyMentions(list = []) {
   if (!Array.isArray(list)) return [];
@@ -448,7 +439,7 @@ function withUsage(ctx, command) {
     return orig.call(ctx, text, opts, ...rest);
   };
 }
-const _adminRefreshAt = new Map();
+const _adminRefreshAt = new TtlMap({ max: 500, ttl: 3600e3 });
 /** Ambil metadata grup terbaru (abaikan semua cache) lalu hitung ulang ctx.isAdmin/isBotAdmin. */
 async function refreshAdmins(sock, ctx, chatId) {
   const last = _adminRefreshAt.get(chatId) || 0;
@@ -466,7 +457,7 @@ async function refreshAdmins(sock, ctx, chatId) {
   } catch {}
 }
 /** Perintah yang tetap dilayani di chat yang di-banchat/mute (pembuka kunci + ban/unban). */
-const _gateSeen = new Map();
+const _gateSeen = new TtlMap({ max: 2000, ttl: 60e3 });
 /** Catatan alasan pesan non-owner diabaikan (maks 1x/menit per alasan) agar "bot diam" mudah dilacak. */
 function gateNote(msg) {
   const now = Date.now();
@@ -1073,7 +1064,6 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     }
   }
   cooldowns.set(userCdKey, now);
-  setTimeout(() => cooldowns.delete(userCdKey), cdTime);
   const nowDate = new Date();
   const time = nowDate.toLocaleTimeString("id-ID", {
     hour12: false
@@ -1247,7 +1237,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
   // config.logCommands=false (atau env LOG_COMMANDS=0) kalau dirasa terlalu ramai di grup sibuk.
   const _cmdLogOn =
     (app.config?.log?.process ?? app.config?.logCommands) !== false &&
-    process.env.LOG_COMMANDS !== "0";
+    RT.logCommands;
   const _cmdT0 = Date.now();
   const _who = (ctx.sender ?? "").split("@")[0] || "?";
   if (_cmdLogOn)

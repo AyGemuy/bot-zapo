@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/anime/donghua
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/donghua",
-  name: "anime-donghua",
-  params: ["query", "action", "url"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Donghua",
-  kind: "data",
-  resp: ["creator", "status", "msg", "data"]
-};
+const API = {"id":"anime/donghua","name":"anime-donghua","params":["query","action","url"],"required":[],"primary":"query","image":null,"title":"Donghua","kind":"data","resp":["creator","status","msg","data"]};
 
 export default {
   name: "anime-donghua",

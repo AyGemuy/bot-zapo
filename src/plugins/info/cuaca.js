@@ -516,7 +516,7 @@ export default {
     }
     try {
       await ctx.react("⏳");
-      const res = await axios.post(`${app.config?.api?.wudysoft}/api/info/cuaca/accuweather`, {
+      const res = await axios.post(`${app.config?.api?.wudysoft}/api/info/cuaca/accu-weather`, {
         query: cityQuery
       });
       const data = res.data;

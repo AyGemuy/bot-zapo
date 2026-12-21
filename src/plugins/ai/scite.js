@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/scite
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/scite",
-  name: "scite",
-  params: ["_"],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Scite",
-  kind: "data",
-  resp: ["success", "result"]
-};
+const API = {"id":"ai/scite","name":"scite","params":["_"],"required":[],"primary":null,"image":null,"title":"Scite","kind":"data","resp":["success","result"]};
 
 export default {
   name: "scite",

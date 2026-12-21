@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/fe-tool
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/fe-tool",
-  name: "fe-tool",
-  params: ["prompt", "messages", "model", "temperature", "apiKey", "system", "assistant"],
-  required: [],
-  primary: "prompt",
-  image: null,
-  title: "Fe Tool",
-  kind: "data",
-  resp: ["success", "data"]
-};
+const API = {"id":"ai/fe-tool","name":"fe-tool","params":["prompt","messages","model","temperature","apiKey","system","assistant"],"required":[],"primary":"prompt","image":null,"title":"Fe Tool","kind":"data","resp":["success","data"]};
 
 export default {
   name: "fe-tool",

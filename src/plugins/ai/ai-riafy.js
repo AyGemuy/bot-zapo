@@ -1,33 +1,13 @@
 // @generated wudysoft-api — /api/ai/riafy (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/riafy",
-  name: "ai-riafy",
-  params: ["action"],
-  required: ["action"],
-  actions: [
-    "get_styles",
-    "dreamer",
-    "raphael",
-    "age_portrait",
-    "baby_face",
-    "hair_style",
-    "couple_face_swap",
-    "portrait",
-    "color_changer",
-    "decrypt_payload"
-  ],
-  primary: null,
-  image: null,
-  title: "Riafy"
-};
+const API = {"id":"ai/riafy","name":"ai-riafy","params":["action","prompt","image","image1","image2","encrypted_payload"],"required":["action"],"actions":["get_styles","dreamer","raphael","age_portrait","baby_face","hair_style","couple_face_swap","portrait","color_changer","decrypt_payload"],"primary":"prompt","image":"image","title":"Riafy"};
 
 export default {
   name: "ai-riafy",
-  aliases: ["airiafy"],
+  aliases: ["airiafy","riafy"],
   description: "Riafy (API ai)",
-  example: "ai-riafy",
+  example: "ai-riafy <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

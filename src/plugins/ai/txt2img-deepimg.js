@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/txt2img/deepimg (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/txt2img/deepimg",
-  name: "txt2img-deepimg",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Txt2img Deepimg"
-};
+const API = {"id":"ai/txt2img/deepimg","name":"txt2img-deepimg","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Txt2img Deepimg"};
 
 export default {
   name: "txt2img-deepimg",

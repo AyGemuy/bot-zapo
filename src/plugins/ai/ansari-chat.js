@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/ansari-chat
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/ansari-chat",
-  name: "ansari-chat",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Ansari Chat",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/ansari-chat","name":"ansari-chat","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Ansari Chat","kind":"data","resp":["result"]};
 
 export default {
   name: "ansari-chat",

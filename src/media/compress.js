@@ -12,6 +12,7 @@ import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
 import * as ffmpeg from "@/media/ffmpeg.js";
 
+import { autobind } from "@/helper/autobind.js";
 const DEFAULTS = {
   image: true,
   video: false,
@@ -29,7 +30,7 @@ const LOSSLESS_AUDIO = new Set(["wav", "aiff", "flac"]);
 /** compress: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class CompressService {
   constructor() {
-    for (const k of ["compressCfg", "setCompressCfg", "psnr", "exifRot", "compressImage", "withTmp", "compressVideo", "compressAudio", "compressMedia", "autoCompress"]) this[k] = this[k].bind(this);
+    autobind(this, ["compressCfg", "setCompressCfg", "psnr", "exifRot", "compressImage", "withTmp", "compressVideo", "compressAudio", "compressMedia", "autoCompress"]);
   }
 
   /** Pengaturan aktif: bawaan ← config.js (compress) ← pengaturan runtime (.compress auto …). */

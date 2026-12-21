@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/tools/postcode (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/postcode",
-  name: "postcode",
-  params: ["lat", "lon"],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Postcode"
-};
+const API = {"id":"tools/postcode","name":"postcode","params":["lat","lon"],"required":[],"primary":null,"image":null,"title":"Postcode"};
 
 export default {
   name: "postcode",

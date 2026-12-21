@@ -3,7 +3,7 @@ import axios from "axios";
 import { parseFlags, saveDB } from "@/helper/utils/util.js";
 import { sendPTT } from "@/media/audio.js";
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v56`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sound/tts/v56`,
   DEFAULT_VOICE: "161",
   DEFAULT_VOICE_NAME: "Ardi",
   DEFAULT_LANG: "id-ID",

@@ -1,23 +1,13 @@
 // @generated wudysoft-api — /api/ai/scnet (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/scnet",
-  name: "scnet",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Scnet",
-  kind: "text",
-  resp: ["response"]
-};
+const API = {"id":"ai/scnet","name":"scnet","params":["query","model"],"required":["query"],"primary":"query","image":null,"title":"Scnet","kind":"text","resp":["response"]};
 
 export default {
   name: "scnet",
   aliases: [],
   description: "Scnet (API ai)",
-  example: "scnet",
+  example: "scnet <query>",
   category: "AI",
   limit: true,
   nsfw: false,

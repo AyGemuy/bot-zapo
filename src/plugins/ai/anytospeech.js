@@ -3,7 +3,7 @@ import axios from "axios";
 import { parseFlags, saveDB } from "@/helper/utils/util.js";
 import { sendPTT } from "@/media/audio.js";
 const CONFIG = {
-  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v54`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sound/tts/v54`,
   DEFAULT_VOICE: "Kore",
   DEFAULT_ANIME_VOICE: "anime-girl",
   DEFAULT_LANG: "english",

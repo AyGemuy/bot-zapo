@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/ai/lovescape (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/love-scape (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/lovescape",
-  name: "lovescape",
-  params: ["action"],
-  required: ["action"],
-  actions: ["chat", "image", "discover", "category"],
-  primary: null,
-  image: null,
-  title: "Lovescape"
-};
+const API = {"id":"ai/love-scape","name":"lovescape","params":["action","prompt"],"required":["action"],"actions":["chat","image","discover","category"],"primary":"prompt","image":null,"title":"Love Scape"};
 
 export default {
   name: "lovescape",
-  aliases: [],
-  description: "Lovescape (API ai)",
-  example: "lovescape",
+  aliases: ["love-scape"],
+  description: "Love Scape (API ai)",
+  example: "lovescape <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

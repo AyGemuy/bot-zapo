@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/chatgpt-2022 (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/chatgpt-2022",
-  name: "chatgpt-2022",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Chatgpt 2022"
-};
+const API = {"id":"ai/chatgpt-2022","name":"chatgpt-2022","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Chatgpt 2022"};
 
 export default {
   name: "chatgpt-2022",

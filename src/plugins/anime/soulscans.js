@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/anime/soulscans (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/anime/soul-scans (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/soulscans",
-  name: "soulscans",
-  params: ["action"],
-  required: ["action"],
-  actions: ["search", "detail", "download"],
-  primary: null,
-  image: null,
-  title: "Soulscans"
-};
+const API = {"id":"anime/soul-scans","name":"soulscans","params":["action","query","url"],"required":["action"],"actions":["search","detail","download"],"primary":"query","image":null,"title":"Soul Scans"};
 
 export default {
   name: "soulscans",
-  aliases: [],
-  description: "Soulscans (API anime)",
-  example: "soulscans",
+  aliases: ["soul-scans"],
+  description: "Soul Scans (API anime)",
+  example: "soulscans <query>",
   category: "Anime",
   limit: false,
   nsfw: false,

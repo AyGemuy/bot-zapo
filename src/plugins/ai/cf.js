@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/cf (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/cf",
-  name: "cf",
-  params: ["prompt", "messages"],
-  required: [],
-  primary: "prompt",
-  image: null,
-  title: "Cf"
-};
+const API = {"id":"ai/cf","name":"cf","params":["prompt","messages"],"required":[],"primary":"prompt","image":null,"title":"Cf"};
 
 export default {
   name: "cf",

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/tools/riafy (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/riafy",
-  name: "tools-riafy",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Riafy",
-  kind: "text",
-  resp: ["status", "code", "message", "valid_modes", "meta"]
-};
+const API = {"id":"tools/riafy","name":"tools-riafy","params":[],"required":[],"primary":null,"image":null,"title":"Riafy","kind":"text","resp":["status","code","message","valid_modes","meta"]};
 
 export default {
   name: "tools-riafy",

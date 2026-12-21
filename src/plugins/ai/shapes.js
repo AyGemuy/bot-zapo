@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/shapes (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/shapes",
-  name: "shapes",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Shapes",
-  resp: ["success", "error", "msg_id", "chat_id", "time", "details"]
-};
+const API = {"id":"ai/shapes","name":"shapes","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Shapes","resp":["success","error","msg_id","chat_id","time","details"]};
 
 export default {
   name: "shapes",

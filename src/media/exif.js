@@ -11,6 +11,7 @@ import { app } from "@/core/state.js";
 import * as ffmpegMod from "@/media/ffmpeg.js";
 import { upload } from "@/media/upload.js";
 
+import { autobind } from "@/helper/autobind.js";
 const BASE_API = app.config?.api?.wudysoft ?? "";
 const EZGIF_URL = `${BASE_API}/api/tools/ezgif`;
 const PRIMARY_REMOVEBG_API = `${BASE_API}/api/tools/remove-bg/v18`;
@@ -19,7 +20,7 @@ const FALLBACK_REMOVEBG_API = `${BASE_API}/api/tools/remove-bg/v12`;
 /** exif: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class ExifService {
   constructor() {
-    for (const k of ["isWebpBuffer", "isAnimatedWebp", "isGifBuffer", "isMp4Buffer", "spawnFFmpeg", "webpViaApi", "removeBgBuffer", "videoFilters", "buildFullExif", "exifWebp", "exifFromJson", "injectExif", "imageToWebp", "probeSec", "videoToWebp", "writeExifImg", "writeExifVid", "writeExif", "convert", "getWebpUrl"]) this[k] = this[k].bind(this);
+    autobind(this, ["isWebpBuffer", "isAnimatedWebp", "isGifBuffer", "isMp4Buffer", "spawnFFmpeg", "webpViaApi", "removeBgBuffer", "videoFilters", "buildFullExif", "exifWebp", "exifFromJson", "injectExif", "imageToWebp", "probeSec", "videoToWebp", "writeExifImg", "writeExifVid", "writeExif", "convert", "getWebpUrl"]);
   }
 
   isWebpBuffer(buf) {

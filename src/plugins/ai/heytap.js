@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/heytap
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/heytap",
-  name: "heytap",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Heytap",
-  kind: "data",
-  resp: ["result", "history"]
-};
+const API = {"id":"ai/heytap","name":"heytap","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Heytap","kind":"data","resp":["result","history"]};
 
 export default {
   name: "heytap",

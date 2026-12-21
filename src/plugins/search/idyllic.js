@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/search/idyllic (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/idyllic",
-  name: "idyllic",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Idyllic"
-};
+const API = {"id":"search/idyllic","name":"idyllic","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Idyllic"};
 
 export default {
   name: "idyllic",

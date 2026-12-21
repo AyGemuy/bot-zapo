@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/txt2img/animagine
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/txt2img/animagine",
-  name: "txt2img-animagine",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Txt2img Animagine",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/txt2img/animagine","name":"txt2img-animagine","params":[],"required":[],"primary":null,"image":null,"title":"Txt2img Animagine","kind":"data","resp":["result"]};
 
 export default {
   name: "txt2img-animagine",

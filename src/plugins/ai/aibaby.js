@@ -1,23 +1,13 @@
 // @generated wudysoft-api — /api/ai/aibaby
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/aibaby",
-  name: "aibaby",
-  params: ["ayah", "ibu", "gender"],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Aibaby",
-  kind: "image",
-  resp: ["imageUrl"]
-};
+const API = {"id":"ai/aibaby","name":"aibaby","params":["ayah","ibu","gender","fatherImageUrl","motherImageUrl"],"required":["fatherImageUrl","motherImageUrl"],"primary":"fatherImageUrl","image":null,"title":"Aibaby","kind":"image","resp":["imageUrl"]};
 
 export default {
   name: "aibaby",
   aliases: [],
   description: "Aibaby (API ai)",
-  example: "aibaby",
+  example: "aibaby <fatherImageUrl>",
   category: "AI",
   limit: true,
   nsfw: false,

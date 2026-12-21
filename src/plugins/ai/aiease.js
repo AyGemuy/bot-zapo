@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/aiease
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/aiease",
-  name: "aiease",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Aiease",
-  kind: "data",
-  resp: ["status", "result", "token", "mode"]
-};
+const API = {"id":"ai/aiease","name":"aiease","params":[],"required":[],"primary":null,"image":null,"title":"Aiease","kind":"data","resp":["status","result","token","mode"]};
 
 export default {
   name: "aiease",

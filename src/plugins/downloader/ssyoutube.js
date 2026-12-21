@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/download/ssyoutube
+// @generated wudysoft-api — /api/download/ss-youtube
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/ssyoutube",
-  name: "ssyoutube",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Ssyoutube",
-  kind: "data",
-  resp: ["success", "error", "output"]
-};
+const API = {"id":"download/ss-youtube","name":"ssyoutube","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Ss Youtube","kind":"data","resp":["success","error","output"]};
 
 export default {
   name: "ssyoutube",
-  aliases: [],
-  description: "Ssyoutube (API download)",
+  aliases: ["ss-youtube"],
+  description: "Ss Youtube (API download)",
   example: "ssyoutube <url>",
   category: "Downloader",
   limit: true,

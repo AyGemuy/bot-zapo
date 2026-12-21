@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/tools/seomator (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/seomator",
-  name: "seomator",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Seomator"
-};
+const API = {"id":"tools/seomator","name":"seomator","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Seomator"};
 
 export default {
   name: "seomator",

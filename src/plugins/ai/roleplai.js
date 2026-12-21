@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/roleplai
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/roleplai",
-  name: "roleplai",
-  params: ["prompt", "uid"],
-  required: [],
-  primary: "prompt",
-  image: null,
-  title: "Roleplai",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/roleplai","name":"roleplai","params":["prompt","uid"],"required":[],"primary":"prompt","image":null,"title":"Roleplai","kind":"data","resp":["result"]};
 
 export default {
   name: "roleplai",

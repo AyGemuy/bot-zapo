@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/percify (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/percify",
-  name: "percify",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Percify"
-};
+const API = {"id":"ai/percify","name":"percify","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Percify"};
 
 export default {
   name: "percify",

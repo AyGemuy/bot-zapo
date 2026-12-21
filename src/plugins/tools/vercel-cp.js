@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/tools/vercel-cp
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/vercel-cp",
-  name: "vercel-cp",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Vercel Cp",
-  kind: "data",
-  resp: ["status", "result"]
-};
+const API = {"id":"tools/vercel-cp","name":"vercel-cp","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Vercel Cp","kind":"data","resp":["status","result"]};
 
 export default {
   name: "vercel-cp",

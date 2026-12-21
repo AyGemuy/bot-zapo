@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/anime/animebatch
+// @generated wudysoft-api — /api/anime/anime-batch
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/animebatch",
-  name: "animebatch",
-  params: ["search", "url"],
-  required: [],
-  primary: "url",
-  image: null,
-  title: "Animebatch",
-  kind: "data",
-  resp: ["creator", "status", "data", "msg"]
-};
+const API = {"id":"anime/anime-batch","name":"animebatch","params":["search","url"],"required":[],"primary":"url","image":null,"title":"Anime Batch","kind":"data","resp":["creator","status","data","msg"]};
 
 export default {
   name: "animebatch",
-  aliases: [],
-  description: "Animebatch (API anime)",
+  aliases: ["anime-batch"],
+  description: "Anime Batch (API anime)",
   example: "animebatch <url>",
   category: "Anime",
   limit: false,

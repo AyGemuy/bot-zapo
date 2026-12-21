@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/elway
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/elway",
-  name: "elway",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Elway",
-  kind: "data",
-  resp: ["error", "result", "status", "history"]
-};
+const API = {"id":"ai/elway","name":"elway","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Elway","kind":"data","resp":["error","result","status","history"]};
 
 export default {
   name: "elway",

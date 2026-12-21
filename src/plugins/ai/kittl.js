@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/kittl (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/kittl",
-  name: "kittl",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Kittl"
-};
+const API = {"id":"ai/kittl","name":"kittl","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Kittl"};
 
 export default {
   name: "kittl",

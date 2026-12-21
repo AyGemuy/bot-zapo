@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/openindex
+// @generated wudysoft-api — /api/ai/open-index
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/openindex",
-  name: "openindex",
-  params: ["q"],
-  required: ["q"],
-  primary: "q",
-  image: null,
-  title: "Openindex",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/open-index","name":"openindex","params":["q"],"required":["q"],"primary":"q","image":null,"title":"Open Index","kind":"data","resp":["result"]};
 
 export default {
   name: "openindex",
-  aliases: [],
-  description: "Openindex (API ai)",
+  aliases: ["open-index"],
+  description: "Open Index (API ai)",
   example: "openindex <q>",
   category: "AI",
   limit: true,

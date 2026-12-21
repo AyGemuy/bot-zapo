@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/hair-style (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/hair-style",
-  name: "hair-style",
-  params: ["imageUrl"],
-  required: ["imageUrl"],
-  primary: null,
-  image: "imageUrl",
-  title: "Hair Style"
-};
+const API = {"id":"ai/hair-style","name":"hair-style","params":["imageUrl"],"required":["imageUrl"],"primary":null,"image":"imageUrl","title":"Hair Style"};
 
 export default {
   name: "hair-style",

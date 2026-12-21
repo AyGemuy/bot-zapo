@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/maker/memory (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/memory",
-  name: "memory",
-  params: ["name"],
-  required: ["name"],
-  primary: "name",
-  image: null,
-  title: "Memory"
-};
+const API = {"id":"maker/memory","name":"memory","params":["name"],"required":["name"],"primary":"name","image":null,"title":"Memory"};
 
 export default {
   name: "memory",

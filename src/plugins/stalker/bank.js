@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/stalker/bank (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "stalker/bank",
-  name: "bank",
-  params: ["rekening", "bankType"],
-  required: ["rekening", "bankType"],
-  primary: "rekening",
-  image: null,
-  title: "Bank"
-};
+const API = {"id":"stalker/bank","name":"bank","params":["rekening","bankType"],"required":["rekening","bankType"],"primary":"rekening","image":null,"title":"Bank"};
 
 export default {
   name: "bank",

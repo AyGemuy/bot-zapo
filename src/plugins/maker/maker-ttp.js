@@ -1,27 +1,17 @@
-// @generated wudysoft-api — /api/maker/ttp (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/maker/ttp
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/ttp",
-  name: "maker-ttp",
-  versions: [1, 2],
-  params: ["text", "type"],
-  required: [],
-  primary: "text",
-  image: null,
-  title: "Ttp"
-};
+const API = {"id":"maker/ttp","name":"maker-ttp","versions":[1,2],"v":{"1":{"params":["text","type"],"required":["text"],"kind":"image"},"2":{"params":[],"required":[],"kind":"image"}},"params":[],"required":[],"primary":null,"image":null,"title":"Ttp","kind":"image"};
 
 export default {
   name: "maker-ttp",
   aliases: ["makerttp"],
   description: "Ttp (API maker) · 2 versi",
-  example: "maker-ttp <text> --v 2",
+  example: "maker-ttp --v 2",
   category: "Maker",
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/searc (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/searc",
-  name: "searc",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Searc"
-};
+const API = {"id":"ai/searc","name":"searc","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Searc"};
 
 export default {
   name: "searc",

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/alisia
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/alisia",
-  name: "alisia",
-  params: ["prompt", "session_id"],
-  required: [],
-  primary: "prompt",
-  image: null,
-  title: "Alisia",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/alisia","name":"alisia","params":["prompt","session_id"],"required":[],"primary":"prompt","image":null,"title":"Alisia","kind":"data","resp":["result"]};
 
 export default {
   name: "alisia",

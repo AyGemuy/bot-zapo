@@ -1,32 +1,12 @@
-// @generated wudysoft-api — /api/anime/komikindo (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/anime/komik-indo (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/komikindo",
-  name: "komikindo",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Komikindo",
-  kind: "data",
-  resp: [
-    "mangaData",
-    "spoilerImages",
-    "relatedPosts",
-    "chapters",
-    "title",
-    "chapterDescription",
-    "prevChapterLink",
-    "nextChapterLink",
-    "chapterImages"
-  ]
-};
+const API = {"id":"anime/komik-indo","name":"komikindo","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Komik Indo","kind":"data","resp":["mangaData","spoilerImages","relatedPosts","chapters","title","chapterDescription","prevChapterLink","nextChapterLink","chapterImages"]};
 
 export default {
   name: "komikindo",
-  aliases: [],
-  description: "Komikindo (API anime)",
+  aliases: ["komik-indo"],
+  description: "Komik Indo (API anime)",
   example: "komikindo",
   category: "Anime",
   limit: false,

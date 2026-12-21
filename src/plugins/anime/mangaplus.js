@@ -1,21 +1,12 @@
-// @generated wudysoft-api — /api/anime/mangaplus (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/anime/manga-plus (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/mangaplus",
-  name: "mangaplus",
-  params: ["action"],
-  required: ["action"],
-  actions: ["manga_detail", "chapters", "chapter_detail", "search"],
-  primary: null,
-  image: null,
-  title: "Mangaplus"
-};
+const API = {"id":"anime/manga-plus","name":"mangaplus","params":["action"],"required":["action"],"actions":["manga_detail","chapters","chapter_detail","search"],"primary":null,"image":null,"title":"Manga Plus"};
 
 export default {
   name: "mangaplus",
-  aliases: [],
-  description: "Mangaplus (API anime)",
+  aliases: ["manga-plus"],
+  description: "Manga Plus (API anime)",
   example: "mangaplus",
   category: "Anime",
   limit: false,

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/stalker/discord (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "stalker/discord",
-  name: "discord",
-  versions: [1],
-  params: ["id"],
-  required: ["id"],
-  primary: "id",
-  image: null,
-  title: "Discord",
-  resp: ["timestamp", "error"]
-};
+const API = {"id":"stalker/discord","name":"discord","versions":[1],"v":{"1":{"params":["id"],"required":["id"],"resp":["timestamp","error"]}},"params":["id"],"required":["id"],"primary":"id","image":null,"title":"Discord","resp":["timestamp","error"]};
 
 export default {
   name: "discord",

@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/ai/ai-image (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/ai-image
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/ai-image",
-  name: "ai-image",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Ai Image"
-};
+const API = {"id":"ai/ai-image","name":"ai-image","params":[],"required":[],"primary":null,"image":null,"title":"Ai Image","kind":"image"};
 
 export default {
   name: "ai-image",
@@ -20,7 +12,6 @@ export default {
   limit: true,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

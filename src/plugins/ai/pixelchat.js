@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/ai/pixelchat (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/pixel-chat (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/pixelchat",
-  name: "pixelchat",
-  params: ["action"],
-  required: ["action"],
-  actions: ["search", "chat", "character"],
-  primary: null,
-  image: null,
-  title: "Pixelchat"
-};
+const API = {"id":"ai/pixel-chat","name":"pixelchat","params":["action","prompt","id"],"required":["action"],"actions":["search","chat","character"],"primary":"prompt","image":null,"title":"Pixel Chat"};
 
 export default {
   name: "pixelchat",
-  aliases: [],
-  description: "Pixelchat (API ai)",
-  example: "pixelchat",
+  aliases: ["pixel-chat"],
+  description: "Pixel Chat (API ai)",
+  example: "pixelchat <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

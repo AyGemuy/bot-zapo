@@ -5,17 +5,19 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import { promisify } from "node:util";
 
+import { autobind } from "@/helper/autobind.js";
+import { RT } from "@/core/runtime.js";
 const execFileAsync = promisify(execFile);
-const TIMEOUT_MS = Math.max(3e4, parseInt(process.env.FFMPEG_TIMEOUT_MS, 10) || 6e5);
+const TIMEOUT_MS = Math.max(3e4, RT.ffmpeg.timeoutMs || 6e5);
 const require = createRequire(import.meta.url);
 let versionP = null;
 
-// ───────────── Biner: FFMPEG_PATH / PATH sistem → paket ffmpeg-static / @ffprobe-installer (cadangan otomatis) ─────────────
+// ───────────── Biner: RT.ffmpeg.path / PATH sistem → paket ffmpeg-static / @ffprobe-installer (cadangan otomatis) ─────────────
 const bins = {};
 /** ffmpeg: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class FfmpegService {
   constructor() {
-    for (const k of ["works", "packaged", "getBinaries", "ffmpegPathSync", "ffmpegVersion", "fpsModeArgs", "slot", "release", "hasNice", "runFfmpeg", "webpFps", "probeMedia", "parseProbe", "planSync", "vSync", "aSync", "ffmpegBuffer", "probeDuration", "probeSize", "pickEncoder", "h264Args", "runEncode", "evenScale"]) this[k] = this[k].bind(this);
+    autobind(this, ["works", "packaged", "viaFluent", "spawnBuffer", "getBinaries", "ffmpegPathSync", "ffmpegVersion", "fpsModeArgs", "slot", "release", "hasNice", "runFfmpeg", "webpFps", "probeMedia", "parseProbe", "planSync", "vSync", "aSync", "ffmpegBuffer", "probeDuration", "probeSize", "pickEncoder", "h264Args", "runEncode", "evenScale"]);
   }
 
   async works(cmd) {
@@ -39,13 +41,15 @@ class FfmpegService {
   /** Lokasi biner { ffmpeg, ffprobe }: env → sistem → paket npm. Di-cache. */
   async getBinaries() {
     if (bins.ready) return bins;
-    const pick = async (envKey, sys, pkg) => {
-      for (const c of [process.env[envKey], sys, this.packaged(pkg)]) if (c && (await this.works(c))) return c;
+    const pick = async (cfgPath, sys, pkg) => {
+      for (const c of [cfgPath, sys, this.packaged(pkg)]) if (c && (await this.works(c))) return c;
       return sys; // biar gagal dengan pesan yang jelas saat dipakai
     };
-    bins.ffmpeg = await pick("FFMPEG_PATH", "ffmpeg", "ffmpeg-static");
-    bins.ffprobe = await pick("FFPROBE_PATH", "ffprobe", "@ffprobe-installer/ffprobe");
+    bins.ffmpeg = await pick(RT.ffmpeg.path, "ffmpeg", "ffmpeg-static");
+    bins.ffprobe = await pick(RT.ffmpeg.probePath, "ffprobe", "@ffprobe-installer/ffprobe");
     bins.ready = true;
+    if (!(await this.works(bins.ffmpeg)))
+      console.warn("[ FFMPEG ] ffmpeg tidak ditemukan. Pasang: apt install ffmpeg (disarankan), atau isi RT.ffmpeg.path di src/core/runtime.js, atau jalankan: npm run ffmpeg:static");
     return bins;
   }
 
@@ -230,8 +234,46 @@ class FfmpegService {
    * ffmpeg dengan masukan Buffer lewat stdin dan keluaran Buffer lewat stdout (tanpa berkas sementara).
    * args = opsi keluaran (setelah `-i pipe:0`), mis. ["-vf","scale=...","-f","webp"]. Lewat antrean + timeout.
    */
-  async ffmpegBuffer(buffer, args = [], { timeout = TIMEOUT_MS, inputArgs = [] } = {}) {
+  async ffmpegBuffer(buffer, args = [], opts = {}) {
     if (!Buffer.isBuffer(buffer)) throw new Error("Masukan ffmpegBuffer harus berupa Buffer");
+    try {
+      return await this.spawnBuffer(buffer, args, opts);
+    } catch (e) {
+      // Cadangan: fluent-ffmpeg (opsional) hanya bila proses tak bisa dijalankan; galat ffmpeg/timeout tidak diulang.
+      if (/^ffmpeg (gagal|timeout)/.test(String(e?.message))) throw e;
+      const out = await this.viaFluent(buffer, args, opts).catch(() => null);
+      if (out) return out;
+      throw e;
+    }
+  }
+
+  /** Cadangan lewat paket fluent-ffmpeg (optionalDependencies); null bila tak terpasang. */
+  async viaFluent(buffer, args = [], { inputArgs = [], timeout = TIMEOUT_MS } = {}) {
+    let fluent;
+    try {
+      fluent = require("fluent-ffmpeg");
+    } catch {
+      return null;
+    }
+    const bin = (await this.getBinaries()).ffmpeg;
+    if (bin && bin !== "ffmpeg") fluent.setFfmpegPath(bin);
+    const { Readable, PassThrough } = await import("node:stream");
+    return new Promise((resolve, reject) => {
+      const out = [];
+      const sink = new PassThrough();
+      sink.on("data", c => out.push(c));
+      const cmd = fluent(Readable.from([buffer]))
+        .inputOptions(inputArgs)
+        .outputOptions(args)
+        .on("error", reject)
+        .on("end", () => resolve(Buffer.concat(out)));
+      const t = setTimeout(() => cmd.kill("SIGKILL"), timeout);
+      t.unref?.();
+      cmd.pipe(sink, { end: true });
+    });
+  }
+
+  async spawnBuffer(buffer, args = [], { timeout = TIMEOUT_MS, inputArgs = [] } = {}) {
     await this.slot();
     try {
       const bin = (await this.getBinaries()).ffmpeg;
@@ -295,7 +337,7 @@ class FfmpegService {
 
   async pickEncoder() {
     encoderP ||= (async () => {
-      if (/^(off|0|false|no)$/i.test(process.env.FFMPEG_HW ?? "")) return "libx264";
+      if (!RT.ffmpeg.hw) return "libx264";
       const bin = (await this.getBinaries()).ffmpeg;
       const list = await execFileAsync(bin, ["-hide_banner", "-encoders"], { timeout: 15e3 }).then(
         r => String(r.stdout),
@@ -460,12 +502,12 @@ getBinaries().catch(() => {}); // pemanasan: resolusi biner berjalan sejak modul
 // Antrean: paling banyak N proses ffmpeg berjalan bersamaan (bot tetap responsif, tidak lag), prioritas CPU rendah.
 const MAX_JOBS = Math.max(
   1,
-  parseInt(process.env.FFMPEG_JOBS, 10) || Math.min(2, Math.floor(os.cpus().length / 2) || 1)
+  RT.ffmpeg.jobs || Math.min(2, Math.floor(os.cpus().length / 2) || 1)
 );
 const CORES = Math.max(1, os.cpus().length);
 const THREADS = Math.max(
   1,
-  parseInt(process.env.FFMPEG_THREADS, 10) || Math.floor(CORES / MAX_JOBS)
+  RT.ffmpeg.threads || Math.floor(CORES / MAX_JOBS)
 );
 const waiters = [];
 let running = 0;

@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/ai/choizzy (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/choizzy",
-  name: "choizzy",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Choizzy",
-  resp: ["success", "uid", "error", "info", "credits"]
-};
+const API = {"id":"ai/choizzy","name":"choizzy","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Choizzy","resp":["success","uid","error","info","credits"]};
 
 export default {
   name: "choizzy",

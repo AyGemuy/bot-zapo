@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/gpt4oso
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/gpt4oso",
-  name: "gpt4oso",
-  params: ["type", "prompt", "conversationId", "sessionId", "fileContent"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Gpt4oso",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/gpt4oso","name":"gpt4oso","params":["type","prompt","conversationId","sessionId","fileContent"],"required":[],"primary":"prompt","image":null,"title":"Gpt4oso","kind":"data","resp":["result"]};
 
 export default {
   name: "gpt4oso",

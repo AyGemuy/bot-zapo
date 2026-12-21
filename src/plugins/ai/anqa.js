@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/anqa
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/anqa",
-  name: "anqa",
-  params: ["prompt", "model"],
-  required: [],
-  primary: "prompt",
-  image: null,
-  title: "Anqa",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/anqa","name":"anqa","params":["prompt","model"],"required":[],"primary":"prompt","image":null,"title":"Anqa","kind":"data","resp":["result"]};
 
 export default {
   name: "anqa",

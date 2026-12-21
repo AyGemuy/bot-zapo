@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/multichatai
+// @generated wudysoft-api — /api/ai/multi-chat-ai
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/multichatai",
-  name: "multichatai",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Multichatai",
-  kind: "data",
-  resp: ["think", "result"]
-};
+const API = {"id":"ai/multi-chat-ai","name":"multichatai","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Multi Chat Ai","kind":"data","resp":["think","result"]};
 
 export default {
   name: "multichatai",
-  aliases: [],
-  description: "Multichatai (API ai)",
+  aliases: ["multi-chat-ai"],
+  description: "Multi Chat Ai (API ai)",
   example: "multichatai <prompt>",
   category: "AI",
   limit: true,

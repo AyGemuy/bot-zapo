@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/metaso
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/metaso",
-  name: "metaso",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Metaso",
-  kind: "text",
-  resp: ["text", "reference", "recommended", "highlights"]
-};
+const API = {"id":"ai/metaso","name":"metaso","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Metaso","kind":"text","resp":["text","reference","recommended","highlights"]};
 
 export default {
   name: "metaso",

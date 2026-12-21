@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DATA } from "@/core/paths.js";
 
+import { autobind } from "@/helper/autobind.js";
 const FILE = path.join(DATA, "pastes.json");
 const MAX_CODE = 200_000;
 const MAX_ITEMS = 2000;
@@ -35,7 +36,7 @@ let timer = null;
 /** paste: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class PasteService {
   constructor() {
-    for (const k of ["load", "save", "purge", "create", "get", "list", "remove"]) this[k] = this[k].bind(this);
+    autobind(this, ["load", "save", "purge", "create", "get", "list", "remove"]);
   }
 
   load() {

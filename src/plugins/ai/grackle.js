@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/grackle (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/grackle",
-  name: "grackle",
-  params: ["messages"],
-  required: ["messages"],
-  primary: "messages",
-  image: null,
-  title: "Grackle"
-};
+const API = {"id":"ai/grackle","name":"grackle","params":["messages"],"required":["messages"],"primary":"messages","image":null,"title":"Grackle"};
 
 export default {
   name: "grackle",

@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/ai/aiagents (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/ai-agents (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/aiagents",
-  name: "aiagents",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Aiagents"
-};
+const API = {"id":"ai/ai-agents","name":"aiagents","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Ai Agents"};
 
 export default {
   name: "aiagents",
-  aliases: [],
-  description: "Aiagents (API ai)",
+  aliases: ["ai-agents"],
+  description: "Ai Agents (API ai)",
   example: "aiagents <prompt>",
   category: "AI",
   limit: true,

@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/maker/glowtext
+// @generated wudysoft-api — /api/maker/glow-text
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/glowtext",
-  name: "glowtext",
-  params: ["effect", "text"],
-  required: [],
-  primary: "text",
-  image: null,
-  title: "Glowtext",
-  kind: "data",
-  resp: ["url"]
-};
+const API = {"id":"maker/glow-text","name":"glowtext","params":["effect","text"],"required":[],"primary":"text","image":null,"title":"Glow Text","kind":"data","resp":["url"]};
 
 export default {
   name: "glowtext",
-  aliases: [],
-  description: "Glowtext (API maker)",
+  aliases: ["glow-text"],
+  description: "Glow Text (API maker)",
   example: "glowtext <text>",
   category: "Maker",
   limit: true,

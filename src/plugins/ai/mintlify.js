@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/mintlify
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/mintlify",
-  name: "mintlify",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Mintlify",
-  kind: "data",
-  resp: ["status", "mode", "result", "threadId", "error"]
-};
+const API = {"id":"ai/mintlify","name":"mintlify","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Mintlify","kind":"data","resp":["status","mode","result","threadId","error"]};
 
 export default {
   name: "mintlify",

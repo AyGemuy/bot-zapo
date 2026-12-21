@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/tools/ip-info
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/ip-info",
-  name: "ip-info",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Ip Info",
-  kind: "text",
-  resp: ["author", "status", "message", "result"]
-};
+const API = {"id":"tools/ip-info","name":"ip-info","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Ip Info","kind":"text","resp":["author","status","message","result"]};
 
 export default {
   name: "ip-info",

@@ -1,15 +1,7 @@
-// @generated wudysoft-api — /api/random/video/girl (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/random/video/girl
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "random/video/girl",
-  name: "video-girl",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Video Girl"
-};
+const API = {"id":"random/video/girl","name":"video-girl","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Video Girl","kind":"video"};
 
 export default {
   name: "video-girl",
@@ -20,7 +12,6 @@ export default {
   limit: false,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
   async execute({ ctx }) {
     return callApi(ctx, API);
   }

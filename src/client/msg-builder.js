@@ -18,9 +18,10 @@ import { A2UI, sendA2UIWidget } from "@/ui/a2ui.js";
 import * as brand from "@/ui/brand.js";
 import { TEMPORARY } from "@/core/paths.js";
 
+import { RT } from "@/core/runtime.js";
 const Jimp = lazyRequire("jimp");
 /** Ukuran thumbnail header lokasi tombol (px, persegi). */
-const LOCATION_THUMB = Number(process.env.LOCATION_THUMB) || 150;
+const LOCATION_THUMB = RT.locationThumb;
 const MESSAGE_BUILDER_VERSION = "4.9.1";
 const CACHE_PATH = path.join(TEMPORARY, "latex_dimensions.json");
 let latexCache = new Map();

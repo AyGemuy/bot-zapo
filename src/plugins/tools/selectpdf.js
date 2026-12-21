@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/tools/selectpdf (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/tools/select-pdf (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/selectpdf",
-  name: "selectpdf",
-  params: ["html"],
-  required: [],
-  primary: "html",
-  image: null,
-  title: "Selectpdf"
-};
+const API = {"id":"tools/select-pdf","name":"selectpdf","params":["html"],"required":[],"primary":"html","image":null,"title":"Select Pdf"};
 
 export default {
   name: "selectpdf",
-  aliases: [],
-  description: "Selectpdf (API tools)",
+  aliases: ["select-pdf"],
+  description: "Select Pdf (API tools)",
   example: "selectpdf <html>",
   category: "Tools",
   limit: false,

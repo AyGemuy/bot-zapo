@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/tools/fdroid (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/fdroid",
-  name: "tools-fdroid",
-  params: ["type", "q", "url"],
-  required: [],
-  primary: "q",
-  image: null,
-  title: "Fdroid"
-};
+const API = {"id":"tools/fdroid","name":"tools-fdroid","params":["type","q","url"],"required":[],"primary":"q","image":null,"title":"Fdroid"};
 
 export default {
   name: "tools-fdroid",

@@ -16,6 +16,7 @@
 import crypto from "node:crypto";
 import { proto } from "@/client/wa/index.js";
 
+import { autobind } from "@/helper/autobind.js";
 const NOT_GROUP = "CFC hanya bisa dipakai di dalam grup (groupJid harus diakhiri @g.us).";
 
 class CFC {
@@ -32,7 +33,7 @@ class CFC {
 /** cfc: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class CfcService {
   constructor() {
-    for (const k of ["genId", "attachQuoted"]) this[k] = this[k].bind(this);
+    autobind(this, ["genId", "attachQuoted"]);
   }
 
   genId() {

@@ -1,23 +1,13 @@
 // @generated wudysoft-api — /api/ai/aitopia (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/aitopia",
-  name: "aitopia",
-  params: ["action"],
-  required: ["action"],
-  actions: ["models", "generate", "status"],
-  primary: null,
-  image: null,
-  title: "Aitopia",
-  resp: ["status", "action"]
-};
+const API = {"id":"ai/aitopia","name":"aitopia","params":["action","prompt","state"],"required":["action"],"actions":["models","generate","status"],"primary":"prompt","image":null,"title":"Aitopia","resp":["status","action"]};
 
 export default {
   name: "aitopia",
   aliases: [],
   description: "Aitopia (API ai)",
-  example: "aitopia",
+  example: "aitopia <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

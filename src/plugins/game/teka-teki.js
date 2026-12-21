@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/game/teka-teki (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "game/teka-teki",
-  name: "teka-teki",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Teka Teki"
-};
+const API = {"id":"game/teka-teki","name":"teka-teki","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Teka Teki"};
 
 export default {
   name: "teka-teki",

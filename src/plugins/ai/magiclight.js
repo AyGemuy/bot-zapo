@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/ai/magiclight (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/magic-light (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/magiclight",
-  name: "magiclight",
-  params: ["action"],
-  required: ["action"],
-  actions: ["register", "video", "image", "audio", "enhance", "status", "list_key", "del_key"],
-  primary: null,
-  image: null,
-  title: "Magiclight"
-};
+const API = {"id":"ai/magic-light","name":"magiclight","params":["action","voiceContent","prompt","task_id","loraGroupId","musicIds","key"],"required":["action"],"actions":["register","video","image","audio","enhance","status","list_key","del_key"],"primary":"prompt","image":null,"title":"Magic Light"};
 
 export default {
   name: "magiclight",
-  aliases: [],
-  description: "Magiclight (API ai)",
-  example: "magiclight",
+  aliases: ["magic-light"],
+  description: "Magic Light (API ai)",
+  example: "magiclight <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

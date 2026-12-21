@@ -1,43 +1,13 @@
 // @generated wudysoft-api — /api/ai/mureka (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/mureka",
-  name: "mureka",
-  params: ["action"],
-  required: ["action"],
-  actions: [
-    "reg_dev",
-    "refresh",
-    "claim_credit",
-    "profile",
-    "models",
-    "prompt_tags",
-    "random_prompt",
-    "random_styles",
-    "trending",
-    "feed_flow",
-    "search",
-    "search_suggestions",
-    "generate",
-    "feed_list",
-    "feed_detail",
-    "song_detail",
-    "wait_song",
-    "delete_feed",
-    "delete_song"
-  ],
-  primary: null,
-  image: null,
-  title: "Mureka",
-  resp: ["action"]
-};
+const API = {"id":"ai/mureka","name":"mureka","params":["action","keyword","q","query","prompt","desc","description","lyrics","feed_id","feedId","id","song_id","songId"],"required":["action"],"actions":["reg_dev","refresh","claim_credit","profile","models","prompt_tags","random_prompt","random_styles","trending","feed_flow","search","search_suggestions","generate","feed_list","feed_detail","song_detail","wait_song","delete_feed","delete_song"],"primary":"prompt","image":null,"title":"Mureka","resp":["action"]};
 
 export default {
   name: "mureka",
   aliases: [],
   description: "Mureka (API ai)",
-  example: "mureka",
+  example: "mureka <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

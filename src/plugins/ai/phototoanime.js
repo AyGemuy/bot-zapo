@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/ai/phototoanime (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/photo-to-anime (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/phototoanime",
-  name: "phototoanime",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Phototoanime"
-};
+const API = {"id":"ai/photo-to-anime","name":"phototoanime","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Photo To Anime"};
 
 export default {
   name: "phototoanime",
-  aliases: [],
-  description: "Phototoanime (API ai)",
+  aliases: ["photo-to-anime"],
+  description: "Photo To Anime (API ai)",
   example: "phototoanime <prompt>",
   category: "AI",
   limit: true,

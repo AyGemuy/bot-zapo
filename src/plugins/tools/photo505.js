@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/tools/photo505 (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/photo505",
-  name: "photo505",
-  params: ["action"],
-  required: [],
-  actions: ["create", "style"],
-  primary: null,
-  image: null,
-  title: "Photo505"
-};
+const API = {"id":"tools/photo505","name":"photo505","params":["action","imageUrl"],"required":[],"actions":["create","style"],"primary":null,"image":"imageUrl","title":"Photo505"};
 
 export default {
   name: "photo505",

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/sound/pixabay
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "sound/pixabay",
-  name: "pixabay",
-  params: ["query"],
-  required: ["query"],
-  primary: "query",
-  image: null,
-  title: "Pixabay",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"sound/pixabay","name":"pixabay","params":["query"],"required":["query"],"primary":"query","image":null,"title":"Pixabay","kind":"data","resp":["result"]};
 
 export default {
   name: "pixabay",

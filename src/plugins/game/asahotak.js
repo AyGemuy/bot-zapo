@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/game/asahotak (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/game/asah-otak (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "game/asahotak",
-  name: "asahotak",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Asahotak"
-};
+const API = {"id":"game/asah-otak","name":"asahotak","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Asah Otak"};
 
 export default {
   name: "asahotak",
-  aliases: [],
-  description: "Asahotak (API game)",
+  aliases: ["asah-otak"],
+  description: "Asah Otak (API game)",
   example: "asahotak",
   category: "Game",
   limit: false,

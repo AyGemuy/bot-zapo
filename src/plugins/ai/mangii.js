@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/mangii (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/mangii",
-  name: "mangii",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Mangii"
-};
+const API = {"id":"ai/mangii","name":"mangii","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Mangii"};
 
 export default {
   name: "mangii",

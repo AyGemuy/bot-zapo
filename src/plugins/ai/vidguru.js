@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/vidguru
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/vidguru",
-  name: "vidguru",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Vidguru",
-  kind: "data",
-  resp: ["status", "result", "error", "state"]
-};
+const API = {"id":"ai/vidguru","name":"vidguru","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Vidguru","kind":"data","resp":["status","result","error","state"]};
 
 export default {
   name: "vidguru",

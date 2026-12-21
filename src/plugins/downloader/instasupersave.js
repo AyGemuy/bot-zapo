@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/download/instasupersave
+// @generated wudysoft-api — /api/download/insta-super-save
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/instasupersave",
-  name: "instasupersave",
-  params: ["url"],
-  required: ["url"],
-  primary: "url",
-  image: null,
-  title: "Instasupersave",
-  kind: "data",
-  resp: ["success", "error", "output"]
-};
+const API = {"id":"download/insta-super-save","name":"instasupersave","params":["url"],"required":["url"],"primary":"url","image":null,"title":"Insta Super Save","kind":"data","resp":["success","error","output"]};
 
 export default {
   name: "instasupersave",
-  aliases: [],
-  description: "Instasupersave (API download)",
+  aliases: ["insta-super-save"],
+  description: "Insta Super Save (API download)",
   example: "instasupersave <url>",
   category: "Downloader",
   limit: true,

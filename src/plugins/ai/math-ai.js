@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/math-ai (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/math-ai",
-  name: "math-ai",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Math Ai"
-};
+const API = {"id":"ai/math-ai","name":"math-ai","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Math Ai"};
 
 export default {
   name: "math-ai",

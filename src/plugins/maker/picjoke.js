@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/maker/picjoke
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "maker/picjoke",
-  name: "picjoke",
-  params: ["input", "index", "page", "imgSrc"],
-  required: ["input"],
-  primary: "input",
-  image: null,
-  title: "Picjoke",
-  kind: "image",
-  resp: ["imageUrl", "message"]
-};
+const API = {"id":"maker/picjoke","name":"picjoke","params":["input","index","page","imgSrc"],"required":[],"primary":"input","image":null,"title":"Picjoke","kind":"image","resp":["imageUrl","message"]};
 
 export default {
   name: "picjoke",

@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/sound/random (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "sound/random",
-  name: "sound-random",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Random"
-};
+const API = {"id":"sound/random","name":"sound-random","params":[],"required":[],"primary":null,"image":null,"title":"Random"};
 
 export default {
   name: "sound-random",

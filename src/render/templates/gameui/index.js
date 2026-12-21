@@ -1,3 +1,4 @@
+import { autobind } from "@/helper/autobind.js";
 // Template tampilan game RPG (bingkai oranye/kayu, lencana level heksagon, tab, kisi slot item, bar status, koin).
 // Murni HTML+CSS (tanpa gambar luar) agar bisa dirender html2img maupun Chromium lokal.
 // Tema: "dark" (panel gelap bingkai oranye), "parchment" (perkamen cokelat), "wood" (papan kayu).
@@ -53,7 +54,7 @@ const num = n => Number(n || 0).toLocaleString("id-ID");
 
 class GameUiService {
   constructor() {
-    for (const k of ["css", "badge", "bar", "tabs", "slot", "grid", "stat", "coin", "frame", "list", "row"]) this[k] = this[k].bind(this);
+    autobind(this, ["css", "badge", "bar", "tabs", "slot", "grid", "stat", "coin", "frame", "list", "row"]);
   }
 
   css(theme = "dark", width = 960) {

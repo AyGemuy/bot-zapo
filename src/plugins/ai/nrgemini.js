@@ -1,7 +1,7 @@
 import axios from "axios";
 
 import { parseFlags, saveDB } from "@/helper/utils/util.js";
-const API_URL = `${app.config?.api?.wudysoft}/api/ai/naturalreaders`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/natural-readers`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 6e4,

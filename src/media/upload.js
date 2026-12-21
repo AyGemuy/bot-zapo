@@ -1,10 +1,10 @@
 import axios from "axios";
 import { fileTypeFromBuffer } from "file-type";
-import FormData from "form-data";
+import { autobind } from "@/helper/autobind.js";
 /** upload: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class UploadService {
   constructor() {
-    for (const k of ["formatBytes", "upload"]) this[k] = this[k].bind(this);
+    autobind(this, ["formatBytes", "upload"]);
   }
 
   formatBytes(bytes) {
@@ -31,14 +31,20 @@ class UploadService {
     const mime = type?.mime || "image/jpeg";
     const filename = `upload_${Date.now()}.${ext}`;
     try {
-      const form = new FormData();
-      form.append("files[]", buffer, {
-        filename,
-        contentType: mime
-      });
+      let form;
+      let extra = {};
+      if (typeof FormData === "function" && typeof Blob === "function") {
+        form = new FormData(); // FormData/Blob bawaan Node
+        form.append("files[]", new Blob([buffer], { type: mime }), filename);
+      } else {
+        const { default: FD } = await import("form-data"); // cadangan (opsional)
+        form = new FD();
+        form.append("files[]", buffer, { filename, contentType: mime });
+        extra = form.getHeaders();
+      }
       const response = await axios.post("https://pone.rs/upload.php", form, {
         headers: {
-          ...form.getHeaders(),
+          ...extra,
           Origin: "https://pone.rs",
           Referer: "https://pone.rs/",
           "User-Agent":

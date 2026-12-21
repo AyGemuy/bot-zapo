@@ -1,23 +1,13 @@
 // @generated wudysoft-api — /api/download/torrent/webtor (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/torrent/webtor",
-  name: "torrent-webtor",
-  params: ["magnet"],
-  required: ["magnet"],
-  primary: "magnet",
-  image: null,
-  title: "Torrent Webtor",
-  kind: "data",
-  resp: ["success", "magnet_link", "infohash", "files"]
-};
+const API = {"id":"download/torrent/webtor","name":"torrent-webtor","params":["magnet"],"required":[],"primary":null,"image":null,"title":"Torrent Webtor","kind":"data","resp":["success","magnet_link","infohash","files"]};
 
 export default {
   name: "torrent-webtor",
   aliases: ["torrentwebtor"],
   description: "Torrent Webtor (API download)",
-  example: "torrent-webtor <magnet>",
+  example: "torrent-webtor",
   category: "Downloader",
   limit: true,
   nsfw: false,

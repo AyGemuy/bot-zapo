@@ -5,6 +5,7 @@
 import { Jimp } from "jimp";
 import { app } from "@/core/state.js";
 
+import { TtlMap } from "@/helper/ttlmap.js";
 const EXT_INFO = {
   pdf: { mime: "application/pdf", color: [229, 57, 53], pages: true },
   docx: {
@@ -36,7 +37,7 @@ const FALLBACK = Buffer.from(
   "base64"
 );
 
-const cache = new Map(); // "ext:pdf" | "url:https://…" → Buffer
+const cache = new TtlMap({ max: 300 }); // "ext:pdf" | "url:https://…" → Buffer
 
 function cleanExt(e) {
   const x = String(e || "")

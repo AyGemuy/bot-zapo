@@ -1,5 +1,5 @@
 import axios from "axios";
-const API_URL = `${app.config?.api?.wudysoft}/api/misc/voice/imyfone`;
+const API_URL = `${app.config?.api?.wudysoft}/api/sound/voice/imyfone`;
 const DEFAULT_VOICE_ID = "0001";
 
 function parseFlags(input = "") {

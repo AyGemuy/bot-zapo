@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/gptchatly
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/gptchatly",
-  name: "gptchatly",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Gptchatly",
-  kind: "text",
-  resp: ["text", "type"]
-};
+const API = {"id":"ai/gptchatly","name":"gptchatly","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Gptchatly","kind":"text","resp":["text","type"]};
 
 export default {
   name: "gptchatly",

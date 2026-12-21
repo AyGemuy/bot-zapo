@@ -5,7 +5,7 @@ import { normalizeText, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
 import * as gameFeedback from "@/ui/game-feedback.js";
 
-const API_URL = `${app.config?.api?.wudysoft}/api/game/family100`;
+const API_URL = `${app.config?.api?.wudysoft}/api/game/family-100`;
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }

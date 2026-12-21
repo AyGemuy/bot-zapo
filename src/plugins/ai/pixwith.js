@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/pixwith
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/pixwith",
-  name: "pixwith",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Pixwith",
-  kind: "data",
-  resp: ["success", "model_name", "model_id", "urls", "credits_left", "error"]
-};
+const API = {"id":"ai/pixwith","name":"pixwith","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Pixwith","kind":"data","resp":["success","model_name","model_id","urls","credits_left","error"]};
 
 export default {
   name: "pixwith",

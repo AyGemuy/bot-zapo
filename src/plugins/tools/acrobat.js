@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/tools/acrobat
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/acrobat",
-  name: "acrobat",
-  params: ["inputUrl"],
-  required: ["inputUrl"],
-  primary: "inputUrl",
-  image: null,
-  title: "Acrobat",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"tools/acrobat","name":"acrobat","params":["inputUrl"],"required":["inputUrl"],"primary":"inputUrl","image":null,"title":"Acrobat","kind":"data","resp":["result"]};
 
 export default {
   name: "acrobat",

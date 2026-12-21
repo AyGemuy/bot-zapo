@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/txt2img/genimg
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/txt2img/genimg",
-  name: "txt2img-genimg",
-  params: ["prompt", "aspect_ratio", "ver"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Txt2img Genimg",
-  kind: "image",
-  resp: ["imageUrl"]
-};
+const API = {"id":"ai/txt2img/genimg","name":"txt2img-genimg","params":["prompt","aspect_ratio","ver"],"required":["prompt"],"primary":"prompt","image":null,"title":"Txt2img Genimg","kind":"image","resp":["imageUrl"]};
 
 export default {
   name: "txt2img-genimg",

@@ -35,6 +35,8 @@ import {
 } from "@/client/msg-builder.js";
 import { SESSION } from "@/core/paths.js";
 
+import { TtlMap } from "@/helper/ttlmap.js";
+import { RT } from "@/core/runtime.js";
 const Jimp = lazyRequire("jimp");
 const {
   mkMsg,
@@ -70,7 +72,7 @@ function cachedMsg(id) {
     : undefined;
 }
 app.caches.album ||= new Map();
-const inFlightLidLookups = new Map();
+const inFlightLidLookups = new TtlMap({ max: 2000, ttl: 60e3 });
 Button.prototype.setHeader ||= function (title = "", subtitle = "") {
   this.setTitle(String(title || ""));
   this.setSubtitle(String(subtitle || ""));
@@ -505,7 +507,7 @@ async function thumbs(obj, depth = 0) {
     const targetThumb =
       loc.jpegThumbnail || loc.thumbnail || loc.image || loc.thumb || loc.thumbnailUrl;
     if (targetThumb) {
-      const resized = await toThumb(targetThumb, Number(process.env.LOCATION_THUMB) || 150, Number(process.env.LOCATION_THUMB) || 150, "cover");
+      const resized = await toThumb(targetThumb, RT.locationThumb, RT.locationThumb, "cover");
       if (resized) {
         loc.jpegThumbnail = resized;
         delete loc.thumbnail;
@@ -1090,7 +1092,7 @@ function musicNote(music = {}) {
   };
 }
 // anotasi musik otomatis pada video biasa (bukan gif/ptv/sekali-lihat); matikan: opsi `music:false`, config utils.musicNote=false, env MUSIC_NOTE=0
-const autoMusicOn = () => app.config?.utils?.musicNote !== false && process.env.MUSIC_NOTE !== "0";
+const autoMusicOn = () => app.config?.utils?.musicNote !== false && RT.musicNote;
 
 function sidecarOf(sidecarInput) {
   if (Buffer.isBuffer(sidecarInput)) return sidecarInput;

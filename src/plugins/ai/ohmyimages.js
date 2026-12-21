@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/ai/ohmyimages (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/oh-my-images (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/ohmyimages",
-  name: "ohmyimages",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Ohmyimages"
-};
+const API = {"id":"ai/oh-my-images","name":"ohmyimages","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Oh My Images"};
 
 export default {
   name: "ohmyimages",
-  aliases: [],
-  description: "Ohmyimages (API ai)",
+  aliases: ["oh-my-images"],
+  description: "Oh My Images (API ai)",
   example: "ohmyimages <prompt>",
   category: "AI",
   limit: true,

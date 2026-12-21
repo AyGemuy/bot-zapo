@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/acloud
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/acloud",
-  name: "acloud",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Acloud",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/acloud","name":"acloud","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Acloud","kind":"data","resp":["result"]};
 
 export default {
   name: "acloud",

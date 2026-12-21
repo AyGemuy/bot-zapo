@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/download/stickercloud (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/download/sticker-cloud (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "download/stickercloud",
-  name: "download-stickercloud",
-  params: ["url", "type"],
-  required: [],
-  primary: "url",
-  image: null,
-  title: "Stickercloud"
-};
+const API = {"id":"download/sticker-cloud","name":"download-stickercloud","params":["url","type"],"required":[],"primary":"url","image":null,"title":"Sticker Cloud"};
 
 export default {
   name: "download-stickercloud",
-  aliases: ["downloadstickercloud"],
-  description: "Stickercloud (API download)",
+  aliases: ["downloadstickercloud","sticker-cloud"],
+  description: "Sticker Cloud (API download)",
   example: "download-stickercloud <url>",
   category: "Downloader",
   limit: true,

@@ -1,21 +1,12 @@
-// @generated wudysoft-api — /api/anime/manhwalist (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/anime/manhwa-list (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/manhwalist",
-  name: "manhwalist",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Manhwalist",
-  resp: ["action"]
-};
+const API = {"id":"anime/manhwa-list","name":"manhwalist","params":["action"],"required":["action"],"actions":["home","search","detail","chapter","download"],"primary":null,"image":null,"title":"Manhwa List","resp":["action"]};
 
 export default {
   name: "manhwalist",
-  aliases: [],
-  description: "Manhwalist (API anime)",
+  aliases: ["manhwa-list"],
+  description: "Manhwa List (API anime)",
   example: "manhwalist",
   category: "Anime",
   limit: false,

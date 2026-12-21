@@ -1,23 +1,12 @@
-// @generated wudysoft-api — /api/ai/polybuzz
+// @generated wudysoft-api — /api/ai/poly-buzz
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/polybuzz",
-  name: "polybuzz",
-  params: ["action", "prompt"],
-  required: [],
-  actions: ["search", "chat"],
-  primary: "prompt",
-  image: null,
-  title: "Polybuzz",
-  kind: "data",
-  resp: ["success", "result"]
-};
+const API = {"id":"ai/poly-buzz","name":"polybuzz","params":["action","prompt","query","speechText"],"required":[],"actions":["search","chat"],"primary":"prompt","image":null,"title":"Poly Buzz","kind":"data","resp":["success","result"]};
 
 export default {
   name: "polybuzz",
-  aliases: [],
-  description: "Polybuzz (API ai)",
+  aliases: ["poly-buzz"],
+  description: "Poly Buzz (API ai)",
   example: "polybuzz <prompt>",
   category: "AI",
   limit: true,

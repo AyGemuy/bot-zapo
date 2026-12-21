@@ -11,6 +11,7 @@ import { injectExif } from "@/media/exif.js";
 import { runFfmpeg } from "@/media/ffmpeg.js";
 import { parseColor } from "@/media/textsticker.js";
 
+import { autobind } from "@/helper/autobind.js";
 const run = promisify(execFile);
 const SIZE = 512;
 const MARGIN = 28;
@@ -38,8 +39,7 @@ const ANIM_ALIAS = { word: "kata", char: "huruf", letter: "huruf", typing: "huru
 
 class BratService {
   constructor() {
-    for (const k of ["parseOptions", "resolveFont", "metrics", "layout", "render", "brat", "bratvid"])
-      this[k] = this[k].bind(this);
+    autobind(this, ["parseOptions", "resolveFont", "metrics", "layout", "render", "brat", "bratvid"]);
     this.fontCache = new Map();
   }
 

@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/pizzagpt
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/pizzagpt",
-  name: "pizzagpt",
-  params: ["model", "prompt", "proxy"],
-  required: [],
-  primary: "prompt",
-  image: null,
-  title: "Pizzagpt",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/pizzagpt","name":"pizzagpt","params":["model","prompt","proxy"],"required":[],"primary":"prompt","image":null,"title":"Pizzagpt","kind":"data","resp":["result"]};
 
 export default {
   name: "pizzagpt",

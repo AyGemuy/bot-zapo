@@ -1,16 +1,7 @@
 // @generated wudysoft-api — /api/quotes/bijak (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "quotes/bijak",
-  name: "bijak",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Bijak",
-  resp: ["quote"]
-};
+const API = {"id":"quotes/bijak","name":"bijak","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Bijak","resp":["quote"]};
 
 export default {
   name: "bijak",

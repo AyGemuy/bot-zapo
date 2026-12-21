@@ -1,18 +1,7 @@
 // @generated wudysoft-api — /api/tools/fancy-text
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "tools/fancy-text",
-  name: "fancy-text",
-  params: ["version", "text", "type", "action"],
-  required: [],
-  actions: ["list", "search"],
-  primary: "text",
-  image: null,
-  title: "Fancy Text",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"tools/fancy-text","name":"fancy-text","params":["version","text","type","action"],"required":[],"actions":["list","search"],"primary":"text","image":null,"title":"Fancy Text","kind":"data","resp":["result"]};
 
 export default {
   name: "fancy-text",

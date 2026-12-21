@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/ai/deepart (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/deepart",
-  name: "deepart",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Deepart"
-};
+const API = {"id":"ai/deepart","name":"deepart","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Deepart"};
 
 export default {
   name: "deepart",

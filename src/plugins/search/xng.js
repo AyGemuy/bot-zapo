@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/search/xng
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/xng",
-  name: "xng",
-  params: ["query"],
-  required: ["query"],
-  primary: "query",
-  image: null,
-  title: "Xng",
-  kind: "data",
-  resp: ["results"]
-};
+const API = {"id":"search/xng","name":"xng","params":["query"],"required":["query"],"primary":"query","image":null,"title":"Xng","kind":"data","resp":["results"]};
 
 export default {
   name: "xng",

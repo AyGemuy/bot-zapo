@@ -1,22 +1,13 @@
-// @generated wudysoft-api — /api/ai/aiimageeditor (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/ai/ai-image-editor (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/aiimageeditor",
-  name: "aiimageeditor",
-  params: ["action"],
-  required: ["action"],
-  actions: ["generate", "styles", "status"],
-  primary: null,
-  image: null,
-  title: "Aiimageeditor"
-};
+const API = {"id":"ai/ai-image-editor","name":"aiimageeditor","params":["action","prompt","task_id"],"required":["action"],"actions":["generate","styles","status"],"primary":"prompt","image":null,"title":"Ai Image Editor"};
 
 export default {
   name: "aiimageeditor",
-  aliases: [],
-  description: "Aiimageeditor (API ai)",
-  example: "aiimageeditor",
+  aliases: ["ai-image-editor"],
+  description: "Ai Image Editor (API ai)",
+  example: "aiimageeditor <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

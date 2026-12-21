@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/darkai
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/darkai",
-  name: "darkai",
-  params: ["prompt", "model"],
-  required: ["prompt", "model"],
-  primary: "prompt",
-  image: null,
-  title: "Darkai",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/darkai","name":"darkai","params":["prompt","model"],"required":["prompt","model"],"primary":"prompt","image":null,"title":"Darkai","kind":"data","resp":["result"]};
 
 export default {
   name: "darkai",

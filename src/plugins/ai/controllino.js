@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/controllino
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/controllino",
-  name: "controllino",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Controllino",
-  kind: "data",
-  resp: ["result"]
-};
+const API = {"id":"ai/controllino","name":"controllino","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Controllino","kind":"data","resp":["result"]};
 
 export default {
   name: "controllino",

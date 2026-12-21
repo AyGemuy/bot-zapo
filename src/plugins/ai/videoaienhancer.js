@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/ai/videoaienhancer
+// @generated wudysoft-api — /api/ai/video-ai-enhancer
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/videoaienhancer",
-  name: "videoaienhancer",
-  params: ["media"],
-  required: ["media"],
-  primary: "media",
-  image: null,
-  title: "Videoaienhancer",
-  kind: "data",
-  resp: ["status", "result", "time", "length", "mode"]
-};
+const API = {"id":"ai/video-ai-enhancer","name":"videoaienhancer","params":["media"],"required":["media"],"primary":"media","image":null,"title":"Video Ai Enhancer","kind":"data","resp":["status","result","time","length","mode"]};
 
 export default {
   name: "videoaienhancer",
-  aliases: [],
-  description: "Videoaienhancer (API ai)",
+  aliases: ["video-ai-enhancer"],
+  description: "Video Ai Enhancer (API ai)",
   example: "videoaienhancer <media>",
   category: "AI",
   limit: true,

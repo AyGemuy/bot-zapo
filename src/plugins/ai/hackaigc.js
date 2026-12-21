@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/hackaigc
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/hackaigc",
-  name: "hackaigc",
-  params: ["prompt", "mode"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Hackaigc",
-  kind: "data",
-  resp: ["status", "result", "state", "buffer", "contentType", "error"]
-};
+const API = {"id":"ai/hackaigc","name":"hackaigc","params":["prompt","mode"],"required":["prompt"],"primary":"prompt","image":null,"title":"Hackaigc","kind":"data","resp":["status","result","state","buffer","contentType","error"]};
 
 export default {
   name: "hackaigc",

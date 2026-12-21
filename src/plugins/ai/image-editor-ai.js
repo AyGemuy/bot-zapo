@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/ai/image-editor-ai
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/image-editor-ai",
-  name: "image-editor-ai",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Image Editor Ai",
-  kind: "data",
-  resp: ["status", "result"]
-};
+const API = {"id":"ai/image-editor-ai","name":"image-editor-ai","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Image Editor Ai","kind":"data","resp":["status","result"]};
 
 export default {
   name: "image-editor-ai",

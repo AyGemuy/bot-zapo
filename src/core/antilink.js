@@ -3,6 +3,7 @@
 // (cocok sebagian, tanpa huruf besar/kecil).
 import { app } from "@/core/state.js";
 
+import { autobind } from "@/helper/autobind.js";
 const WA_LINK =
   /(https?:\/\/)?(chat\.whatsapp\.com\/[0-9A-Za-z]{20,24}|whatsapp\.com\/channel\/[0-9A-Za-z]{20,24})/i;
 // semua jenis link: URL berprotokol/www, atau domain dengan TLD umum (agar "file.js" / "a.b" tidak ikut terjaring)
@@ -44,7 +45,7 @@ const listOf = g => (Array.isArray(g?.antilinkList) ? g.antilinkList : []);
 /** antilink: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class AntilinkService {
   constructor() {
-    for (const k of ["parse", "set", "add", "del", "setTypes", "match"]) this[k] = this[k].bind(this);
+    autobind(this, ["parse", "set", "add", "del", "setTypes", "match"]);
   }
 
   /** String/array (satu entri per baris, atau dipisah koma/spasi) → daftar unik ternormalisasi. */

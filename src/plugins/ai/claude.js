@@ -1,26 +1,7 @@
 // @generated wudysoft-api — /api/ai/claude
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "ai/claude",
-  name: "claude",
-  params: ["prompt"],
-  required: ["prompt"],
-  primary: "prompt",
-  image: null,
-  title: "Claude",
-  kind: "text",
-  resp: [
-    "success",
-    "conversationId",
-    "text",
-    "chunks",
-    "assistantUUID",
-    "humanUUID",
-    "state",
-    "error"
-  ]
-};
+const API = {"id":"ai/claude","name":"claude","params":["prompt"],"required":["prompt"],"primary":"prompt","image":null,"title":"Claude","kind":"text","resp":["success","conversationId","text","chunks","assistantUUID","humanUUID","state","error"]};
 
 export default {
   name: "claude",

@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/apps/rexdl (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "apps/rexdl",
-  name: "rexdl",
-  params: ["action", "query"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "Rexdl"
-};
+const API = {"id":"apps/rexdl","name":"rexdl","params":["action","query"],"required":[],"primary":"query","image":null,"title":"Rexdl"};
 
 export default {
   name: "rexdl",

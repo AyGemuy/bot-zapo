@@ -1,22 +1,12 @@
-// @generated wudysoft-api — /api/anime/zerochan
+// @generated wudysoft-api — /api/anime/zero-chan
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "anime/zerochan",
-  name: "zerochan",
-  params: ["query"],
-  required: ["query"],
-  primary: "query",
-  image: null,
-  title: "Zerochan",
-  kind: "data",
-  resp: ["query", "carousel", "results", "total", "limit"]
-};
+const API = {"id":"anime/zero-chan","name":"zerochan","params":["query"],"required":["query"],"primary":"query","image":null,"title":"Zero Chan","kind":"data","resp":["query","carousel","results","total","limit"]};
 
 export default {
   name: "zerochan",
-  aliases: [],
-  description: "Zerochan (API anime)",
+  aliases: ["zero-chan"],
+  description: "Zero Chan (API anime)",
   example: "zerochan <query>",
   category: "Anime",
   limit: false,

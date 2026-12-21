@@ -1,15 +1,7 @@
 // @generated wudysoft-api — /api/quotes/goodreads (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "quotes/goodreads",
-  name: "goodreads",
-  params: ["page"],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Goodreads"
-};
+const API = {"id":"quotes/goodreads","name":"goodreads","params":["page"],"required":[],"primary":null,"image":null,"title":"Goodreads"};
 
 export default {
   name: "goodreads",

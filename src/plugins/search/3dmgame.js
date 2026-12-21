@@ -1,17 +1,7 @@
 // @generated wudysoft-api — /api/search/3dmgame
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "search/3dmgame",
-  name: "3dmgame",
-  params: ["action", "query", "id"],
-  required: [],
-  primary: "query",
-  image: null,
-  title: "3dmgame",
-  kind: "data",
-  resp: ["results"]
-};
+const API = {"id":"search/3dmgame","name":"3dmgame","params":["action","query","id"],"required":[],"primary":"query","image":null,"title":"3dmgame","kind":"data","resp":["results"]};
 
 export default {
   name: "3dmgame",

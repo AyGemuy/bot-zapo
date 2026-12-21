@@ -1,20 +1,12 @@
-// @generated wudysoft-api — /api/game/tebak-siapa (bentuk hasil belum dikenali: dirender otomatis)
+// @generated wudysoft-api — /api/game/siapakah-aku (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {
-  id: "game/tebak-siapa",
-  name: "tebak-siapa",
-  params: [],
-  required: [],
-  primary: null,
-  image: null,
-  title: "Tebak Siapa"
-};
+const API = {"id":"game/siapakah-aku","name":"tebak-siapa","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Siapakah Aku"};
 
 export default {
   name: "tebak-siapa",
-  aliases: ["tebaksiapa"],
-  description: "Tebak Siapa (API game)",
+  aliases: ["tebaksiapa","siapakah-aku"],
+  description: "Siapakah Aku (API game)",
   example: "tebak-siapa",
   category: "Game",
   limit: false,
