@@ -3040,8 +3040,14 @@ async function smsg(sock, msg) {
         else if (isVideo) btn.setVideo(mediaTarget, options.mediaOpts ?? {});
         else btn.setImage(mediaTarget, options.mediaOpts ?? {});
       }
+      // semua tombol balasan → satu daftar single_select di luar pesan; bottom_sheet hanya dihormati bila app.config.buttons.sheet === true
+      const keepSheet = app.config?.buttons?.sheet === true && Boolean(options.params?.bottom_sheet);
+      if (options.params?.bottom_sheet && !keepSheet) {
+        const { bottom_sheet: _bs, ...restParams } = options.params;
+        options = { ...options, params: Object.keys(restParams).length ? restParams : undefined };
+      }
       applyButtons(btn, buttons, {
-        sheet: Boolean(options.params?.bottom_sheet),
+        sheet: keepSheet,
         raw: options.rawButtons === true // true: tombol dikirim apa adanya (tanpa dilipat / digabung)
       });
       if (options.params) btn.setParams(options.params);

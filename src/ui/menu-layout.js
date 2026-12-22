@@ -481,7 +481,7 @@ function cleanLayout(l = {}) {
       icon: oneOf(x?.icon, ICONS, "DEFAULT"),
       rows: cleanRows(x?.rows)
     })),
-    buttons: (Array.isArray(l.buttons) ? l.buttons : []).slice(0, 10).map(b => ({
+    buttons: (Array.isArray(l.buttons) ? l.buttons : []).slice(0, 60).map(b => ({
       type: oneOf(b?.type, Object.keys(BUTTON_TYPES), "quick_reply"),
       text: s(b?.text, 40),
       id: s(b?.id, 100),

@@ -60,7 +60,7 @@ const ITEMS = {
 
 class RpgService {
   constructor() {
-    autobind(this, ["defaultInventory", "ensure", "count", "has", "add", "take", "expNeeded", "levelUp", "gainExp", "gainMoney", "spend", "findItem", "itemInfo", "profile"]);
+    autobind(this, ["defaultInventory", "ensure", "count", "has", "add", "take", "expNeeded", "levelUp", "bonus", "gainExp", "gainMoney", "spend", "findItem", "itemInfo", "profile"]);
   }
 
   defaultInventory() {
@@ -161,14 +161,20 @@ class RpgService {
     return { isLevelUp: user.level > oldLevel, oldLevel, newLevel: user.level, levels: user.level - oldLevel };
   }
 
+  /** Pengali permanen dari Prestige (+10% per tingkat). */
+  bonus(user) {
+    return 1 + 0.1 * (Number(user?.prestige) || 0);
+  }
+
   gainExp(user, n) {
     this.ensure(user);
-    user.exp += Math.max(0, Math.floor(Number(n) || 0));
+    user.exp += Math.max(0, Math.floor((Number(n) || 0) * this.bonus(user)));
     return this.levelUp(user);
   }
 
   gainMoney(user, n) {
-    user.money = Math.max(0, (Number(user.money) || 0) + Math.floor(Number(n) || 0));
+    n = Number(n) || 0;
+    user.money = Math.max(0, (Number(user.money) || 0) + Math.floor(n > 0 ? n * this.bonus(user) : n));
     return user.money;
   }
 

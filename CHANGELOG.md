@@ -11,6 +11,19 @@
 
 
 
+## Semua tombol → satu daftar pilihan (single select)
+- Semua tombol balasan (satu pun) dilipat ke satu `single_select` di luar pesan, di semua kategori; tidak ada tombol yang dibuang (batas 10 tombol di `sendButtons`, 5 baris, dan 3 tombol URL dihapus). Daftar > 10 pilihan dibagi ke beberapa bagian ("Pilihan 1–10", "Pilihan 11–20", …) dengan label jumlah opsi; deskripsi baris otomatis memakai perintahnya (mis. `.menu`).
+- `bottom_sheet` diabaikan secara bawaan; aktifkan lagi lewat `app.config.buttons.sheet = true`.
+
+## Paket fitur baru: grup, user, database, tools, RPG, game
+- **Grup**: `.warn/.unwarn/.warnlist/.resetwarn/.warnlimit` (batas + kick otomatis), `.slowmode` (hapus pesan terlalu cepat), `.rules/.setrules/.delrules`, `.gstats` (jam & hari tersibuk, anggota teraktif — direkam otomatis), `.lockdown on|off` (tutup grup + antilink/antitoxic, setelan awal dipulihkan).
+- **User**: `.rep @user` (+1 per 12 jam) & `.reptop`, `.note` (catatan pribadi, cari/hapus).
+- **Database (owner)**: `.dbtools stat|find|export|audit [--fix]|inactive [hari] [--yes]|top` (alias `.dbstat` dst.).
+- **Tools**: `.hash/.b64/.uuid/.genpass/.jwt` (satu plugin `crypt`), `.regex` (sandbox vm + batas waktu), `.cron` (jadwal berikutnya), `.unit` (konversi satuan), `.terbilang/.roman`, `.diff`.
+- **RPG**: `.gacha` (pity, soft pity, 10x menjamin langka), `.prestige` (rebirth, pengali exp/uang permanen di `rpg/core.js`), `.bank` (bunga 1%/jam), `.trade` (dagang antar pemain), `.achievement` (klaim hadiah).
+- **Game**: `.wordle` (kata 5 huruf Indonesia), `.typerace` (adu cepat mengetik, WPM).
+- Semua memakai `TtlMap` / core RPG yang ada; diuji dengan ctx tiruan (belum diuji ke WhatsApp asli).
+
 ## Sinkron dengan sc API wudysoft terbaru (glass-next)
 - `scripts/gen-api-catalog.mjs` ditulis ulang untuk format route baru (`export default { name, required, optional, options, methods, path, execute }`): metadata dibaca dari literal objek, param dari `execute({req,res,...params})`, alias `req.query/req.body`, validasi `if (!x) return 400` jadi param wajib, `options` (enum) ikut tercatat. Hasil: 1573 keluarga / 2930 endpoint.
 - 1247 plugin hasil generate dibuat ulang dari katalog baru (nama route banyak berganti, mis. `aienhancer` → `ai-enhancer`, `misc/tts` → `sound/tts`, `html2img` → `html-2-img`).

@@ -1,9 +1,9 @@
 /* ---------------- perapian tombol (dipasang di applyButtons → berlaku untuk SEMUA jalur kirim) ---------------- */
-const INLINE_MAX = 3; // tombol yang tampil langsung di bawah pesan; sisanya dilipat jadi satu daftar
+const INLINE_MAX = 3; // (tidak lagi membatasi) jumlah tombol URL/salin/telepon dibiarkan apa adanya
 
 const LABEL_MAX = 24; // batas tampilan label tombol di WhatsApp
 
-const ROWS_MAX = 10; // baris maksimal dalam satu daftar (single_select)
+const ROWS_MAX = 10; // baris per bagian (section) di daftar; lebih banyak → dibagi ke beberapa bagian, tidak ada yang dibuang
 
 // Pembuat tombol yang ringkas: string/objek singkat → format native WhatsApp (nativeFlow).
 //   "Ya|.ya"  "Ya"  "url:Google|https://google.com"  "copy:Salin|KODE"  "call:Telepon|+62812…"
@@ -153,8 +153,7 @@ async function sendButtons(ctx, textOrOpts, items, opts = {}) {
   const buttons = normButtons(o.buttons || items || []);
   if (!buttons.length) throw new Error("Minimal satu tombol diperlukan.");
   const { text = "", footer = "", buttons: _b, ...rest } = o;
-  const list = buttons.length > 10 ? buttons.slice(0, 10) : buttons;
-  return ctx.send.cta(String(text), String(footer), list, rest);
+  return ctx.send.cta(String(text), String(footer), buttons, rest);
 }
 
 function clip(s, n) {
@@ -197,6 +196,35 @@ function toNative(b) {
     if (typeof b === "string") throw e; // kesalahan format dari pengguna tetap dilaporkan seperti sebelumnya
     return { raw: b }; // bentuk khusus: diteruskan apa adanya
   }
+}
+
+/** Bagi baris ke beberapa bagian (≤ ROWS_MAX per bagian) dengan judul + label sorot yang rapi; tidak ada baris yang dibuang. */
+function chunkSections(rows, title = "Pilihan") {
+  const parts = [];
+  for (let i = 0; i < rows.length; i += ROWS_MAX) parts.push(rows.slice(i, i + ROWS_MAX));
+  return parts.map((r, k) => ({
+    title: clip(parts.length > 1 ? `${title} ${k * ROWS_MAX + 1}–${k * ROWS_MAX + r.length}` : title, LABEL_MAX),
+    highlight_label: parts.length > 1 ? `${r.length} opsi` : "",
+    rows: r
+  }));
+}
+/** Deskripsi baris otomatis: pakai id bila berupa perintah (".menu") agar pilihan jelas tujuannya. */
+const autoDesc = (id, label) => {
+  const v = String(id ?? "").trim();
+  return /^[.!/#]\S/.test(v) && v.toLowerCase() !== String(label).toLowerCase() ? clip(v, 72) : "";
+};
+
+/** Pastikan tiap bagian ≤ ROWS_MAX baris & berjudul; bagian yang kebanyakan dipecah, bagian kosong dibuang. */
+function rechunk(sections = []) {
+  const out = [];
+  for (const sec of sections) {
+    const rows = sec?.rows ?? [];
+    if (!rows.length) continue;
+    const title = sec.title || "Pilihan";
+    if (rows.length <= ROWS_MAX) out.push({ ...sec, title: clip(title, LABEL_MAX), highlight_label: sec.highlight_label || "" });
+    else out.push(...chunkSections(rows, title));
+  }
+  return out;
 }
 
 function keyOf(n, p) {
@@ -254,41 +282,35 @@ function tidyButtons(list = [], { fold: doFold = true } = {}) {
       sel.p.sections = [...(sel.p.sections ?? []), ...(extra.p.sections ?? [])];
   }
   if (!doFold) {
-    if (sel) sel.p.sections = (sel.p.sections ?? []).slice(0, ROWS_MAX);
+    if (sel) sel.p.sections = rechunk(sel.p.sections);
     return items
       .filter(x => x.kind !== "select" || x === sel)
-      .slice(0, 10)
       .map(x => (x.kind === "raw" ? (x.n.raw ?? x.n) : x.p ? mk(x.n.name, x.p) : x.n));
   }
-  const keep = new Set(raw.concat(cta.slice(0, INLINE_MAX)));
-  // 2+ tombol balasan (atau sudah ada daftar) → semuanya masuk satu daftar single_select; 1 tombol tetap langsung
+  const keep = new Set(raw.concat(cta)); // tombol URL/salin/telepon tidak dibatasi
+  // semua tombol balasan → satu daftar single_select (dibagi ke beberapa bagian bila > 10), tanpa ada yang dibuang
   let fold = [];
-  if (quick.length >= 2 || (sel && quick.length)) fold = quick;
-  else quick.forEach(q => keep.add(q));
+  fold = quick; // semua tombol balasan masuk daftar pilihan (satu tombol pun)
   if (fold.length) {
     const rows = fold.map(q => ({
       header: "",
       title: clip(q.p.display_text, LABEL_MAX),
-      description: "",
+      description: autoDesc(q.p.id, q.p.display_text),
       id: String(q.p.id || q.p.display_text).slice(0, 200)
     }));
     if (!sel) {
       sel = {
         n: mk("single_select", {}),
-        p: { title: "Pilih Aksi", sections: [{ title: "Pilihan", highlight_label: "", rows }] },
+        p: { title: "Pilih Aksi", sections: chunkSections(rows) },
         kind: "select",
         i: Number.MAX_SAFE_INTEGER
       };
     } else {
-      sel.p.sections = [...(sel.p.sections ?? []), { title: "Lainnya", highlight_label: "", rows }];
+      sel.p.sections = [...(sel.p.sections ?? []), ...chunkSections(rows, "Lainnya")];
     }
   }
   if (sel) {
-    let left = ROWS_MAX;
-    sel.p.sections = (sel.p.sections ?? [])
-      .map(s => ({ ...s, rows: (s.rows ?? []).slice(0, Math.max(left, 0)) }))
-      .map(s => ((left -= s.rows.length), s))
-      .filter(s => s.rows.length);
+    sel.p.sections = rechunk(sel.p.sections);
     if (!sel.p.sections.length) sel = null;
     else keep.add(sel);
   }
