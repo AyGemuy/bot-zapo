@@ -3507,8 +3507,9 @@ class AIRich extends BaseBuilder {
             verificationMetadata: richKit.generateVerificationMetadata(),
             botResponseId: this._botResponseId,
             richResponseSourcesMetadata: {
-              sources: richResponseSources
+              sources: this._botSources?.length ? this._botSources : richResponseSources
             },
+            ...(this._botMeta ?? {}),
             ...notif
           }
         },
@@ -3523,7 +3524,10 @@ class AIRich extends BaseBuilder {
                   ? Buffer.from(
                       Toolkit.stringifyEscaped({
                         response_id: this._responseId,
-                        sections
+                        sections,
+                        ...((await awaitAll(this._embeddedScreens ?? [])).length
+                          ? { embedded_screens: await awaitAll(this._embeddedScreens) }
+                          : {})
                       })
                     ).toString("base64")
                   : ""
@@ -3593,6 +3597,8 @@ for (const name of Object.getOwnPropertyNames(AIRich.prototype)) {
     return this._place(before, { id, replace, insertAt });
   };
 }
+
+const richKitInternals = { awaitAll, Toolkit, wa };
 
 class Poll extends BaseBuilder {
   constructor(client) {
@@ -3689,6 +3695,7 @@ class Poll extends BaseBuilder {
   }
 }
 export {
+  richKitInternals,
   hasRichPayload,
   relayRich,
   editEnvelope,

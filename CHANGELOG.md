@@ -11,6 +11,14 @@
 
 
 
+## Rich lengkap (selaras pustaka acuan AIRich/Button/Payment/Order/Event)
+
+Modul baru `src/client/rich-extra.js` (dipasang lewat `attachRichExtras(sock)` di `app.js`), tanpa mengubah tanda tangan yang sudah ada:
+- **AIRich** + `setBotJid`, `addGrid`, `addVideoGrid`, `addImagine`, `addInlineImage`, `addHtml`, `addRichHtml` (layar tertanam/tab HTML → `embedded_screens`), `addEmbeddedScreen`, `addRawSections`, `addMap`, `addRichMap`, `addRichMenu`, `addDynamic`, `addLabel`, `addInlineLinks`, `addSocialProfile`, `addInstagramProfile`, `addCopyAction`, `addAddonAction`, `addSuggestPrompts`, `addSources`, `addVerticalAlbum`, `addPttTranscript`. `build()` kini membawa `embedded_screens`, `richResponseSourcesMetadata` (addSources), `suggestedPromptMetadata`, `pttPromptMetadata`, `capabilities`.
+- **sock.\*** (sebelumnya tidak ada; plugin yang memeriksa `sock.airich` kini aktif): `airich`, `button`, `sendRichFromObject`/`sendRichMessage`, `sendRichTable/List/Code/Latex/Label/Map`, `sendCodeBlock(V2)`, `sendTable(V2)`, `sendList`, `sendLink(V2)`, `sendLatex`, `sendInlineLinks`, `sendVerticalAlbum`, `sendGridImageMessage`, `sendVideoGridMessage`, `sendDynamic`, `sendBotPromptSuggestions/Sources/PttTranscript`, `sendInstagramProfile`, `sendUnifiedResponse`, `sendRichGeneration`, `sendRichButtonGrid`, `captureAiRich`, `relayAiRich`, `captureAndResendRichResponse`, `sendBotPlan`, `sendBotPlanning`, `sendBotToolResult`, `sendMetaAI`, `aiPrompt`, `sendAsMimic`, `sendStatus`, `sendWhatsAppFlow`, `sendPaymentMessage`, `sendOrderMessage`, `sendEventMessage`, `sendPollResultMessage`, `sendInteractiveMessage`, `sendCarouselMessage`.
+- **Button**: `setLimitedTimeOffer`, `setBottomSheet`, `setTapTargetConfiguration` dan alias `reply/url/call/copy/openWebview/select/remind/sendLocation/reviewAndPay/reviewOrder/orderDetails/paymentStatus/transactionDetails/flow`.
+- Diuji dengan socket palsu (build + relay); belum diuji ke WhatsApp asli. Primitif unified-only (peta, dinamis, layar tertanam, dst.) hanya tampil bila klien WhatsApp mendukungnya.
+
 ## Rich HTML kembali relay+edit di DM, thumbnail lokasi dibatasi ukuran
 
 - `ctx.send.html` (dipakai `.ping`, `.minigame`) di chat pribadi kembali memakai builder rich (AIRich → relay + edit susulan), bukan berkas `.html`. Pengalih kartu/berkas hanya aktif bila `runtime.rich.htmlPrivate = false`.

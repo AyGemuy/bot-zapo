@@ -20,6 +20,7 @@ import * as wa from "@/client/wa/index.js";
 import "@/core/config.js";
 import * as serialize from "@/client/serialize.js";
 import { attachServices } from "@/services/index.js";
+import { attachRichExtras } from "@/client/rich-extra.js";
 import { CommandLoader } from "@/core/loader.js";
 import { onMsg } from "@/core/handler.js";
 import * as jadibot from "@/client/jadibot.js";
@@ -2100,6 +2101,7 @@ async function zipSession(sessionDir) {
     sock.ev.on("blocklist.set", onBlocklistSet);
     sock.ev.on("blocklist.update", onBlocklist);
     sock.ev.on("call", onCall);
+    attachRichExtras(sock);
     attachServices(sock);
 
     detachAll.ready = true;
