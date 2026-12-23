@@ -13,7 +13,7 @@ import * as compress from "@/media/compress.js";
 import * as brand from "@/ui/brand.js";
 import * as buttonsMod from "@/ui/buttons.js";
 import { compactCta, compactEnabled } from "@/ui/compact.js";
-import { thumb } from "@/media/thumb.js";
+import { fitThumb, thumb } from "@/media/thumb.js";
 import { UnifiedRich, sendUnified } from "@/client/unified.js";
 import { relayRich } from "@/client/wa/rich-relay.js";
 import * as ViewOnce from "@/client/viewonce.js";
@@ -507,7 +507,8 @@ async function thumbs(obj, depth = 0) {
     const targetThumb =
       loc.jpegThumbnail || loc.thumbnail || loc.image || loc.thumb || loc.thumbnailUrl;
     if (targetThumb) {
-      const resized = await toThumb(targetThumb, RT.locationThumb, RT.locationThumb, "cover");
+      const raw = await toThumb(targetThumb, 480, 480, "cover");
+      const resized = raw ? await fitThumb(raw, RT.locationThumb, RT.locationThumbMaxKB) : raw;
       if (resized) {
         loc.jpegThumbnail = resized;
         delete loc.thumbnail;
@@ -3332,9 +3333,9 @@ async function smsg(sock, msg) {
       quoted = null,
       jid = ctx.chat
     } = options;
-    // Primitive HTML rich sering tidak terkirim/ditolak di chat pribadi → di DM pakai kartu native (options.card)
-    // atau berkas .html (document). Atur app.config.runtime.rich.htmlPrivate = true untuk memaksa HTML di DM.
-    if (!String(jid).endsWith("@g.us") && app.config?.runtime?.rich?.htmlPrivate !== true) {
+    // Opsional (htmlPrivate=false): di DM ganti HTML dengan kartu native (options.card)
+    // atau berkas .html (document). Bawaan: HTML rich (relay + edit) juga di DM; set runtime.rich.htmlPrivate = false untuk kartu/berkas di DM.
+    if (!String(jid).endsWith("@g.us") && app.config?.runtime?.rich?.htmlPrivate === false) {
       try {
         if (options.card) return await ctx.card(options.card, { jid, quoted: quoted || (msg?.key ? msg : undefined) });
         if (html) {

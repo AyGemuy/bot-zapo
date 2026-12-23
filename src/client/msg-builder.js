@@ -13,7 +13,7 @@ import {
 import { editEnvelope, hasRichPayload, newMsgId, relayRich } from "@/client/wa/rich-relay.js";
 import { lazyRequire, styleOutgoing } from "@/helper/utils/util.js";
 import * as mediaFfmpeg from "@/media/ffmpeg.js";
-import { thumb } from "@/media/thumb.js";
+import { fitThumb, thumb } from "@/media/thumb.js";
 import { A2UI, sendA2UIWidget } from "@/ui/a2ui.js";
 import * as brand from "@/ui/brand.js";
 import { TEMPORARY } from "@/core/paths.js";
@@ -667,7 +667,7 @@ class Button extends BaseBuilder {
             }
           );
       if (buf.length > 0) {
-        jpegThumbnail = await Toolkit.resize(buf, LOCATION_THUMB, LOCATION_THUMB);
+        jpegThumbnail = await fitThumb(buf, LOCATION_THUMB, RT.locationThumbMaxKB);
       }
     }
     this._data = {
@@ -1461,7 +1461,7 @@ class ButtonV2 extends BaseBuilder {
             }
           );
       if (buf.length > 0) {
-        jpegThumbnail = await Toolkit.resize(buf, LOCATION_THUMB, LOCATION_THUMB);
+        jpegThumbnail = await fitThumb(buf, LOCATION_THUMB, RT.locationThumbMaxKB);
       }
     }
     this._title = name;

@@ -11,6 +11,12 @@
 
 
 
+## Rich HTML kembali relay+edit di DM, thumbnail lokasi dibatasi ukuran
+
+- `ctx.send.html` (dipakai `.ping`, `.minigame`) di chat pribadi kembali memakai builder rich (AIRich → relay + edit susulan), bukan berkas `.html`. Pengalih kartu/berkas hanya aktif bila `runtime.rich.htmlPrivate = false`.
+- Thumbnail lokasi 400 px terlalu besar sehingga tidak tampil: kini 240 px dan dijamin ≤ 16 KB (`RT.locationThumb`, `RT.locationThumbMaxKB`; `fitThumb` menurunkan kualitas lalu ukuran). Berlaku di msg-builder (header lokasi/legacy) dan serialize.
+- Belum diuji ke WhatsApp asli.
+
 ## Thumbnail tajam, fake quote bukan kotak, video tampil, variasi menu
 
 - **Thumbnail tidak buram**: lokasi/header 150→400 px (`RT.locationThumb`), gambar/video/dokumen 96→320 px kualitas 88 (`RT.thumb`), JPEG default q90, thumbnail fake-thumb 360 px.

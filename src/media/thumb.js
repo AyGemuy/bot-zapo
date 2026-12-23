@@ -23,4 +23,23 @@ async function thumb(
   }
 }
 
-export { thumb };
+/** Thumbnail bujur-sangkar `size` px yang dijamin ≤ `maxKB` (turunkan kualitas lalu ukuran). Thumbnail lokasi kebesaran = tidak tampil. */
+async function fitThumb(buffer, size = 240, maxKB = 16) {
+  if (!Buffer.isBuffer(buffer) || !buffer.length) return buffer;
+  try {
+    const img = await jimp.Jimp.read(buffer);
+    let s = size;
+    for (let round = 0; round < 6; round++) {
+      const c = img.clone();
+      c.cover({ w: s, h: s });
+      for (const q of [82, 70, 58, 46]) {
+        const out = Buffer.from(await c.getBuffer("image/jpeg", { quality: q }));
+        if (out.length <= maxKB * 1024) return out;
+      }
+      s = Math.max(64, Math.round(s * 0.8));
+    }
+  } catch {}
+  return buffer;
+}
+
+export { thumb, fitThumb };
