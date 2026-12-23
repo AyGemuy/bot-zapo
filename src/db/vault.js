@@ -21,7 +21,9 @@ const DEFAULTS = {
   store: true,
   maxMessages: 2500,
   maxItems: 300,
-  maxMB: 500,
+  maxMB: 50,
+  viewOnceAuto: true,
+  whitelist: [],
   ttlDays: 30,
   maxFileMB: 64
 };
@@ -277,6 +279,11 @@ async function grabVO(msg, download) {
   if (!c.enabled || !msg?.key?.id || msg.key.fromMe) return null;
   const vo = viewOnceOf(msg.message);
   if (!vo) return null;
+  if (c.viewOnceAuto === false) return null;
+  if (Array.isArray(c.whitelist) && c.whitelist.length) {
+    const ids = [msg.key.remoteJid, msg.key.participant].filter(Boolean).map(j => String(j).split("@")[0].split(":")[0]);
+    if (!c.whitelist.some(w => ids.includes(String(w).replace(/\D/g, "")))) return null;
+  }
   const id = msg.key.id;
   const idx = loadIndex();
   if (idx[id]) return idx[id];

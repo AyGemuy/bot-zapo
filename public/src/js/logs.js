@@ -196,3 +196,22 @@ $("#dl").onclick = () => {
 };
 render();
 connect();
+
+// Log Pesan (file txt di server, diputar 5 MB): tampil di kotak yang sama, tanpa mengganggu stream log
+let mode = false;
+$("#mlog").onclick = () =>
+  run(async () => {
+    mode = !mode;
+    $("#mlog").classList.toggle("pri", mode);
+    if (!mode) return render();
+    const r = await api("/api/msglog?limit=500&q=" + encodeURIComponent($("#q").value.trim()));
+    box.innerHTML = "";
+    const pre = document.createElement("pre");
+    pre.className = "lg-m";
+    pre.style.whiteSpace = "pre-wrap";
+    pre.textContent = r.lines.length
+      ? `# ${r.total} baris · ${(r.bytes / 1048576).toFixed(2)} MB\n` + r.lines.join("\n")
+      : "Belum ada pesan tercatat.";
+    box.appendChild(pre);
+    toEnd();
+  });

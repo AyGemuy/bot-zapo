@@ -1,4 +1,5 @@
 import { runScoped } from "@/core/scope.js";
+import { take as takeToken } from "@/services/ratelimit.js";
 import * as antilink from "@/core/antilink.js";
 import chalk from "chalk";
 
@@ -1028,6 +1029,13 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     if (results.some(Boolean)) return;
   }
   if (!ctx.cmd || !command) return;
+  {
+    const rl = takeToken(userPhoneJid, isOwner);
+    if (!rl.ok) {
+      if (rl.notify) await ctx.reply(`Terlalu cepat. Tunggu ±${rl.wait} detik.`).catch(() => {});
+      return;
+    }
+  }
   const spamKey = `${userPhoneJid}_${chatId}_spam`;
   const lastSpamTime = userSpamMap.get(spamKey) || 0;
   const SPAM_WINDOW = 1500;

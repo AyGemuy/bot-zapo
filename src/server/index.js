@@ -61,6 +61,8 @@ const ROUTES = [
   ["GET", "/api/stats", () => api.stats()],
   ["GET", "/api/logs", api.logs],
   ["POST", "/api/logs/clear", api.logsClear],
+  ["GET", "/api/msglog", api.msglogQ],
+  ["POST", "/api/msglog/clear", api.msglogClear],
   ["GET", "/api/session", () => api.session()],
   ["GET", "/api/session/qr", api.sessionQr],
   ["POST", "/api/session/pair", api.sessionPair],

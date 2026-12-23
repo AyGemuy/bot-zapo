@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import * as msglogSvc from "@/services/msglog.js";
 import os from "node:os";
 import path from "node:path";
 import { Jimp } from "jimp";
@@ -287,6 +288,17 @@ function logs({ query }) {
       q: query.q
     })
   };
+}
+
+function msglog() {
+  return msglogSvc.tail({ lines: 500 });
+}
+function msglogQ({ query }) {
+  return msglogSvc.tail({ lines: +query.limit || 300, q: query.q });
+}
+function msglogClear() {
+  msglogSvc.clear();
+  return { ok: true };
 }
 
 function logsClear() {
@@ -1733,6 +1745,9 @@ export {
   stats,
   logs,
   logsClear,
+  msglog,
+  msglogQ,
+  msglogClear,
   botNumbers,
   hasIdentity,
   session,

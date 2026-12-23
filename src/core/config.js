@@ -70,9 +70,20 @@ app.config = {
     store: true,
     maxMessages: 2500,
     maxItems: 300,
-    maxMB: 500,
+    maxMB: 50, // cache View Once (MB)
+    viewOnceAuto: true,
+    whitelist: [], // kosong = semua chat; isi nomor/ID grup (angka) untuk membatasi
     ttlDays: 30,
     maxFileMB: 64
+  },
+  // Layanan latar (src/services): semua hardcoded di sini
+  services: {
+    rateLimit: { enabled: true, burst: 8, perSec: 0.5 },
+    sandbox: { enabled: true, maxCrash: 5, windowMs: 60e3, coolMs: 300e3 },
+    sessionBackup: { enabled: true, everyMin: 360, keep: 3 },
+    mediaCache: { maxMB: 50, dupTtlMin: 60 },
+    autoLogMessages: { enabled: true, maxMB: 5 },
+    receipts: { retry: true, retryAfterMs: 60e3, undoMs: 10e3 }
   },
   commandTimeout: 300, // detik; plugin bisa menimpa lewat `timeout`
   compress: { image: true, video: false, audio: false, minBytes: 150 * 1024 },

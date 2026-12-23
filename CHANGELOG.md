@@ -11,6 +11,26 @@
 
 
 
+## Layanan latar baru (src/services) + zapo-js 1.14
+
+**Dari zapo-js 1.14 (cukup `npm i`, `package.json` → `^1.14.0`)**: BufferJSON (Map berkunci JID tidak lagi jadi Buffer), warn *Invalid LID-PN* & refresh sesi berulang hilang, flush gambar katalog bisnis, upload cover bisnis membawa `media_id`, alias `replyButtons` → interactive `quick_reply`. Ini perbaikan di library, bukan di kode bot.
+
+**Dibangun di bot** (semua nilai hardcoded di `config.services` / `config.vault`, tanpa env):
+- `ratelimit.js` token bucket per JID (burst 8, 0,5/dtk; owner bebas; notifikasi 1x/30 dtk) — dipasang di `handler.js`
+- `sandbox.js` tiap `execute`/`before` plugin dibungkus; crash 5x/60 dtk → plugin OFF 5 menit; `.sandbox [reset]`
+- `diag.js` diagnosa disconnect (kode → sebab → saran), 20 terakhir; `.diag`
+- `lid.js` resolver LID↔PN satu pintu (`sock.resolve`), cache + dedup
+- `health.js` cek sesi + snapshot `src/storage/backup/session-*` tiap 6 jam (simpan 3); `.sessionhealth [backup]`. Kunci tidak pernah ditampilkan, tidak ada pemulihan otomatis
+- `mediacache.js` + plugin `.antidup on|off|hapus` (hash `fileSha256`), cache disk LRU 50 MB
+- `msglog.js` autoLogMessages → `data/logs/messages.txt` diputar 5 MB; tombol **Log Pesan** di panel Live Log (`/api/msglog`); `.msglog`
+- Store pesan dibatasi `vault.maxMessages` (2500); View Once: `viewOnceAuto`, `whitelist`, cache 50 MB
+- `presence.js` + `.diary` (whitelist, histogram jam/hari WIB, prediksi jam aktif)
+- `vaultdel.js` + `.deleted` (anti-delete vault, 200 entri)
+- Cache metadata grup dibuang saat peserta/grup berubah (admin tidak basi)
+- `receipts.js` retry otomatis 1x bila teks pribadi tanpa receipt 60 dtk; `.undo` tarik pesan bot ≤10 dtk
+- Plugin: `.capsule` (waktu WIB), `.qsave/.quote/.qlist/.qdel`, `.spoll/.vote/.spollend` (pemilih di-hash), `.sentinel`, `.services`
+- Belum diuji ke WhatsApp asli; diuji dengan ctx palsu.
+
 ## Semua tombol → satu daftar pilihan (single select)
 - Semua tombol balasan (satu pun) dilipat ke satu `single_select` di luar pesan, di semua kategori; tidak ada tombol yang dibuang (batas 10 tombol di `sendButtons`, 5 baris, dan 3 tombol URL dihapus). Daftar > 10 pilihan dibagi ke beberapa bagian ("Pilihan 1–10", "Pilihan 11–20", …) dengan label jumlah opsi; deskripsi baris otomatis memakai perintahnya (mis. `.menu`).
 - `bottom_sheet` diabaikan secara bawaan; aktifkan lagi lewat `app.config.buttons.sheet = true`.

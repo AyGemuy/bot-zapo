@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { wrapCmd } from "@/services/sandbox.js";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -213,6 +214,7 @@ class CommandLoader {
       if (!cmds.length) return { ok: true, n: 0 };
       const registeredKeys = [];
       for (const cmd of cmds) {
+        wrapCmd(cmd, path.relative(this.pluginsDir, filePath));
         if (typeof cmd.before === "function") {
           this.beforeHandlers.push({
             filePath,
