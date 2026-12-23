@@ -330,17 +330,25 @@ export default {
 </html>
 `.trim();
       const targetJid = ctx.id;
-      if (typeof sock.airich === "function") {
-        return await sock
-          .airich()
-          .setTitle(`${botName} • Status Server`)
-          .addHtml(richHtml)
-          .send(targetJid);
-      } else if (typeof ctx.send.html === "function") {
+      if (typeof ctx.send.html === "function") {
         return await ctx.send.html({
           title: `${botName} • Status Server`,
           html: richHtml,
-          quoted: msg
+          quoted: msg,
+          card: {
+            title: `${botName} • Status Server`,
+            fields: [
+              ["Latensi", `${latency} ms`],
+              ["Speedtest", `${stPing} · ↓ ${dlSpeed} · ↑ ${upSpeed}`],
+              ["CPU", `${cpuUsageNum}%`],
+              ["RAM", `${formatBytes(usedRam)} / ${formatBytes(totalRam)} (${ramPercentNum}%)`],
+              ["Uptime server", serverUptime],
+              ["Platform", `${os.platform()} (${os.arch()}) · Node ${process.version}`],
+              ["Pengguna DB", String(totalDbUsers)],
+              ["Waktu", times]
+            ],
+            footer: botFooter
+          }
         });
       }
       const fallbackText = `–  *S Y S T E M  I N F O*

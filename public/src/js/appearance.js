@@ -134,6 +134,8 @@ function menuCard() {
         .join("")}</div></div>
       <div class="row">${fld("m_videoUrl", "URL VIDEO / GIF (header video, kosong = banner)", m.videoUrl, "https://…/menu.mp4")}<label class="setrow" style="flex:none"><span>Putar sebagai GIF</span><span class="sw"><input type="checkbox" id="m_gif" ${m.gif ? "checked" : ""}><span></span></span></label></div>
       <div class="row">${fld("m_docName", "NAMA DOKUMEN (header dokumen)", m.docName)}${fld("m_locName", "NAMA LOKASI (header lokasi)", m.locName)}</div>
+      <div class="row">${fld("m_docPages", "HALAMAN DOKUMEN (0 = bawaan)", m.docPages, "", 'type="number" min="0" max="9999"')}${fld("m_docSize", "UKURAN DOKUMEN (MB, 0 = acak)", m.docSize, "", 'type="number" min="0" step="0.1"')}<label class="setrow" style="flex:none"><span>Pratinjau gambar dokumen</span><span class="sw"><input type="checkbox" id="m_docThumb" ${m.docThumb !== false ? "checked" : ""}><span></span></span></label><label class="setrow" style="flex:none"><span>Lokasi tanpa gambar</span><span class="sw"><input type="checkbox" id="m_locBlank" ${m.locBlank ? "checked" : ""}><span></span></span></label></div>
+      <div class="row">${fld("m_locAddress", "ALAMAT LOKASI (header lokasi / legacy)", m.locAddress)}${fld("m_legacyBtns", "TOMBOL LEGACY (Teks|perintah, maks 3 — pakai header Legacy)", (m.legacyButtons || []).join(", "), "Menu Lengkap|.allmenu, Ping|.ping")}</div>
       <div class="row">${fld("m_offerText", "TEKS OFFER", m.offerText)}${fld("m_offerCode", "KODE SALIN OFFER", m.offerCode)}${fld("m_offerUrl", "URL OFFER", m.offerUrl, "https://…")}</div>
       <div class="row"><label class="field"><span>TEMA MENU</span><select id="m_theme"><option value="">Ikut tema aktif</option>${D.themes.map(t => `<option value="${esc(t.id)}" ${m.theme === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
         <label class="field"><span>FONT MENU</span><select id="m_font"><option value="">Ikut font global</option>${D.style.fonts.map(f => `<option value="${esc(f.id)}" ${m.font === f.id ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label></div>
@@ -237,6 +239,12 @@ const readMenu = () => ({
     .map(i => i.dataset.c),
   docName: $("#m_docName").value,
   locName: $("#m_locName").value,
+  docPages: +$("#m_docPages").value || 0,
+  docSize: +$("#m_docSize").value || 0,
+  docThumb: $("#m_docThumb").checked,
+  locBlank: $("#m_locBlank").checked,
+  locAddress: $("#m_locAddress").value,
+  legacyButtons: $("#m_legacyBtns").value,
   offerText: $("#m_offerText").value,
   offerCode: $("#m_offerCode").value,
   offerUrl: $("#m_offerUrl").value,

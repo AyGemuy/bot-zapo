@@ -15,7 +15,8 @@ export const RT = {
   loaderWatch: "fs", // "fs" (fs.watch) | "chokidar" (paket opsional)
   // media
   mediaDebug: false,
-  locationThumb: 150,
+  locationThumb: 400, // sisi thumbnail lokasi/header (px). 150 = buram
+  thumb: { media: 320, quality: 88, video: 320 }, // thumbnail gambar/video/dokumen (px, kualitas JPEG)
   ffmpeg: { path: "", probePath: "", timeoutMs: 6e5, hw: true, jobs: 0, threads: 0 }, // 0 = otomatis
   // pesan
   musicNote: true,

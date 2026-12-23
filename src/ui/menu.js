@@ -453,7 +453,7 @@ function productQuote({ title, body, url }) {
     message: {
       productMessage: {
         product: {
-          productImage: { mimetype: "image/jpeg", jpegThumbnail: "" },
+          productImage: { mimetype: "image/jpeg", jpegThumbnail: fakeThumb.botThumb("pdf") },
           productId: String(Math.floor(1e8 + Math.random() * 9e8)),
           title,
           description: body,
@@ -495,7 +495,11 @@ function composeMenu({
     limit: user.limit,
     level: user.level,
     status: user.status,
-    footer: th.footer || bot.footer
+    footer: th.footer || bot.footer,
+    date: new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: app.config?.timezone || "Asia/Jakarta" })
+      .format(new Date())
+      .replace(/^(\S+),? (\d+) (\S+) (\d+)$/, "$1, $2 - $3 - $4"),
+    time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: app.config?.timezone || "Asia/Jakarta" })
   };
   const matched = cat ? names.find(n => n.toLowerCase() === String(cat).toLowerCase()) : null;
   const k = kind === "main" ? "main" : matched ? "cat" : "all";
@@ -711,18 +715,23 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
     }
     case "document":
       opts.document = img;
-      opts.docOpts = {
-        mimetype: fakeThumb.mimeForExt(fakeThumb.extOfName(cfg.docName) || "pdf"), // .docx/.xlsx/.pptx/.zip… ikut ekstensi nama file
-        fileName: cfg.docName,
-        pageCount: 2026,
-        fileLength: 99999999999
-      };
+      {
+        const dn = lf(cfg.docName);
+        const ext = fakeThumb.extOfName(dn) || "pdf"; // .pdf/.docx/.xlsx/.pptx/.zip/.png… ikut ekstensi nama file
+        opts.docOpts = {
+          mimetype: fakeThumb.mimeForExt(ext),
+          fileName: dn,
+          ...(cfg.docPages ? { pageCount: cfg.docPages } : fakeThumb.EXT_INFO[ext]?.pages ? { pageCount: 2026 } : {}),
+          fileLength: cfg.docSize ? Math.round(cfg.docSize * 1048576) : 99999999999,
+          ...(cfg.docThumb !== false ? { jpegThumbnail: fakeThumb.botThumb(ext) } : {})
+        };
+      }
       break;
     case "location":
       opts.location = {
         thumbnail: img,
-        name: cfg.locName || mc.bot.name,
-        address: cfg.locAddress || mc.bot.footer
+        name: lf(cfg.locName || mc.bot.name),
+        address: lf(cfg.locAddress || mc.bot.footer)
       };
       break;
     case "offer": {
@@ -746,6 +755,23 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
       if (music) opts.mediaOpts = { annotations: music };
   }
   await sendSidecar(sock, ctx, { cfg, img, vars: mc.vars, sty, quoted });
+  if (mc.header === "legacy" && typeof ctx.sendButtonLocation === "function") {
+    // buttonsMessage asli: header lokasi + tombol balasan biasa (type 1), bukan nativeFlow/single_select
+    const P = prefix || ".";
+    const defs = cfg.legacyButtons?.length ? cfg.legacyButtons : [`Menu Lengkap|${P}allmenu`, `Ping|${P}ping`];
+    const lb = defs.slice(0, 3).map(d => {
+      const [text, id] = String(fx(d, mc.vars)).split("|");
+      return { displayText: sty(text.trim()), id: (id || text).trim() };
+    });
+    return ctx.sendButtonLocation(
+      lf(cfg.locName || mc.bot.name),
+      mc.text,
+      mc.footerSmall,
+      { thumbnail: cfg.locBlank ? undefined : img, name: lf(cfg.locName || mc.bot.name), address: lf(cfg.locAddress || mc.bot.footer) },
+      lb,
+      { contextInfo, quoted: opts.quoted }
+    );
+  }
   opts.noStyle = true; // menu sudah menata sendiri (tema/font khusus menu) → jangan ditata ulang oleh tema global
   return ctx.send.cta(body, footer, ctaButtons, opts);
 }
@@ -785,13 +811,14 @@ function previewMenu(draft = {}, { kind = "main", cat = "", theme = null } = {})
       video: "🎞️ Video / GIF header",
       document: `📄 ${cfg.docName}`,
       location: `📍 ${cfg.locName || mc.bot.name}`,
+      legacy: `📍 ${cfg.locName || mc.bot.name} + tombol legacy`,
       offer: `🏷️ ${cfg.offerText}`,
       a2ui: "🧩 Kartu A2UI",
       none: ""
     }[mc.header] ?? "";
   return {
     header: mc.header,
-    headerLabel: hdr,
+    headerLabel: fx(hdr, mc.vars),
     text: mc.text,
     footer: mc.footerSmall,
     buttons: (mc.mode === "poll"

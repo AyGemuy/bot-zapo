@@ -26,7 +26,15 @@ const EXT_INFO = {
   apk: { mime: "application/vnd.android.package-archive", color: [61, 220, 132] },
   txt: { mime: "text/plain", color: [117, 117, 117] },
   mp3: { mime: "audio/mpeg", color: [142, 36, 170] },
-  mp4: { mime: "video/mp4", color: [30, 136, 229] }
+  mp4: { mime: "video/mp4", color: [30, 136, 229] },
+  png: { mime: "image/png", color: [38, 166, 154] },
+  jpg: { mime: "image/jpeg", color: [255, 112, 67] },
+  webp: { mime: "image/webp", color: [171, 71, 188] },
+  gif: { mime: "image/gif", color: [236, 64, 122] },
+  rar: { mime: "application/vnd.rar", color: [141, 110, 99] },
+  "7z": { mime: "application/x-7z-compressed", color: [96, 125, 139] },
+  csv: { mime: "text/csv", color: [67, 160, 71] },
+  json: { mime: "application/json", color: [255, 193, 7] }
 };
 
 const EXTS = Object.keys(EXT_INFO);
@@ -67,7 +75,7 @@ async function jimp() {
 async function gradient(ext) {
   const [r, g, b] = EXT_INFO[ext].color;
   const Jimp = await jimp();
-  const S = 240;
+  const S = 360;
   const img = new Jimp({ width: S, height: S, color: 0xffffffff });
   const d = img.bitmap.data;
   for (let y = 0; y < S; y++)
@@ -82,16 +90,16 @@ async function gradient(ext) {
       const px = x > S * 0.28 && x < S * 0.72 && y > S * 0.18 && y < S * 0.82;
       if (px) d[k] = d[k + 1] = d[k + 2] = 245;
     }
-  return img.getBuffer("image/jpeg", { quality: 70 });
+  return img.getBuffer("image/jpeg", { quality: 88 });
 }
 
-async function fromUrl(url, size = 240) {
+async function fromUrl(url, size = 360) {
   const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const Jimp = await jimp();
   const img = await Jimp.read(Buffer.from(await res.arrayBuffer()));
   img.cover({ w: size, h: size });
-  return img.getBuffer("image/jpeg", { quality: 72 });
+  return img.getBuffer("image/jpeg", { quality: 88 });
 }
 
 /** Siapkan thumbnail bawaan semua ekstensi (+ gambar thumb bot). Aman dipanggil berulang; tidak pernah melempar. */
@@ -103,6 +111,7 @@ async function warmThumbs() {
     } catch {}
   }
   await warmThumbUrl(app.config?.media?.thumb);
+  await warmThumbUrl(app.config?.media?.banner1);
 }
 
 async function warmThumbUrl(url) {
@@ -119,7 +128,9 @@ function thumbFor(ext, url) {
 
 /** Gambar pratinjau bot (config.media.thumb) bila sudah siap; kalau belum, warna ekstensi. */
 function botThumb(ext) {
-  return thumbFor(ext, app.config?.media?.thumb);
+  const m = app.config?.media ?? {};
+  const url = [m.thumb, m.banner1].find(u => u && cache.has(`url:${u}`));
+  return thumbFor(ext, url);
 }
 
 function isReady() {

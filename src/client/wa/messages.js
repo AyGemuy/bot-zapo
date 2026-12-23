@@ -12,6 +12,8 @@ import * as utils from "@/helper/utils/wa.js";
 import { proto } from "@/helper/utils/wa.js";
 
 import { autobind } from "@/helper/autobind.js";
+import { ffmpegService } from "@/media/ffmpeg.js";
+import { RT } from "@/core/runtime.js";
 /* ---------------- sumber media ---------------- */
 const TMP = path.join(os.tmpdir(), "zapo-bot-media");
 
@@ -32,7 +34,7 @@ let activeClient = null;
 /** messages: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class MessagesService {
   constructor() {
-    autobind(this, ["setClient", "getClient", "clientOf", "isHttp", "sniffMime", "standalone", "uploadRetry", "mediaSrc", "thumb", "audioBytes", "withTmp", "ffVoice", "ffWave", "prepVoice", "prepMedia", "buildMsg", "mkMsg", "fwdContent", "dlContent", "dlMedia"]);
+    autobind(this, ["setClient", "getClient", "clientOf", "isHttp", "sniffMime", "standalone", "uploadRetry", "mediaSrc", "thumb", "videoThumb", "audioBytes", "withTmp", "ffVoice", "ffWave", "prepVoice", "prepMedia", "buildMsg", "mkMsg", "fwdContent", "dlContent", "dlMedia"]);
   }
 
   setClient(c) {
@@ -167,16 +169,48 @@ class MessagesService {
   async thumb(buf) {
     try {
       // utama: media processor zapo (generateImageThumbnail); cadangan: Jimp
+      const px = RT.thumb?.media ?? 320;
+      const img = await Jimp.read(buf);
+      img.scaleToFit({ w: px, h: px });
+      return await img.getBuffer("image/jpeg", { quality: RT.thumb?.quality ?? 88 });
+    } catch {}
+    try {
       const r = await app.stores?.mediaProcessor?.generateImageThumbnail?.(buf, 96);
       if (r?.jpegThumbnail?.length) return Buffer.from(r.jpegThumbnail);
     } catch {}
+    return undefined;
+  }
+
+  /** Thumbnail video: satu frame (±1 dtk) lewat ffmpeg. Sumber: Buffer atau path berkas; stream dilewati. */
+  async videoThumb(media) {
+    let tmp = null;
     try {
-      const img = await Jimp.read(buf);
-      img.scaleToFit({ w: 96, h: 96 });
-      return await img.getBuffer("image/jpeg");
+      let file = typeof media === "string" ? media : null;
+      if (!file && (Buffer.isBuffer(media) || media instanceof Uint8Array)) {
+        fs.mkdirSync(TMP, { recursive: true });
+        tmp = file = path.join(TMP, `vt-${crypto.randomBytes(6).toString("hex")}.bin`);
+        fs.writeFileSync(file, media);
+      }
+      if (!file || !fs.existsSync(file)) return undefined;
+      const bin = (await ffmpegService.getBinaries()).ffmpeg;
+      const px = RT.thumb?.video ?? 320;
+      const { execFile } = await import("node:child_process");
+      for (const ss of ["1", "0"]) {
+        const out = await new Promise(res =>
+          execFile(
+            bin,
+            ["-hide_banner", "-loglevel", "error", "-ss", ss, "-i", file, "-frames:v", "1", "-vf", `scale='min(${px},iw)':-2`, "-q:v", "3", "-f", "image2", "-vcodec", "mjpeg", "pipe:1"],
+            { encoding: "buffer", maxBuffer: 8 * 1048576, timeout: 20e3 },
+            (e, so) => res(e ? null : so)
+          )
+        );
+        if (out?.length > 200) return Buffer.from(out);
+      }
     } catch {
-      return undefined;
+    } finally {
+      if (tmp) fs.rmSync(tmp, { force: true });
     }
+    return undefined;
   }
 
   /** Sumber audio apa pun (bytes / path berkas / stream) → Buffer; null bila tak bisa dibaca atau terlalu besar. */
@@ -398,6 +432,7 @@ class MessagesService {
       let t = jpegThumbnail;
       if (!t && kind === "image" && (Buffer.isBuffer(src) || src instanceof Uint8Array))
         t = await this.thumb(src);
+      if (!t && kind === "video") t = await this.videoThumb(r.media);
       if (t) node.jpegThumbnail = t;
       Object.assign(node, rest);
       return { [`${kind}Message`]: node };

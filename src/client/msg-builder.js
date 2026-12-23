@@ -618,32 +618,18 @@ class Button extends BaseBuilder {
   }
   setVideo(path, options = {}) {
     if (!path) throw new Error("Url or buffer needed");
-    Buffer.isBuffer(path)
-      ? (this._data = {
-          video: path,
-          ...options
-        })
-      : (this._data = {
-          video: {
-            url: path
-          },
-          ...options
-        });
+    this._data = {
+      video: Buffer.isBuffer(path) || (path && typeof path === "object") ? path : { url: path },
+      ...options
+    };
     return this;
   }
   setImage(path, options = {}) {
     if (!path) throw new Error("Url or buffer needed");
-    Buffer.isBuffer(path)
-      ? (this._data = {
-          image: path,
-          ...options
-        })
-      : (this._data = {
-          image: {
-            url: path
-          },
-          ...options
-        });
+    this._data = {
+      image: Buffer.isBuffer(path) || (path && typeof path === "object") ? path : { url: path },
+      ...options
+    };
     return this;
   }
   setDocument(path, options = {}) {

@@ -8,7 +8,7 @@ async function thumb(
   buffer,
   w = 150,
   h = w,
-  { fit = "cover", mime = "image/jpeg", quality = 80 } = {}
+  { fit = "cover", mime = "image/jpeg", quality = 90 } = {}
 ) {
   if (!Buffer.isBuffer(buffer) || !buffer.length) return buffer;
   try {

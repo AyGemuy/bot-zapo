@@ -51,7 +51,7 @@ function locationQuoted(ctx) {
     message: {
       locationMessage: {
         name: `📍 Hai ${ctx?.pushname || ctx?.getName?.() || "User"}`,
-        jpegThumbnail: ""
+        jpegThumbnail: fakeThumb.botThumb("pdf")
       }
     }
   };
@@ -95,7 +95,7 @@ function documentQuoted(ctx, ext = pick(DOC_EXTS)) {
         mimetype: fakeThumb.mimeForExt(e),
         ...(fakeThumb.EXT_INFO[e].pages ? { pageCount: 1 + Math.floor(Math.random() * 40) } : {}),
         fileLength: randSize(),
-        jpegThumbnail: fakeThumb.thumbFor(e)
+        jpegThumbnail: fakeThumb.botThumb(e)
       }
     }
   };
@@ -141,7 +141,7 @@ function orderQuoted(ctx) {
     message: {
       orderMessage: {
         orderId: "BOT-" + Date.now(),
-        thumbnail: "",
+        thumbnail: fakeThumb.botThumb("pdf"),
         itemCount: 1,
         status: "INQUIRY",
         surface: "CATALOG",
@@ -163,7 +163,7 @@ function productQuoted(ctx) {
         product: {
           productImage: {
             mimetype: "image/jpeg",
-            jpegThumbnail: ""
+            jpegThumbnail: fakeThumb.botThumb("pdf")
           },
           productId: "BOT-" + Math.floor(Math.random() * 1e4),
           title: `Service by ${app.config?.name || "Bot"}`,
@@ -189,7 +189,7 @@ function liveQuoted(ctx) {
         caption: `📌 Lokasi Aktif: ${app.config?.name || "Bot"}`,
         sequenceNumber: "165723847289",
         timeOffset: 86400,
-        jpegThumbnail: ""
+        jpegThumbnail: fakeThumb.botThumb("pdf")
       }
     }
   };

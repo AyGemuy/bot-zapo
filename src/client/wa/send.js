@@ -359,6 +359,10 @@ async function translate(sock, jid, content, options) {
       if (!ptt && /codecs=opus/i.test(z.mimetype) && !content.mimetype)
         z.mimetype = "audio/ogg; codecs=opus";
     }
+    if (kind === "video" && !z.jpegThumbnail) {
+      const vt = await messages.videoThumb(r.media);
+      if (vt) z.jpegThumbnail = vt;
+    }
     if (kind === "document" && !z.fileName) z.fileName = "file";
     if (content.messageContextInfo) z.messageContextInfo = content.messageContextInfo;
     res.zcontent = z;

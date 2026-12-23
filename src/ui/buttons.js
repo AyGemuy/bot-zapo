@@ -179,6 +179,7 @@ function parseParams(b) {
 // Bentuk lama [teks, param, tipe] → native; bentuk lain diserahkan ke parseButton.
 function toNative(b) {
   if (b == null || b === "") return null;
+  if (typeof b === "object" && !Array.isArray(b) && b.name === "") return { blank: true, name: "", buttonParamsJson: "{}" };
   if (Array.isArray(b)) {
     const [text, param, type = "quick_reply"] = b;
     if (type === "cta_url")
@@ -247,9 +248,11 @@ function tidyButtons(list = [], { fold: doFold = true } = {}) {
   if (!Array.isArray(list) || !list.length) return list;
   const seen = new Set();
   const items = []; // { n, p, kind, i }
+  let blank = null;
   list.forEach((b, i) => {
     const n = toNative(b);
     if (!n) return;
+    if (n.blank) return void (blank ||= { n, p: null, kind: "blank", i });
     if (n.raw) return items.push({ n, p: null, kind: "raw", i });
     const p = parseParams(n);
     if (!p) return items.push({ n, p: null, kind: "raw", i });
@@ -271,6 +274,17 @@ function tidyButtons(list = [], { fold: doFold = true } = {}) {
     seen.add(k);
     items.push({ n, p, kind, i });
   });
+  const bcfg = (typeof app !== "undefined" && app?.config?.buttons) || {};
+  const foldQuick = bcfg.mode === "list"; // bawaan "type": tombol balasan tetap tombol
+  const finish = arr => {
+    const out = arr.sort((a, b) => a.i - b.i);
+    const real = out.length;
+    // penanda { name: "" } = susunan mendatar otomatis (dipertahankan bila ada; ditambahkan untuk 2–3 tombol)
+    let b = blank;
+    if (!b && bcfg.horizontal !== false && real >= 2 && real <= 3) b = { n: { name: "" }, kind: "blank", i: -1 };
+    const mapped = out.map(x => (x.kind === "raw" ? (x.n.raw ?? x.n) : x.p ? mk(x.n.name, x.p) : x.n));
+    return b ? [{ name: "", buttonParamsJson: "{}" }, ...mapped] : mapped;
+  };
   const quick = items.filter(x => x.kind === "quick");
   const cta = items.filter(x => x.kind === "cta");
   const raw = items.filter(x => x.kind === "raw");
@@ -283,14 +297,13 @@ function tidyButtons(list = [], { fold: doFold = true } = {}) {
   }
   if (!doFold) {
     if (sel) sel.p.sections = rechunk(sel.p.sections);
-    return items
-      .filter(x => x.kind !== "select" || x === sel)
-      .map(x => (x.kind === "raw" ? (x.n.raw ?? x.n) : x.p ? mk(x.n.name, x.p) : x.n));
+    return finish(items.filter(x => x.kind !== "select" || x === sel));
   }
   const keep = new Set(raw.concat(cta)); // tombol URL/salin/telepon tidak dibatasi
   // semua tombol balasan → satu daftar single_select (dibagi ke beberapa bagian bila > 10), tanpa ada yang dibuang
   let fold = [];
-  fold = quick; // semua tombol balasan masuk daftar pilihan (satu tombol pun)
+  if (foldQuick) fold = quick; // mode "list": semua tombol balasan masuk daftar pilihan
+  else quick.forEach(q => keep.add(q)); // mode "type": tombol balasan tetap tombol
   if (fold.length) {
     const rows = fold.map(q => ({
       header: "",
@@ -314,9 +327,7 @@ function tidyButtons(list = [], { fold: doFold = true } = {}) {
     if (!sel.p.sections.length) sel = null;
     else keep.add(sel);
   }
-  return [...keep]
-    .sort((a, b) => a.i - b.i)
-    .map(x => (x.kind === "raw" ? (x.n.raw ?? x.n) : x.p ? mk(x.n.name, x.p) : x.n));
+  return finish([...keep]);
 }
 
 export {

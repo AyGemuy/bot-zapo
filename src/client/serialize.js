@@ -476,7 +476,7 @@ async function resizeImage(input, width = 300, height = 220, mime = "image/jpeg"
 }
 async function thumbs(obj, depth = 0) {
   if (!obj || typeof obj !== "object" || depth > 8) return obj;
-  async function toThumb(target, w = 300, h = 220, fit = "stretch") {
+  async function toThumb(target, w = 480, h = 320, fit = "stretch") {
     if (!target) return null;
     if (Buffer.isBuffer(target) && target._isResized) return target;
     const res = await resizeImage(target, w, h, "image/jpeg", fit);
@@ -1418,7 +1418,7 @@ function applyButtons(builder, buttons = [], opts = {}) {
   if (!opts.raw) buttons = buttonsMod.tidyButtons(buttons, { fold: !opts.sheet }); // dedupe, label ringkas, tombol berlebih dilipat jadi satu daftar
   for (let b of buttons) {
     if (!b) continue;
-    if (opts.raw && b.name === "") {
+    if (b.name === "") {
       builder.addButton("", ""); // tombol berisi nama kosong (ikon bawaan WA), seperti pesan menu contoh
       continue;
     }
@@ -3040,8 +3040,8 @@ async function smsg(sock, msg) {
         else if (isVideo) btn.setVideo(mediaTarget, options.mediaOpts ?? {});
         else btn.setImage(mediaTarget, options.mediaOpts ?? {});
       }
-      // semua tombol balasan → satu daftar single_select di luar pesan; bottom_sheet hanya dihormati bila app.config.buttons.sheet === true
-      const keepSheet = app.config?.buttons?.sheet === true && Boolean(options.params?.bottom_sheet);
+      // bottom_sheet dari plugin dihormati (daftar di dalam daftar) kecuali app.config.buttons.sheet === false
+      const keepSheet = app.config?.buttons?.sheet !== false && Boolean(options.params?.bottom_sheet);
       if (options.params?.bottom_sheet && !keepSheet) {
         const { bottom_sheet: _bs, ...restParams } = options.params;
         options = { ...options, params: Object.keys(restParams).length ? restParams : undefined };
@@ -3332,6 +3332,28 @@ async function smsg(sock, msg) {
       quoted = null,
       jid = ctx.chat
     } = options;
+    // Primitive HTML rich sering tidak terkirim/ditolak di chat pribadi → di DM pakai kartu native (options.card)
+    // atau berkas .html (document). Atur app.config.runtime.rich.htmlPrivate = true untuk memaksa HTML di DM.
+    if (!String(jid).endsWith("@g.us") && app.config?.runtime?.rich?.htmlPrivate !== true) {
+      try {
+        if (options.card) return await ctx.card(options.card, { jid, quoted: quoted || (msg?.key ? msg : undefined) });
+        if (html) {
+          return await sendSafe(
+            sock,
+            jid,
+            {
+              document: Buffer.from(html, "utf8"),
+              mimetype: "text/html",
+              fileName: `${String(title).replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "app"}.html`,
+              caption: `*${title}*\n_Buka berkas ini di browser (HTML interaktif tidak tampil di chat pribadi)._`
+            },
+            { quoted: quoted || (msg?.key ? msg : undefined) }
+          );
+        }
+      } catch (e) {
+        console.error("[ctx.send.html private]", e?.message || e);
+      }
+    }
     try {
       const rawPayloadText = (html || title).trim();
       const trusted =

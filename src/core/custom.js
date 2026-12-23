@@ -244,7 +244,8 @@ const MENU_HEADERS = {
   image: "Gambar",
   video: "Video / GIF",
   document: "Dokumen",
-  location: "Lokasi",
+  location: "Lokasi (tombol CTA)",
+  legacy: "Legacy: lokasi + 2 tombol asli",
   offer: "Offer (penawaran)",
   a2ui: "Kartu A2UI",
   none: "Tanpa header"
@@ -835,8 +836,17 @@ function cleanMenu(m = {}) {
     listStyle: pick(m.listStyle, MENU_LISTS, "tree"),
     showBadges: m.showBadges !== false,
     docName: str(m.docName, 80) || `${app.config?.name || "Bot"} Menu.pdf`,
+    locBlank: m.locBlank === true, // header lokasi/legacy tanpa gambar (kotak putih polos)
+    docPages: Math.min(Math.max(Math.round(+m.docPages) || 0, 0), 9999), // 0 = tanpa jumlah halaman
+    docSize: Math.min(Math.max(+m.docSize || 0, 0), 4096), // MB (0 = acak 1–9 MB)
+    docThumb: m.docThumb !== false, // pratinjau gambar pada header dokumen
     locName: str(m.locName, 80),
     locAddress: str(m.locAddress, 120),
+    // header "legacy": buttonsMessage asli (lokasi + tombol balasan biasa, bukan native flow / daftar). Format "Teks|perintah", maks 3 (bawaan 2)
+    legacyButtons: (Array.isArray(m.legacyButtons) ? m.legacyButtons : String(m.legacyButtons || "").split(/[,;\n]/))
+      .map(x => String(x).trim())
+      .filter(Boolean)
+      .slice(0, 3),
     offerText: str(m.offerText, 60) || "Promo Premium",
     offerUrl: str(m.offerUrl, 300),
     offerCode: str(m.offerCode, 40),

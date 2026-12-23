@@ -225,6 +225,78 @@ const MENU_PRESETS = {
       }
     }
   },
+  // ===== Variasi tampilan: lokasi legacy, daftar-sheet teks, dokumen/gambar palsu di konten =====
+  "legacy.loc": {
+    group: "Tampilan",
+    desc: "Header lokasi (nama + tanggal) + 2 tombol balasan asli horizontal, diteruskan — seperti contoh bot lain.",
+    label: "Legacy lokasi + 2 tombol (allmenu / script)",
+    menu: {
+      mode: "button",
+      header: "legacy",
+      locName: "{bot}",
+      locAddress: "{date}",
+      locBlank: true,
+      legacyButtons: ["allmenu|{prefix}allmenu", "script|{prefix}sc"],
+      layout: { enabled: true, forward: { score: 999, forwarded: true } }
+    }
+  },
+  "sheet.text": {
+    group: "Tampilan",
+    desc: "Teks saja + satu tombol \"Menu\" yang membuka lembar daftar: PILIH MENU, All Menu, Saluran, Chat Owner.",
+    label: "Teks + tombol Menu (lembar daftar)",
+    menu: {
+      mode: "list",
+      header: "none",
+      layout: {
+        enabled: true,
+        emptyButton: false,
+        sheet: { enabled: true, inThread: 0, dividers: [1], listTitle: "Menu", buttonTitle: "Menu" },
+        list: { button: "PILIH MENU", section: "PILIH MENU", icon: "LIST", rowTitle: "{icon} {Name}", rowDesc: "{count} fitur" },
+        selects: [],
+        buttons: [
+          { type: "quick_reply", text: "All Menu", id: "{prefix}allmenu" },
+          { type: "cta_url", text: "Saluran", url: "https://whatsapp.com/channel/0000000000" },
+          { type: "cta_url", text: "Chat Owner", url: "https://wa.me/628000000000" }
+        ]
+      }
+    }
+  },
+  "doc.pdf": {
+    group: "Tampilan",
+    desc: "Header dokumen PDF palsu (24 halaman, 2,4 MB) dengan pratinjau gambar.",
+    label: "Dokumen PDF palsu",
+    menu: { mode: "button", header: "document", docName: "{bot} Menu.pdf", docPages: 24, docSize: 2.4 }
+  },
+  "doc.docx": {
+    group: "Tampilan",
+    desc: "Header dokumen Word palsu.",
+    label: "Dokumen DOCX palsu",
+    menu: { mode: "button", header: "document", docName: "{bot} Panduan.docx", docPages: 12, docSize: 1.1 }
+  },
+  "doc.xlsx": {
+    group: "Tampilan",
+    desc: "Header lembar kerja Excel palsu.",
+    label: "Dokumen XLSX palsu",
+    menu: { mode: "list", header: "document", docName: "{bot} Data.xlsx", docSize: 0.8 }
+  },
+  "doc.pptx": {
+    group: "Tampilan",
+    desc: "Header presentasi PowerPoint palsu.",
+    label: "Dokumen PPTX palsu",
+    menu: { mode: "button", header: "document", docName: "{bot} Presentasi.pptx", docPages: 30, docSize: 5.6 }
+  },
+  "doc.png": {
+    group: "Tampilan",
+    desc: "Berkas gambar PNG palsu (dikirim sebagai dokumen bergambar) di header.",
+    label: "PNG palsu (berkas gambar)",
+    menu: { mode: "button", header: "document", docName: "{bot}.png", docSize: 1.8 }
+  },
+  "doc.zip": {
+    group: "Tampilan",
+    desc: "Berkas ZIP palsu di header.",
+    label: "ZIP palsu",
+    menu: { mode: "list", header: "document", docName: "{bot} Pack.zip", docSize: 12.4 }
+  },
   contoh1: {
     group: "Lengkap",
     desc: "Video GIF, daftar kategori, daftar tambahan, teks di footer.",

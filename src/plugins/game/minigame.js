@@ -88,13 +88,7 @@ export default {
           return ctx.fail("Data file game tidak valid atau rusak.");
         }
         await ctx.react("🎮");
-        if (typeof sock.airich === "function") {
-          return await sock
-            .airich()
-            .setTitle(`🎮 ${gameItem.title || "Mini Game"}`)
-            .addHtml(gameItem.html)
-            .send(targetJid);
-        } else if (typeof ctx.send.html === "function") {
+        if (typeof ctx.send.html === "function") {
           return await ctx.send.html({
             title: `🎮 ${gameItem.title || "Mini Game"}`,
             html: gameItem.html,

@@ -76,6 +76,11 @@ app.config = {
     ttlDays: 30,
     maxFileMB: 64
   },
+  // Tombol: mode "type" = tiap tombol tampil sesuai tipe yang ditulis plugin (quick_reply/url/salin/telepon/daftar);
+  //         mode "list" = semua tombol balasan dilipat jadi satu daftar pilihan.
+  //   horizontal: true → 2–3 tombol diberi penanda { name: "" } agar WhatsApp menjajarkannya mendatar
+  //   sheet: true → params.bottom_sheet dari plugin dihormati (daftar di dalam daftar, mis. TeleSticker)
+  buttons: { mode: "type", horizontal: true, sheet: true },
   // Layanan latar (src/services): semua hardcoded di sini
   services: {
     rateLimit: { enabled: true, burst: 8, perSec: 0.5 },

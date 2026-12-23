@@ -11,6 +11,22 @@
 
 
 
+## Thumbnail tajam, fake quote bukan kotak, video tampil, variasi menu
+
+- **Thumbnail tidak buram**: lokasi/header 150→400 px (`RT.locationThumb`), gambar/video/dokumen 96→320 px kualitas 88 (`RT.thumb`), JPEG default q90, thumbnail fake-thumb 360 px.
+- **Video tidak tampil**: video kini selalu diberi `jpegThumbnail` (frame ±1 dtk via ffmpeg) di `sendMessage` dan `prepMedia`; header video/gambar di tombol menerima sumber objek `{url}`/stream (sebelumnya terbungkus ganda).
+- **Fake quoted bukan kotak**: kutipan lokasi/order/produk/live (dan `productQuote` menu) tak lagi memakai thumbnail kosong; dokumen/gambar palsu memakai gambar bot (`media.thumb`/`banner1`) bila siap, bukan kotak gradien.
+- **Tampilan di konten/tombol** (bukan di quoted): header dokumen kini punya pratinjau gambar, halaman, ukuran, dan ekstensi bebas (pdf/docx/xlsx/pptx/zip/png/jpg/webp/gif/rar/7z/csv/json). Dashboard › Menu: *Halaman*, *Ukuran (MB)*, *Pratinjau gambar*, *Lokasi tanpa gambar*, serta *Alamat lokasi* dan *Tombol legacy*. Placeholder baru `{date}` (mis. "Rabu, 23 - Desember - 2026") dan `{time}`; `{bot}` dll. berlaku di nama dokumen/lokasi.
+- **Preset baru** (grup "Tampilan"): `legacy.loc` (lokasi + 2 tombol asli, diteruskan), `sheet.text` (teks + tombol "Menu" lembar daftar), `doc.pdf/docx/xlsx/pptx/png/zip`.
+- Belum diuji ke WhatsApp asli.
+
+## Rich di chat pribadi, tombol sesuai tipe, menu legacy lokasi
+
+- **Rich HTML (`.ping`, `.minigame`, `ctx.send.html`)**: di chat pribadi primitive HTML ditolak WhatsApp, sedangkan `.sc` memakai kartu native (tampil). Sekarang di DM `ctx.send.html` mengirim kartu native (`options.card`, dipakai `.ping`) atau berkas `.html` (`.minigame`); grup tetap HTML. Paksa HTML di DM: `config.runtime.rich.htmlPrivate = true`. `ping`/`minigame` tidak lagi memanggil `sock.airich()` langsung.
+- **Tombol** (`config.buttons`, `src/core/config.js`): `mode: "type"` (bawaan) = tombol tampil sesuai tipe plugin (balasan/URL/salin/telepon/daftar), tidak dilipat semua ke daftar; `mode: "list"` = perilaku lama. `horizontal: true` = 2–3 tombol otomatis diberi penanda `{ name: "" }` (mendatar); penanda buatan plugin dipertahankan. `sheet: true` = `params.bottom_sheet` plugin dihormati lagi (daftar di dalam daftar seperti TeleSticker).
+- **Menu legacy**: header menu baru **Legacy: lokasi + 2 tombol asli** (`buttonsMessage` + `locationMessage`, tombol balasan biasa, bukan nativeFlow/single_select). Atur di dashboard › Tampilan › Menu: header "Legacy", nama/alamat lokasi, dan "Tombol legacy" (`Teks|perintah`, maks 3; bawaan Menu Lengkap + Ping).
+- Belum diuji ke WhatsApp asli.
+
 ## Layanan latar baru (src/services) + zapo-js 1.14
 
 **Dari zapo-js 1.14 (cukup `npm i`, `package.json` → `^1.14.0`)**: BufferJSON (Map berkunci JID tidak lagi jadi Buffer), warn *Invalid LID-PN* & refresh sesi berulang hilang, flush gambar katalog bisnis, upload cover bisnis membawa `media_id`, alias `replyButtons` → interactive `quick_reply`. Ini perbaikan di library, bukan di kode bot.

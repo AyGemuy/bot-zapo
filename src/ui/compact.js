@@ -96,7 +96,7 @@ class CompactService {
   /** Terapkan ke argumen sendCta; mengembalikan { body, buttons, options }. */
   cta(body, buttons, options = {}) {
     const opts = { ...options };
-    if (opts.params?.bottom_sheet) {
+    if (opts.params?.bottom_sheet && app.config?.buttons?.sheet === false) {
       const { bottom_sheet: _b, ...rest } = opts.params;
       opts.params = Object.keys(rest).length ? rest : undefined;
       if (!opts.params) delete opts.params;
