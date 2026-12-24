@@ -589,7 +589,7 @@ async function zipSession(sessionDir) {
       sock.client.on("auth_paired", () => {
         state.app.runtime.justPaired = Date.now();
         state.app.runtime.pairing.registered = true;
-        console.log(chalk.green("[ PAIRING ] Perangkat tertaut — menyambung ulang otomatis, tidak perlu restart."));
+        console.log(chalk.green("[ PAIRING ] Perangkat tertaut — zapo-js menyambung ulang otomatis (tanpa restart)."));
       });
       sock.client.on("auth_pairing_code", ({ code }) => {
         state.app.runtime.pairing.code = code;
@@ -909,15 +909,7 @@ async function zipSession(sessionDir) {
           if (now - lastAuthFailAt > 18e4) authFailCount = 0;
           lastAuthFailAt = now;
           authFailCount++;
-          // failure_not_authorized bisa sesaat (hiccup server): coba sekali lagi sebelum menyimpulkan sesi tidak valid
-          if (why === "failure_not_authorized" && authFailCount < 2) {
-            console.log(
-              chalk.yellow(
-                `[ SESSION ] WhatsApp menolak login (${why}). Mencoba sekali lagi dalam 8 detik...`
-              )
-            );
-            return reconnect(8e3);
-          }
+          // docs zapo.to (Errors & disconnects): failure_not_authorized / stream_error_device_removed = fatal → pairing ulang, jangan retry
           console.log(chalk.red(`[ SESSION ] Sesi tidak valid / dikeluarkan (${why || "401"}).`));
           return repairSession();
         }
@@ -927,11 +919,20 @@ async function zipSession(sessionDir) {
               `[ CONNECTION ] Server meminta restart; zapo-js menyambung ulang otomatis...`
             )
           );
-          // baru saja pairing → beri zapo 1,2 dtk menyambung sendiri, lalu paksa; selain itu tunggu 9 dtk seperti biasa
-          const fresh = Date.now() - (state.app.runtime.justPaired ?? 0) < 120e3;
+          // docs: stream_error_force_login (515) = "reconnect now" dengan kredensial tersimpan. Setelah pairing zapo menyambung
+          // ulang sendiri (tanpa event close), jadi hanya jaring pengaman bila 3 dtk kemudian belum tersambung — jangan buka koneksi ganda.
           setTimeout(() => {
-            if (!isRestarting && !sock.client.getState().connected) reconnect(fresh ? 200 : 1e3);
-          }, fresh ? 1200 : 9e3);
+            if (!isRestarting && !sock.client.getState().connected) reconnect(500);
+          }, 3e3);
+          return;
+        }
+        // docs: stream_error_replaced = kredensial yang sama tersambung di tempat lain → BERHENTI (menyambung ulang hanya saling mengusir)
+        if (why === "stream_error_replaced" || reason === 440) {
+          console.log(
+            chalk.red(
+              `[ CONNECTION ] Sesi yang sama sedang dipakai proses/perangkat lain (${why || 440}). Pastikan hanya SATU proses bot yang berjalan. Reconnect dihentikan.`
+            )
+          );
           return;
         }
         if ([402, 403, 406].includes(reason)) {
@@ -1007,6 +1008,11 @@ async function zipSession(sessionDir) {
         if (!hasSentConnectNotice) {
           hasSentConnectNotice = true;
           setTimeout(async () => {
+            // kirim hanya bila koneksi sudah stabil (tak diputus server dalam ±25 dtk); bila tidak, coba lagi di open berikutnya
+            if (!sock.client.getState().connected) {
+              hasSentConnectNotice = false;
+              return;
+            }
             const targetJid = targetOwner(sock);
             if (!targetJid) return;
             try {
@@ -1068,7 +1074,7 @@ async function zipSession(sessionDir) {
                 err.message
               );
             }
-          }, 8e3);
+          }, 25e3);
         }
       }
     }

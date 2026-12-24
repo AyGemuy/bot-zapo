@@ -202,6 +202,14 @@ async function translate(sock, jid, content, options) {
   if (mentions.length) zopts.mentions = mentions;
   const exp = options.ephemeralExpiration ?? options.expiration;
   if (exp !== undefined) zopts.expirationSeconds = exp;
+  // opsi resmi zapo (zapo.to › Sending messages) yang diteruskan apa adanya bila diisi
+  for (const k of ["ackTimeoutMs", "maxAttempts", "retryDelayMs"]) {
+    if (Number.isFinite(options[k])) zopts[k] = options[k];
+  }
+  for (const k of ["disableGroupEphemeralAutoInject", "disableDirectEphemeralAutoInject"]) {
+    if (options[k] === true) zopts[k] = true;
+  }
+  if (options.forward !== undefined) zopts.forward = options.forward;
   const cleanups = [];
   const res = { id, zopts, cleanups, statusJidList: options.statusJidList };
   const ctxField = raw ? { contextInfo: { raw } } : {};

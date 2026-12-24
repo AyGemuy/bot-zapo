@@ -11,6 +11,20 @@
 
 
 
+## Fungsi disamakan dengan zapo-js 1.14 / zapo.to
+
+- Tersambung ke API resmi (sebelumnya "belum didukung"): newsletterReports, PendingAdminInvites, Enforcements, AcceptAdminInvite, RevokeAdminInvite, DirectorySearch, SendPollVote.
+- Opsi kirim resmi diteruskan: `ackTimeoutMs`, `maxAttempts`, `retryDelayMs`, `disableGroupEphemeralAutoInject`, `disableDirectEphemeralAutoInject`, `forward`.
+- Masih "belum didukung" karena memang tidak ada di zapo-js: reportSpam, reportContact, createCallLink.
+
+## Disamakan dengan docs zapo.to (koneksi / logout)
+
+- `failure_not_authorized` dan `stream_error_device_removed` = fatal → langsung pairing ulang (retry 8 dtk dihapus), sesuai halaman Errors & disconnects.
+- `stream_error_replaced` (kredensial sama dipakai di tempat lain) → reconnect dihentikan dengan pesan jelas, tidak lagi saling mengusir.
+- 515 = "reconnect now" dengan kredensial tersimpan; setelah pairing zapo menyambung ulang sendiri, bot hanya jaring pengaman 3 dtk (paksa-reconnect buatan sebelumnya dihapus agar tak ada koneksi ganda).
+- Notifikasi online + backup sesi ke Owner dikirim 25 dtk setelah tersambung dan hanya bila koneksi masih hidup.
+- Tanpa proxy; `config.socket` kosong = bawaan zapo-js.
+
 ## Pairing langsung jalan tanpa restart
 
 - Setelah `auth_paired`, penutupan 515 dari server langsung disambung ulang (±1,2 dtk) alih-alih menunggu 9 dtk; log "[ PAIRING ] Perangkat tertaut — menyambung ulang otomatis".

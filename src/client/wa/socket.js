@@ -750,6 +750,16 @@ class WaSocket {
 
     /* -------- newsletter -------- */
     const nl = c.newsletter;
+    // fungsi yang sudah tersedia di zapo-js 1.14 (coordinator newsletter) — sebelumnya "belum didukung"
+    def("newsletterReports", () => nl.fetchReports());
+    def("newsletterPendingAdminInvites", j => nl.fetchPendingInvites(j));
+    def("newsletterEnforcements", j => nl.fetchEnforcements(j));
+    def("newsletterAcceptAdminInvite", j => nl.acceptAdminInvite(j));
+    def("newsletterRevokeAdminInvite", (j, userJid) => nl.revokeAdminInvite({ newsletterJid: j, userJid }));
+    def("newsletterDirectorySearch", options => nl.searchDirectory(typeof options === "string" ? { query: options } : options));
+    def("newsletterSendPollVote", (j, parentMessageServerId, votes) =>
+      nl.votePoll({ newsletterJid: j, parentMessageServerId, votes: (votes ?? []).map(v => (typeof v === "string" ? Buffer.from(v, "hex") : v)) })
+    );
     def("newsletterMetadata", async (type, key) =>
       type === "invite" ? nl.fetchByInvite(key) : nl.fetch(key)
     );
@@ -801,18 +811,11 @@ class WaSocket {
       "newsletterUpdateUserSetting",
       "newsletterUnpinMessages",
       "newsletterPinMessages",
-      "newsletterSendPollVote",
-      "newsletterRevokeAdminInvite",
-      "newsletterReports",
       "newsletterRemovePicture",
       "newsletterQuestionResponses",
-      "newsletterPendingAdminInvites",
       "newsletterLabelPaidPartnership",
       "newsletterLabelAiContent",
-      "newsletterEnforcements",
-      "newsletterDirectorySearch",
       "newsletterAppealReport",
-      "newsletterAcceptAdminInvite",
       "reportSpam",
       "reportContact",
       "createCallLink",
