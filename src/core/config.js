@@ -14,6 +14,8 @@ app.config = {
   // zapo-js bawaan (tanpa patch): browser harus salah satu yang dikenal (Chrome/Firefox/Edge/Safari/Opera/Desktop); platform kosong = diturunkan otomatis
   device: { browser: "Chrome", osName: "Windows", osVersion: "10", platform: "" },
   // koneksi zapo-js (ms): keep-alive, batas socket mati, timeout IQ/media/ack, percobaan kirim
+  // sesi: autoRepair=false → 401 dari server TIDAK memindahkan/menghapus sesi (coba ulang `retries` kali, lalu menunggu keputusan manual)
+  session: { autoRepair: false, retries: 5 },
   // null = bawaan zapo-js (iq 15000 · deadSocket 20000 · media 30000 · ack 10000 · percobaan 3 · jeda 750); isi angka hanya bila perlu
   socket: {
     keepAliveMs: null,

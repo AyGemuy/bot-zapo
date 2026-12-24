@@ -838,6 +838,9 @@ async function zipSession(sessionDir) {
       },
       logout() {
         return repairSession({ unlink: true });
+      },
+      repair() {
+        return repairSession(); // pairing ulang tanpa logout ke server (sesi lama dipindah, tidak dihapus)
       }
     };
     async function onCredsUpdate() {
@@ -909,7 +912,26 @@ async function zipSession(sessionDir) {
           if (now - lastAuthFailAt > 18e4) authFailCount = 0;
           lastAuthFailAt = now;
           authFailCount++;
-          // docs zapo.to (Errors & disconnects): failure_not_authorized / stream_error_device_removed = fatal → pairing ulang, jangan retry
+          // docs zapo.to: failure_not_authorized / device_removed = server menolak kredensial. Bila config.session.autoRepair=false
+          // (bawaan) kredensial TIDAK dibuang: dicoba lagi beberapa kali, lalu berhenti menunggu keputusan manual (dashboard).
+          if (state.app.config?.session?.autoRepair !== true) {
+            const max = Number(state.app.config?.session?.retries ?? 5);
+            if (authFailCount <= max) {
+              const wait = Math.min(15e3 * 2 ** (authFailCount - 1), 5 * 60e3);
+              console.log(
+                chalk.yellow(
+                  `[ SESSION ] Server menolak kredensial (${why || "401"}), sesi TIDAK dihapus. Coba lagi ${authFailCount}/${max} dalam ${Math.round(wait / 1000)} dtk.`
+                )
+              );
+              return reconnect(wait);
+            }
+            console.log(
+              chalk.red(
+                `[ SESSION ] Ditolak ${authFailCount}x (${why || "401"}). Sesi dibiarkan utuh. Bila perangkat memang sudah dicabut dari HP, pairing ulang lewat dashboard (Logout/Pairing) atau set config.session.autoRepair=true.`
+              )
+            );
+            return;
+          }
           console.log(chalk.red(`[ SESSION ] Sesi tidak valid / dikeluarkan (${why || "401"}).`));
           return repairSession();
         }

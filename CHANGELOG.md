@@ -11,6 +11,10 @@
 
 
 
+## Sesi tidak lagi dibuang otomatis saat 401
+
+- `config.session.autoRepair=false` (bawaan): bila server menolak kredensial (401 / device_removed), sesi tidak dipindah; dicoba lagi `retries` kali dengan jeda naik, lalu bot berhenti menunggu keputusan manual. Aksi dashboard `repair` memindahkan sesi & memulai pairing baru. `autoRepair=true` mengembalikan perilaku lama.
+
 ## Fungsi disamakan dengan zapo-js 1.14 / zapo.to
 
 - Tersambung ke API resmi (sebelumnya "belum didukung"): newsletterReports, PendingAdminInvites, Enforcements, AcceptAdminInvite, RevokeAdminInvite, DirectorySearch, SendPollVote.
