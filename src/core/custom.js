@@ -1194,6 +1194,59 @@ function setButtons(input = {}) {
   return getButtons();
 }
 
+// ── Koneksi: socket zapo-js + identitas perangkat (berlaku saat bot start / sambung ulang) ──
+const SOCKET_FIELDS = {
+  keepAliveMs: [5000, 120000],
+  deadSocketMs: [15000, 300000],
+  iqTimeoutMs: [5000, 300000],
+  mediaTimeoutMs: [10000, 600000],
+  ackTimeoutMs: [5000, 120000],
+  maxAttempts: [1, 10],
+  retryDelayMs: [100, 10000]
+};
+const DEVICE_BROWSERS = ["Chrome", "Firefox", "Edge", "Safari", "Opera", "Desktop"];
+function getConnection() {
+  const c = store().connection || {};
+  const bs = app.config?.socket ?? {};
+  const bd = app.config?.device ?? {};
+  const socket = {};
+  for (const [k, [lo, hi]] of Object.entries(SOCKET_FIELDS)) {
+    const n = Number(c.socket?.[k] ?? bs[k]);
+    socket[k] = Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : lo;
+  }
+  socket.markOnline = (c.socket?.markOnline ?? bs.markOnline) === true;
+  const browser = c.device?.browser ?? bd.browser;
+  return {
+    socket,
+    device: {
+      browser: DEVICE_BROWSERS.includes(browser) ? browser : "Chrome",
+      osName: String(c.device?.osName ?? bd.osName ?? "Windows").slice(0, 30),
+      osVersion: String(c.device?.osVersion ?? bd.osVersion ?? "10").slice(0, 20)
+    },
+    limits: SOCKET_FIELDS,
+    browsers: DEVICE_BROWSERS
+  };
+}
+function applyConnection() {
+  if (!app.config) return;
+  const { socket, device } = getConnection();
+  app.config.socket = { ...(app.config.socket ?? {}), ...socket };
+  app.config.device = { ...(app.config.device ?? {}), ...device };
+}
+function setConnection(input = {}) {
+  const cur = getConnection();
+  store().connection = {
+    socket: { ...cur.socket, ...(input.socket ?? {}) },
+    device: { ...cur.device, ...(input.device ?? {}) }
+  };
+  save();
+  const r = getConnection();
+  store().connection = { socket: r.socket, device: r.device };
+  save();
+  applyConnection();
+  return getConnection();
+}
+
 function setQuote(input = {}) {
   const fakes = (Array.isArray(input.fakes) ? input.fakes : getQuote().fakes)
     .slice(0, 30)
@@ -1513,6 +1566,9 @@ export {
   getQuote,
   setQuote,
   getRespond,
+  getConnection,
+  setConnection,
+  applyConnection,
   getButtons,
   setButtons,
   applyButtons,

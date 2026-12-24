@@ -506,6 +506,44 @@ function bind() {
 }
 
 // ── Reply / Quote: normal | fake | random untuk semua balasan perintah ──
+let CN = null;
+const CN_LABELS = {
+  keepAliveMs: "KEEP-ALIVE (ms)",
+  deadSocketMs: "BATAS SOCKET MATI (ms)",
+  iqTimeoutMs: "TIMEOUT IQ (ms)",
+  mediaTimeoutMs: "TIMEOUT MEDIA (ms)",
+  ackTimeoutMs: "TIMEOUT ACK KIRIM (ms)",
+  maxAttempts: "MAKS PERCOBAAN KIRIM",
+  retryDelayMs: "JEDA ULANG KIRIM (ms)"
+};
+function connectionCard() {
+  const lim = D.connection.limits;
+  return kc({
+    i: "wifi",
+    t: "Koneksi",
+    s: "Socket zapo-js & identitas perangkat — berlaku setelah bot restart / sambung ulang",
+    id: "connectionCard",
+    body: `<div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:12px">
+      <label class="field"><span>BROWSER</span><select id="cnBrowser">${D.connection.browsers.map(b => `<option ${b === CN.device.browser ? "selected" : ""}>${esc(b)}</option>`).join("")}</select></label>
+      <label class="field"><span>NAMA OS</span><input id="cnOs" value="${esc(CN.device.osName)}"></label>
+      <label class="field"><span>VERSI OS</span><input id="cnOsv" value="${esc(CN.device.osVersion)}"></label></div>
+      <div class="row" style="gap:12px;flex-wrap:wrap">${Object.keys(CN_LABELS).map(k => `<label class="field"><span>${CN_LABELS[k]}</span><input type="number" data-cn="${k}" min="${lim[k][0]}" max="${lim[k][1]}" value="${CN.socket[k]}"></label>`).join("")}</div>
+      <label class="row small" style="gap:10px;margin:12px 0"><span class="sw"><input type="checkbox" id="cnOnline" ${CN.socket.markOnline ? "checked" : ""}><span></span></span>Tandai online saat tersambung</label>
+      <div class="mut small" style="margin-bottom:10px">Ganti identitas perangkat tidak memutus sesi yang sudah tertaut; baru berlaku untuk pairing berikutnya.</div>
+      <button class="btn pri" id="cnSave">Simpan</button>`
+  });
+}
+function bindConnection() {
+  $("#cnBrowser").onchange = e => (CN.device.browser = e.target.value);
+  $("#cnOs").oninput = e => (CN.device.osName = e.target.value);
+  $("#cnOsv").oninput = e => (CN.device.osVersion = e.target.value);
+  $("#cnOnline").onchange = e => (CN.socket.markOnline = e.target.checked);
+  $$("[data-cn]").forEach(i => (i.oninput = () => (CN.socket[i.dataset.cn] = Number(i.value))));
+  $("#cnSave").onclick = async () => {
+    const r = await run(() => api("/api/custom/connection", { method: "POST", body: { socket: CN.socket, device: CN.device } }), "Koneksi disimpan (berlaku setelah restart)");
+    if (r) { D = r; CN = structuredClone(r.connection); draw(); }
+  };
+}
 let BT = null;
 function mapRows(obj, attr, modes) {
   const opts = sel => Object.entries(modes).map(([k, v]) => `<option value="${k}" ${sel === k ? "selected" : ""}>${esc(v)}</option>`).join("");
@@ -1011,12 +1049,13 @@ function bindBrand() {
 }
 function draw() {
   $("#root").innerHTML =
-    `<div class="stack" style="gap:18px">${themeCard()}${templateCard()}${menuCard()}${quoteCard()}${respondCard()}${buttonsCard()}${reactionCard()}${brandCard()}${styleCard()}</div>`;
+    `<div class="stack" style="gap:18px">${themeCard()}${templateCard()}${menuCard()}${quoteCard()}${respondCard()}${buttonsCard()}${connectionCard()}${reactionCard()}${brandCard()}${styleCard()}</div>`;
   hydrateIcons($("#root"));
   bind();
   bindQuote();
   bindRespond();
   bindButtons();
+  bindConnection();
   bindReactions();
   bindBrand();
   bindStyle();
@@ -1026,6 +1065,7 @@ api("/api/custom").then(d => {
   Q = structuredClone(d.quote);
   RS = structuredClone(d.respond);
   BT = structuredClone(d.buttons);
+  CN = structuredClone(d.connection);
   ST = structuredClone(d.style);
   RX = structuredClone(d.reactions);
   BR = structuredClone(d.brand);

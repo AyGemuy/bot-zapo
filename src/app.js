@@ -517,6 +517,7 @@ async function zipSession(sessionDir) {
   customCfg.applyProfile();
   wa.setQuoter(customCfg.resolveQuote);
   customCfg.warmFakeThumbs(); // thumbnail fake dokumen/gambar disiapkan di latar belakang
+  customCfg.applyConnection?.(); // koneksi/perangkat dari web (dibaca saat membuat socket)
   customCfg.applyButtons?.(); // pengaturan tombol dari web diterapkan saat start
   ui.setTheme(customCfg.getStyle().consoleTheme); // tema konsol dari dashboard
   setTextStyler(customCfg.textStyler); // tema + font dashboard berlaku untuk semua balasan plugin // mode reply normal/fake/random untuk semua balasan

@@ -1132,6 +1132,7 @@ function customAll() {
     quote: custom.getQuote(),
     respond: custom.getRespond(),
     buttons: custom.getButtons(),
+    connection: custom.getConnection(),
     reactions: {
       ...custom.getReactions(),
       defaults: custom.REACTION_DEFAULTS,
@@ -1173,6 +1174,11 @@ function reactionsSave({ body }) {
 
 function quoteSave({ body }) {
   custom.setQuote(body);
+  return customAll();
+}
+
+function connectionSave({ body }) {
+  custom.setConnection(body);
   return customAll();
 }
 
@@ -1788,6 +1794,7 @@ export {
   quoteSave,
   respondSave,
   buttonsSave,
+  connectionSave,
   themeSave,
   themeDelete,
   themeActive,

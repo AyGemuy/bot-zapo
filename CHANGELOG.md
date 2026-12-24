@@ -11,6 +11,10 @@
 
 
 
+## Web: kartu Koneksi
+
+- Dashboard › Tampilan: kartu **Koneksi** (browser/OS perangkat + semua `config.socket`, markOnline). Nilai dibatasi rentang aman, disimpan di data kustom, diterapkan saat start. API `/api/custom/connection`.
+
 ## Konfigurasi socket modern
 
 - `config.socket`: keep-alive, batas socket mati, timeout IQ/media/ack, percobaan & jeda kirim, markOnline — diteruskan ke WaClient zapo-js.
