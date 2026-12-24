@@ -1211,8 +1211,9 @@ function getConnection() {
   const bd = app.config?.device ?? {};
   const socket = {};
   for (const [k, [lo, hi]] of Object.entries(SOCKET_FIELDS)) {
-    const n = Number(c.socket?.[k] ?? bs[k]);
-    socket[k] = Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : lo;
+    const raw = c.socket?.[k] ?? bs[k];
+    const n = raw === null || raw === "" || raw === undefined ? NaN : Number(raw);
+    socket[k] = Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : null; // null = bawaan zapo-js
   }
   socket.markOnline = (c.socket?.markOnline ?? bs.markOnline) === true;
   const browser = c.device?.browser ?? bd.browser;

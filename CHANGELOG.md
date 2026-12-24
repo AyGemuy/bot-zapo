@@ -11,6 +11,15 @@
 
 
 
+## Pairing langsung jalan tanpa restart
+
+- Setelah `auth_paired`, penutupan 515 dari server langsung disambung ulang (±1,2 dtk) alih-alih menunggu 9 dtk; log "[ PAIRING ] Perangkat tertaut — menyambung ulang otomatis".
+
+## Konfigurasi socket mengikuti bawaan zapo-js
+
+- `config.socket` kini `null` = bawaan zapo-js (iq 15 dtk, dead-socket 20 dtk, media 30 dtk, ack 10 dtk, 3 percobaan, jeda 750 ms). Hanya angka yang diisi (config/web) yang dikirim ke WaClient. Sebelumnya nilai tebakan saya menimpa bawaan.
+- Web › Koneksi: kolom kosong = bawaan zapo.
+
 ## Web: kartu Koneksi
 
 - Dashboard › Tampilan: kartu **Koneksi** (browser/OS perangkat + semua `config.socket`, markOnline). Nilai dibatasi rentang aman, disimpan di data kustom, diterapkan saat start. API `/api/custom/connection`.

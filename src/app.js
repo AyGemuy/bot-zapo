@@ -585,6 +585,12 @@ async function zipSession(sessionDir) {
       sock.client.on("auth_pairing_required", () => {
         state.app.runtime.pairing.required = true;
       });
+      // Pairing berhasil: server selalu menutup koneksi (515) agar login ulang dgn kredensial baru → sambung ulang LANGSUNG, tanpa restart manual
+      sock.client.on("auth_paired", () => {
+        state.app.runtime.justPaired = Date.now();
+        state.app.runtime.pairing.registered = true;
+        console.log(chalk.green("[ PAIRING ] Perangkat tertaut — menyambung ulang otomatis, tidak perlu restart."));
+      });
       sock.client.on("auth_pairing_code", ({ code }) => {
         state.app.runtime.pairing.code = code;
         state.app.runtime.pairing.codeAt = Date.now();
@@ -921,9 +927,11 @@ async function zipSession(sessionDir) {
               `[ CONNECTION ] Server meminta restart; zapo-js menyambung ulang otomatis...`
             )
           );
+          // baru saja pairing → beri zapo 1,2 dtk menyambung sendiri, lalu paksa; selain itu tunggu 9 dtk seperti biasa
+          const fresh = Date.now() - (state.app.runtime.justPaired ?? 0) < 120e3;
           setTimeout(() => {
-            if (!isRestarting && !sock.client.getState().connected) reconnect(1e3);
-          }, 9e3);
+            if (!isRestarting && !sock.client.getState().connected) reconnect(fresh ? 200 : 1e3);
+          }, fresh ? 1200 : 9e3);
           return;
         }
         if ([402, 403, 406].includes(reason)) {

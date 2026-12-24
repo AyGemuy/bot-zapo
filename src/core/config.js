@@ -14,14 +14,15 @@ app.config = {
   // zapo-js bawaan (tanpa patch): browser harus salah satu yang dikenal (Chrome/Firefox/Edge/Safari/Opera/Desktop); platform kosong = diturunkan otomatis
   device: { browser: "Chrome", osName: "Windows", osVersion: "10", platform: "" },
   // koneksi zapo-js (ms): keep-alive, batas socket mati, timeout IQ/media/ack, percobaan kirim
+  // null = bawaan zapo-js (iq 15000 · deadSocket 20000 · media 30000 · ack 10000 · percobaan 3 · jeda 750); isi angka hanya bila perlu
   socket: {
-    keepAliveMs: 25000,
-    deadSocketMs: 60000,
-    iqTimeoutMs: 60000,
-    mediaTimeoutMs: 120000,
-    ackTimeoutMs: 30000,
-    maxAttempts: 3,
-    retryDelayMs: 800,
+    keepAliveMs: null,
+    deadSocketMs: null,
+    iqTimeoutMs: null,
+    mediaTimeoutMs: null,
+    ackTimeoutMs: null,
+    maxAttempts: null,
+    retryDelayMs: null,
     markOnline: false
   },
   name: "wudysoft",

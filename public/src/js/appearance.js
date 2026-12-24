@@ -527,9 +527,9 @@ function connectionCard() {
       <label class="field"><span>BROWSER</span><select id="cnBrowser">${D.connection.browsers.map(b => `<option ${b === CN.device.browser ? "selected" : ""}>${esc(b)}</option>`).join("")}</select></label>
       <label class="field"><span>NAMA OS</span><input id="cnOs" value="${esc(CN.device.osName)}"></label>
       <label class="field"><span>VERSI OS</span><input id="cnOsv" value="${esc(CN.device.osVersion)}"></label></div>
-      <div class="row" style="gap:12px;flex-wrap:wrap">${Object.keys(CN_LABELS).map(k => `<label class="field"><span>${CN_LABELS[k]}</span><input type="number" data-cn="${k}" min="${lim[k][0]}" max="${lim[k][1]}" value="${CN.socket[k]}"></label>`).join("")}</div>
+      <div class="row" style="gap:12px;flex-wrap:wrap">${Object.keys(CN_LABELS).map(k => `<label class="field"><span>${CN_LABELS[k]}</span><input type="number" data-cn="${k}" min="${lim[k][0]}" max="${lim[k][1]}" value="${CN.socket[k] ?? ""}" placeholder="bawaan zapo"></label>`).join("")}</div>
       <label class="row small" style="gap:10px;margin:12px 0"><span class="sw"><input type="checkbox" id="cnOnline" ${CN.socket.markOnline ? "checked" : ""}><span></span></span>Tandai online saat tersambung</label>
-      <div class="mut small" style="margin-bottom:10px">Ganti identitas perangkat tidak memutus sesi yang sudah tertaut; baru berlaku untuk pairing berikutnya.</div>
+      <div class="mut small" style="margin-bottom:10px">Kosongkan angka untuk memakai bawaan zapo-js. Ganti identitas perangkat tidak memutus sesi yang sudah tertaut; baru berlaku untuk pairing berikutnya.</div>
       <button class="btn pri" id="cnSave">Simpan</button>`
   });
 }
@@ -538,7 +538,7 @@ function bindConnection() {
   $("#cnOs").oninput = e => (CN.device.osName = e.target.value);
   $("#cnOsv").oninput = e => (CN.device.osVersion = e.target.value);
   $("#cnOnline").onchange = e => (CN.socket.markOnline = e.target.checked);
-  $$("[data-cn]").forEach(i => (i.oninput = () => (CN.socket[i.dataset.cn] = Number(i.value))));
+  $$("[data-cn]").forEach(i => (i.oninput = () => (CN.socket[i.dataset.cn] = i.value === "" ? null : Number(i.value))));
   $("#cnSave").onclick = async () => {
     const r = await run(() => api("/api/custom/connection", { method: "POST", body: { socket: CN.socket, device: CN.device } }), "Koneksi disimpan (berlaku setelah restart)");
     if (r) { D = r; CN = structuredClone(r.connection); draw(); }

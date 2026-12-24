@@ -33,6 +33,23 @@ const DOMAINS = [
 ];
 
 /** socket: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
+/** config.socket → opsi WaClient; null/kosong dibuang supaya zapo-js memakai bawaannya sendiri. */
+function socketOverrides() {
+  const c = app.config?.socket ?? {};
+  const map = {
+    keepAliveMs: "keepAliveIntervalMs",
+    deadSocketMs: "deadSocketTimeoutMs",
+    iqTimeoutMs: "iqTimeoutMs",
+    mediaTimeoutMs: "mediaTimeoutMs",
+    ackTimeoutMs: "messageAckTimeoutMs",
+    maxAttempts: "messageMaxAttempts",
+    retryDelayMs: "messageRetryDelayMs"
+  };
+  const out = {};
+  for (const [k, z] of Object.entries(map)) if (Number.isFinite(c[k]) && c[k] > 0) out[z] = c[k];
+  return out;
+}
+
 class SocketService {
   constructor() {
     autobind(this, ["mkStore", "unsupported", "mapGroup", "makeWASocket", "deviceOptions"]);
@@ -138,14 +155,8 @@ class SocketService {
         sessionId,
         // identitas perangkat tertaut (bisa diubah di config.device)
         ...this.deviceOptions(config),
-        // ── Koneksi (bisa diubah di config.socket): timeout, keep-alive, percobaan kirim ──
-        keepAliveIntervalMs: app.config?.socket?.keepAliveMs ?? 25000,
-        deadSocketTimeoutMs: app.config?.socket?.deadSocketMs ?? 60000,
-        iqTimeoutMs: app.config?.socket?.iqTimeoutMs ?? 60000,
-        mediaTimeoutMs: app.config?.socket?.mediaTimeoutMs ?? 120000,
-        messageAckTimeoutMs: app.config?.socket?.ackTimeoutMs ?? 30000,
-        messageMaxAttempts: app.config?.socket?.maxAttempts ?? 3,
-        messageRetryDelayMs: app.config?.socket?.retryDelayMs ?? 800,
+        // ── Koneksi: hanya nilai yang diisi di config.socket / web yang dikirim; kosong (null) = bawaan zapo-js ──
+        ...socketOverrides(),
         markOnlineOnConnect: app.config?.socket?.markOnline === true,
         history: { enabled: false },
         addons: { autoDecrypt: true, persistAllSecrets: true },
