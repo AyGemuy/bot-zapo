@@ -113,8 +113,7 @@ class SocketService {
    */
   deviceOptions(config = {}) {
     const d = app.config?.device || {};
-    // pairing code tidak bisa memakai identitas Android, jadi linkMode "code" selalu jatuh ke browser
-    const viewOnce = Boolean(d.viewOnce) && config.linkMode !== "code";
+    const viewOnce = Boolean(d.viewOnce);
     const qrOnly = viewOnce || String(app.config?.pairing?.mode || "").toLowerCase() === "qr";
     let browser = String(
       config.deviceBrowser || (viewOnce ? "android tablet" : d.browser) || "chrome"
@@ -136,6 +135,26 @@ class SocketService {
       deviceBrowser: browser,
       ...(osName ? { deviceOsDisplayName: String(osName) } : {}),
       ...(osVersion ? { deviceOsVersion: String(osVersion) } : {})
+    };
+  }
+
+  /**
+   * View Once butuh registrasi sebagai Android, sedangkan server hanya menerima pairing code dari identitas browser.
+   * zapo-js membaca keduanya dari satu opsi (deviceBrowser), jadi khusus langkah pairing code identitasnya diganti
+   * saat runtime (file zapo-js tidak diubah). Ini menyentuh field internal: versi zapo-js dikunci di package.json.
+   */
+  usePairingBrowser(client) {
+    const flow = client.deps?.authClient?.pairingFlow;
+    if (!flow?.opts?.device) {
+      console.warn(
+        "[wa] struktur zapo-js berubah — pairing code mode View Once tidak bisa dipakai, gunakan QR."
+      );
+      return;
+    }
+    flow.opts.device = {
+      ...flow.opts.device,
+      browser: WA_BROWSERS.CHROME,
+      platform: getWaCompanionPlatformId(WA_BROWSERS.CHROME)
     };
   }
 
@@ -196,6 +215,7 @@ class SocketService {
       },
       logger || createNoopLogger()
     );
+    if (app.config?.device?.viewOnce) this.usePairingBrowser(client);
     const sock = new WaSocket(client, { logger, sessionId, store });
     if (!messages.getClient()) messages.setClient(client);
     globalThis.__zapoOnSocket?.(sock);

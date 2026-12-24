@@ -392,8 +392,6 @@ async function sessionPair({ body }) {
   if (!s) bad("Socket belum siap.", 503);
   if (app.runtime.pairing.registered)
     bad("Bot sudah terhubung ke akun. Logout dulu untuk pairing ulang.");
-  if (app.config?.device?.viewOnce)
-    bad("Mode View Once aktif: tautkan lewat tab QR (atau set device.viewOnce=false di config).");
   let number =
     digits(body.number) ||
     digits(app.config?.pairing?.number || app.config?.pairingNumber) ||

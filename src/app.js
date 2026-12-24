@@ -581,7 +581,7 @@ async function zipSession(sessionDir) {
               `[ SESSION ] Sesi ditemukan (${String(savedCreds.meJid).split("@")[0].split(":")[0]}) — langsung login, tanpa pairing/QR.`
             )
           : chalk.yellow(
-              `[ SESSION ] Belum ada sesi — memulai ${state.app.config?.device?.viewOnce ? "tautkan lewat QR (mode View Once)" : pairNum() ? "pairing code otomatis" : "login baru (isi pairing.number di config atau lewat /start)"}.`
+              `[ SESSION ] Belum ada sesi — memulai ${pairNum() ? "pairing code otomatis" : "login baru (isi pairing.number di config atau lewat /start)"}.`
             )
       );
     }
@@ -593,7 +593,7 @@ async function zipSession(sessionDir) {
       sock.client.on("message_unavailable", ({ kind, key }) => {
         if (kind !== "view_once") return;
         console.warn(
-          `[ VIEWONCE ] ${key?.id}: WhatsApp hanya mengirim placeholder kosong. Aktifkan device.viewOnce lalu tautkan ulang.`
+          `[ VIEWONCE ] ${key?.id}: WhatsApp hanya mengirim placeholder kosong. Pastikan device.viewOnce aktif dan sesi ditautkan ulang setelahnya.`
         );
       });
       sock.client.on("auth_pairing_code", ({ code }) => {
@@ -605,9 +605,7 @@ async function zipSession(sessionDir) {
     // Prioritas login = PAIRING CODE (otomatis). QR hanya bila dipaksa: PAIRING_MODE=qr / config.pairing.mode="qr",
     // atau dipilih manual di dashboard (/start → tab QR).
     if (!isRegistered && selectedPairing === null) {
-      const forceQr =
-        Boolean(state.app.config?.device?.viewOnce) ||
-        String(state.app.config?.pairing?.mode || "").toLowerCase() === "qr";
+      const forceQr = String(state.app.config?.pairing?.mode || "").toLowerCase() === "qr";
       selectedPairing = !forceQr;
       console.log(
         chalk.gray(`\n–  Konfigurasi Sambungan: `) +

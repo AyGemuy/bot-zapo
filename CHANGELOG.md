@@ -13,8 +13,8 @@
 
 ## Dukungan View Once tanpa patch
 
-- `config.device.viewOnce` (bawaan `true`): perangkat ditautkan sebagai `android tablet` (bawaan zapo-js) lewat QR. Sesi lama harus ditautkan ulang.
-- `viewOnce: false`: kembali ke `chrome` + pairing code. Jadibot mode pairing code selalu memakai browser.
+- `config.device.viewOnce` (bawaan `true`): perangkat didaftarkan sebagai `android tablet`; login bawaan tetap pairing code (QR juga bisa). Sesi lama harus ditautkan ulang.
+- Khusus langkah pairing code, identitas `chrome` dipasang saat runtime ke `WaPairingFlow` (field internal zapo-js, dikunci di 1.14.0).
 - Log `[ VIEWONCE ]` bila View Once masih diterima sebagai placeholder kosong.
 
 ## Pairing code diperbaiki, tanpa patch zapo-js
