@@ -43,6 +43,11 @@ class CommandLoader {
     return this.commandMap;
   }
   async _importFresh(filePath) {
+    const pre = this._pre?.get(filePath);
+    if (pre) {
+      this._pre.delete(filePath);
+      return pre;
+    }
     const href = pathToFileURL(filePath).href + `?t=${Date.now()}`;
     return import(href);
   }
@@ -316,13 +321,26 @@ class CommandLoader {
         `\r\x1b[2K  ${chalk.cyan("◌")} ${chalk.bold("Plugin")} ${chalk.cyan("█".repeat(f))}${chalk.gray("░".repeat(W - f))} ${String(i).padStart(3)}/${files.length}`
       );
     }
+    // Muat modul paralel (jendela 24 berkas) → init jauh lebih cepat; pendaftaran tetap berurutan
+    this._pre = new Map();
+    const WIN = 24;
+    const kick = k => {
+      if (k >= files.length) return;
+      const p = this._importFresh(files[k]);
+      p.catch(() => {});
+      this._pre.set(files[k], p);
+    };
+    for (let k = 0; k < Math.min(WIN, files.length); k++) kick(k);
+    let nextKick = Math.min(WIN, files.length);
     for (const f of files) {
+      kick(nextKick++);
       const r = await this.loadPlugin(f);
       if (r?.ok) cmds += r.n;
       else bad++;
       if (++i % 4 === 0) bar();
     }
     this._quiet = false;
+    this._pre = null;
     if (tty) process.stdout.write("\r\x1b[2K");
     const cats = Object.keys(this.getCommandsByCategory()).length;
     const sec = ((Date.now() - t0) / 1e3).toFixed(1);

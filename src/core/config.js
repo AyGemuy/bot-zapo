@@ -9,11 +9,21 @@ import { app } from "@/core/state.js";
 const API_DOMAIN = "wudysoft.my.id";
 
 app.config = {
-  // identitas perangkat tertaut saat pairing/login (hanya berlaku saat menautkan sesi baru)
+  // identitas perangkat tertaut saat pairing/login (env WA_BROWSER, WA_OS_NAME, WA_OS_VERSION, WA_PLATFORM menimpa)
   runtime: RT,
-  // viewOnce: true  → didaftarkan sebagai Android tablet (bawaan zapo-js) agar View Once ikut dikirim ke bot.
-  // viewOnce: false → didaftarkan sebagai browser biasa (View Once datang kosong).
-  device: { viewOnce: true, browser: "chrome" },
+  // zapo-js bawaan (tanpa patch): browser harus salah satu yang dikenal (Chrome/Firefox/Edge/Safari/Opera/Desktop); platform kosong = diturunkan otomatis
+  device: { browser: "Chrome", osName: "Windows", osVersion: "10", platform: "" },
+  // koneksi zapo-js (ms): keep-alive, batas socket mati, timeout IQ/media/ack, percobaan kirim
+  socket: {
+    keepAliveMs: 25000,
+    deadSocketMs: 60000,
+    iqTimeoutMs: 60000,
+    mediaTimeoutMs: 120000,
+    ackTimeoutMs: 30000,
+    maxAttempts: 3,
+    retryDelayMs: 800,
+    markOnline: false
+  },
   name: "wudysoft",
   version: "2.0.0",
   versions: "2.0.0",

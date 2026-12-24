@@ -22,16 +22,17 @@ function loadSqlite() {
   }
 }
 
-/** Driver terpakai: "node" (node:sqlite bawaan) atau "better-sqlite3" (cadangan opsional). Di-cache. */
+/** Driver terpakai: "better-sqlite3" (utama) atau "node" (node:sqlite bawaan, cadangan). Di-cache. */
 let driverName = null;
 function sqliteDriver() {
   if (driverName) return driverName;
+  // better-sqlite3 (native, tercepat) bila terpasang & bisa dimuat; cadangan node:sqlite bawaan Node
   try {
-    if (typeof loadSqlite().DatabaseSync === "function") return (driverName = "node");
+    require("better-sqlite3");
+    return (driverName = "better-sqlite3");
   } catch {}
   try {
-    require.resolve("better-sqlite3");
-    return (driverName = "better-sqlite3");
+    if (typeof loadSqlite().DatabaseSync === "function") return (driverName = "node");
   } catch {}
   return (driverName = "node"); // biar gagal dengan pesan jelas saat dibuka
 }

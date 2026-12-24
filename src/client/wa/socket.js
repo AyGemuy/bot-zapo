@@ -3,14 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { createSqliteStore } from "@zapo-js/store-sqlite";
-import {
-  createNoopLogger,
-  createStore,
-  WaClient,
-  WA_BROWSERS,
-  WA_COMPANION_PLATFORM_IDS,
-  getWaCompanionPlatformId
-} from "zapo-js";
+import { createNoopLogger, createStore, WaClient } from "zapo-js";
 
 import { app } from "@/core/state.js";
 
@@ -50,12 +43,7 @@ class SocketService {
     const providers = Object.fromEntries(DOMAINS.map(d => [d, "sqlite"]));
     Object.assign(providers, { messages: "none", threads: "none", contacts: "none" });
     return createStore({
-      backends: {
-        sqlite: createSqliteStore({
-          path: file,
-          driver: sqliteDriver() === "node" ? "node" : "auto"
-        })
-      },
+      backends: { sqlite: createSqliteStore({ path: file, driver: sqliteDriver() === "node" ? "node" : "auto" }) },
       providers,
       cacheProviders: { messageSecret: "sqlite" },
       ...(cacheLayer
@@ -106,60 +94,33 @@ class SocketService {
     };
   }
 
-  /**
-   * Identitas perangkat tertaut: opsi eksplisit > app.config.device. Nilai yang kosong tidak dikirim, sehingga zapo-js
-   * memakai bawaannya (OS runtime, id platform diturunkan dari browser).
-   * Pairing code hanya diterima server untuk browser yang dikenal; di luar itu (mis. "android") → 400 bad-request.
-   */
+  /** Identitas perangkat: opsi eksplisit > env > app.config.device > bawaan Chrome/Windows 10. */
   deviceOptions(config = {}) {
     const d = app.config?.device || {};
-    const viewOnce = Boolean(d.viewOnce);
-    const qrOnly = viewOnce || String(app.config?.pairing?.mode || "").toLowerCase() === "qr";
-    let browser = String(
-      config.deviceBrowser || (viewOnce ? "android tablet" : d.browser) || "chrome"
-    )
-      .trim()
-      .toLowerCase();
-    if (
-      !qrOnly &&
-      getWaCompanionPlatformId(browser) === WA_COMPANION_PLATFORM_IDS.OTHER_WEB_CLIENT
-    ) {
-      console.warn(
-        `[wa] device.browser "${browser}" tidak bisa dipakai untuk pairing code — memakai "chrome".`
-      );
-      browser = WA_BROWSERS.CHROME;
+    // zapo-js bawaan hanya mengenali nama browser ini; selain itu platform jadi UNKNOWN dan pairing bisa ditolak (400)
+    const KNOWN = ["chrome", "firefox", "ie", "opera", "safari", "edge", "electron", "desktop", "ipad", "tablet", "ohana", "aloha", "catalina"];
+    let browser = config.deviceBrowser || d.browser || "Chrome";
+    if (!KNOWN.includes(String(browser).trim().toLowerCase())) {
+      console.warn(`[wa] config.device.browser "${browser}" tidak dikenal zapo-js → memakai "Chrome"`);
+      browser = "Chrome";
     }
-    const osName = config.deviceOs || d.osName;
-    const osVersion = config.deviceOsVersion || d.osVersion;
     return {
       deviceBrowser: browser,
-      ...(osName ? { deviceOsDisplayName: String(osName) } : {}),
-      ...(osVersion ? { deviceOsVersion: String(osVersion) } : {})
-    };
-  }
-
-  /**
-   * View Once butuh registrasi sebagai Android, sedangkan server hanya menerima pairing code dari identitas browser.
-   * zapo-js membaca keduanya dari satu opsi (deviceBrowser), jadi khusus langkah pairing code identitasnya diganti
-   * saat runtime (file zapo-js tidak diubah). Ini menyentuh field internal: versi zapo-js dikunci di package.json.
-   */
-  usePairingBrowser(client) {
-    const flow = client.deps?.authClient?.pairingFlow;
-    if (!flow?.opts?.device) {
-      console.warn(
-        "[wa] struktur zapo-js berubah — pairing code mode View Once tidak bisa dipakai, gunakan QR."
-      );
-      return;
-    }
-    flow.opts.device = {
-      ...flow.opts.device,
-      browser: WA_BROWSERS.CHROME,
-      platform: getWaCompanionPlatformId(WA_BROWSERS.CHROME)
+      deviceOsDisplayName: config.deviceOs || d.osName || "Windows",
+      deviceOsVersion: String(config.deviceOsVersion || d.osVersion || "10"),
+      // platform hanya dikirim bila diisi eksplisit; kosong → zapo menurunkannya dari browser
+      ...((config.devicePlatform || d.platform) ? { devicePlatform: String(config.devicePlatform || d.platform) } : {})
     };
   }
 
   /** Membuat client zapo + fasad. Tidak otomatis connect(). */
-  async makeWASocket({ store, sessionId = "default", logger, config = {}, mediaProcessor } = {}) {
+  async makeWASocket({
+    store,
+    sessionId = "default",
+    logger,
+    config = {},
+    mediaProcessor
+  } = {}) {
     // VoIP (panggilan suara) lewat plugin resmi @zapo-js/voip; dilewati bila paket/peer dependency tidak ada.
     let plugins = [];
     if (config.voip !== false) {
@@ -177,7 +138,15 @@ class SocketService {
         sessionId,
         // identitas perangkat tertaut (bisa diubah di config.device)
         ...this.deviceOptions(config),
-        markOnlineOnConnect: false,
+        // ── Koneksi (bisa diubah di config.socket): timeout, keep-alive, percobaan kirim ──
+        keepAliveIntervalMs: app.config?.socket?.keepAliveMs ?? 25000,
+        deadSocketTimeoutMs: app.config?.socket?.deadSocketMs ?? 60000,
+        iqTimeoutMs: app.config?.socket?.iqTimeoutMs ?? 60000,
+        mediaTimeoutMs: app.config?.socket?.mediaTimeoutMs ?? 120000,
+        messageAckTimeoutMs: app.config?.socket?.ackTimeoutMs ?? 30000,
+        messageMaxAttempts: app.config?.socket?.maxAttempts ?? 3,
+        messageRetryDelayMs: app.config?.socket?.retryDelayMs ?? 800,
+        markOnlineOnConnect: app.config?.socket?.markOnline === true,
         history: { enabled: false },
         addons: { autoDecrypt: true, persistAllSecrets: true },
         linkPreview: { enabled: false },
@@ -215,7 +184,6 @@ class SocketService {
       },
       logger || createNoopLogger()
     );
-    if (app.config?.device?.viewOnce) this.usePairingBrowser(client);
     const sock = new WaSocket(client, { logger, sessionId, store });
     if (!messages.getClient()) messages.setClient(client);
     globalThis.__zapoOnSocket?.(sock);
@@ -303,6 +271,8 @@ class LidMapping extends EventEmitter {
     return null;
   }
 }
+
+
 
 class WaSocket {
   constructor(client, { logger, sessionId } = {}) {
@@ -870,6 +840,7 @@ class WaSocket {
     def("buildRaw", (content, options) => send.buildRaw(S, content, options ?? {}));
   }
 }
+
 
 export { mkStore, mapGroup, WaSocket, makeWASocket };
 

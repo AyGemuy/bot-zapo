@@ -2652,7 +2652,7 @@ async function smsg(sock, msg) {
     };
     const quoted = cleanQuoted(options.quoted ?? (msg?.key ? msg : undefined), ctx.chat);
     // Tipe pengiriman media (web › Gaya Respons › Media): normal | annotation | rich. Opsi `mediaMode` menimpa.
-    if (kind !== "sticker" && options.__plainMedia !== true) {
+    if (kind !== "sticker" && options.__plainMedia !== true && !options.viewOnce) {
       const rs = customMod.getRespond();
       const key = String(ctx.command || ctx.cmd || "").toLowerCase();
       const mm = options.mediaMode in rs.modes ? options.mediaMode : rs.mediaPlugins[key] || rs.media;
@@ -2687,6 +2687,11 @@ async function smsg(sock, msg) {
       ...options
     });
   ctx.replySticker = (src, options = {}) => sendMedia("sticker", src, "", options);
+  // Sekali lihat lewat jalur zapo (options.viewOnce → wrapAsViewOnce): image | video | audio. ctx.replyViewOnce("image", src, caption)
+  ctx.replyViewOnce = (kind, src, caption = "", options = {}) => {
+    if (!["image", "video", "audio"].includes(kind)) throw new Error("View Once hanya untuk image / video / audio");
+    return sendMedia(kind, src, caption, { ...options, viewOnce: true });
+  };
   ctx.sendFile = (src, fileName = "file", caption = "", options = {}) => {
     const mime =
       options.mimetype ||

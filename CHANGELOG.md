@@ -11,17 +11,21 @@
 
 
 
-## Dukungan View Once tanpa patch
+## Konfigurasi socket modern
 
-- `config.device.viewOnce` (bawaan `true`): perangkat didaftarkan sebagai `android tablet`; login bawaan tetap pairing code (QR juga bisa). Sesi lama harus ditautkan ulang.
-- Khusus langkah pairing code, identitas `chrome` dipasang saat runtime ke `WaPairingFlow` (field internal zapo-js, dikunci di 1.14.0).
-- Log `[ VIEWONCE ]` bila View Once masih diterima sebagai placeholder kosong.
+- `config.socket`: keep-alive, batas socket mati, timeout IQ/media/ack, percobaan & jeda kirim, markOnline — diteruskan ke WaClient zapo-js.
+- `config.device.browser` divalidasi terhadap daftar yang dikenal zapo-js; nama tak dikenal (mis. "Android") otomatis jadi "Chrome" dengan peringatan.
 
-## Pairing code diperbaiki, tanpa patch zapo-js
+## View Once lewat jalur zapo
 
-- Perbaikan `companion hello iq failed (400: bad-request)`: identitas perangkat kini browser resmi (`chrome`), bukan `Android` / platform `9`.
-- `scripts/patch-zapo.mjs` dan `postinstall` dihapus; zapo-js dipakai apa adanya. Setelah update: `rm -rf node_modules && npm install`.
-- Kode pairing diminta lewat event resmi `auth_qr`, dan diperbarui lewat `auth_pairing_required` (bot utama & jadibot).
+- `ctx.replyViewOnce(kind, src, caption)` (image/video/audio) memakai `options.viewOnce` zapo (wrapAsViewOnce). Mode media rich/annotation dilewati untuk View Once.
+
+## Tanpa patch zapo-js + init lebih cepat
+
+- `scripts/patch-zapo.mjs`, `postinstall`, dan `npm run patch:zapo` dihapus; bot memakai zapo-js 1.14.0 bawaan. Penyebab `[PAIRING ERROR] companion hello iq failed (400: bad-request)` adalah browser "Android" hasil patch. Identitas perangkat bawaan kini Chrome / Windows 10 dan `platform` tidak dikirim (diturunkan zapo). Ubah di `config.device`.
+- better-sqlite3 dan chokidar dipindah ke `dependencies` (driver utama; cadangan node:sqlite / fs.watch).
+- Muat plugin paralel (jendela 24 berkas): 1767 berkas ±3 dtk di mesin uji (sebelumnya ±9 dtk).
+- Setelah update jalankan `npm install`. Bila sesi lama tertaut sebagai "Android" lalu keluar (401 device_removed), login ulang lewat pairing code; jangan hapus folder session tanpa yakin.
 
 ## Tipe pesan tunggu: normal / timed
 
