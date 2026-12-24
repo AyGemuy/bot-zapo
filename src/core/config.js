@@ -13,7 +13,7 @@ app.config = {
   runtime: RT,
   // viewOnce: true  → ditautkan sebagai Android tablet (bawaan zapo-js) lewat QR, agar View Once ikut dikirim ke bot.
   // viewOnce: false → ditautkan sebagai browser lewat pairing code (View Once datang kosong).
-  device: { viewOnce: true, browser: "chrome" },
+  device: { viewOnce: false, browser: "chrome" },
   name: "wudysoft",
   version: "2.0.0",
   versions: "2.0.0",
