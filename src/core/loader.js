@@ -372,7 +372,7 @@ class CommandLoader {
         300
       );
     };
-    const viaChokidar = RT.loaderWatch === "chokidar";
+    const viaChokidar = RT.loaderWatch !== "fs"; // chokidar utama; fs.watch bawaan Node bila chokidar tak terpasang / RT.loaderWatch="fs"
     if (!viaChokidar) {
       try {
         this.watcher = fs.watch(this.pluginsDir, { recursive: true, persistent: true }, (event, name) => {
@@ -396,12 +396,21 @@ class CommandLoader {
     } catch {}
     import("chokidar")
       .then(({ default: chokidar }) => {
+        this._chok = true;
         const w = chokidar.watch(this.pluginsDir, { ignoreInitial: true });
         for (const ev of ["add", "change", "unlink"]) w.on(ev, fp => String(fp).endsWith(".js") && onChange(fp));
         w.on("error", () => {});
         this.watcher = w;
       })
-      .catch(() => {});
+      .catch(() => {
+        // chokidar tidak ada → cadangan fs.watch bawaan Node
+        this._chok = false;
+        try {
+          this.watcher = fs.watch(this.pluginsDir, { recursive: true, persistent: true }, (ev, name) => {
+            if (name && String(name).endsWith(".js")) onChange(path.join(this.pluginsDir, String(name)));
+          });
+        } catch {}
+      });
   }
   getCommand(name) {
     if (!name) return undefined;

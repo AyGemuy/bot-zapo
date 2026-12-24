@@ -21,11 +21,11 @@ export default {
     if (cmd === "sandbox") {
       if (ctx.arg(0) === "reset") return reset(), ctx.ok("Catatan crash direset.");
       const r = report();
-      return ctx.reply(r.length ? "*Plugin bermasalah*\n\n" + r.slice(0, 15).map(x => `• ${x.file} — ${x.total}x${x.off ? " (OFF sementara)" : ""}\n  ${x.last}`).join("\n") : "Tidak ada plugin yang crash 👍");
+      return ctx.respond(r.length ? { title: "🧯 Plugin bermasalah", fields: r.slice(0, 15).map(x => [x.file, `${x.total}x${x.off ? " (OFF sementara)" : ""} — ${x.last}`]), tip: ".sandbox reset untuk menghapus catatan" } : { title: "🧯 Sandbox", text: "Tidak ada plugin yang crash 👍" });
     }
     if (cmd === "diag") {
       const h = history().slice(-8).reverse();
-      return ctx.reply(h.length ? "*Disconnect terakhir*\n\n" + h.map(d => `• ${ago(d.at)} — ${d.kind}${d.code ? ` (${d.code})` : ""}\n  ${d.cause}\n  ➜ ${d.fix}`).join("\n") : "Belum ada disconnect sejak bot jalan.");
+      return ctx.respond(h.length ? { title: "🔌 Disconnect terakhir", fields: h.map(d => [`${ago(d.at)} — ${d.kind}${d.code ? ` (${d.code})` : ""}`, `${d.cause} ➜ ${d.fix}`]) } : { title: "🔌 Diagnosa", text: "Belum ada disconnect sejak bot jalan." });
     }
     if (cmd === "sessionhealth" || cmd === "kesehatan") {
       let note = "";
@@ -38,6 +38,6 @@ export default {
       return ctx.reply(t.lines.length ? `*Log pesan* (${t.total} baris, ${(t.bytes / 1048576).toFixed(2)} MB)\n\n` + t.lines.join("\n") : "Log pesan kosong.");
     }
     const u = mc.usage();
-    return ctx.reply(`*Layanan*\n• Rate-limit: ${rl.stats().tracked} JID dipantau (burst ${rl.stats().burst})\n• Receipt: ${JSON.stringify(rc.stats())}\n• Media cache: ${u.files} berkas, ${u.mb}/${u.maxMB} MB\n• Sandbox: ${report().length} plugin pernah error\n• Diag: ${history().length} catatan`);
+    return ctx.respond({ title: "⚙️ Layanan", fields: [["Rate-limit", `${rl.stats().tracked} JID dipantau (burst ${rl.stats().burst})`], ["Receipt", JSON.stringify(rc.stats())], ["Media cache", `${u.files} berkas, ${u.mb}/${u.maxMB} MB`], ["Sandbox", `${report().length} plugin pernah error`], ["Diag", `${history().length} catatan`]] });
   }
 };

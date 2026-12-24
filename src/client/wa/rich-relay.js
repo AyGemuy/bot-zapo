@@ -75,6 +75,17 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
     ...(options.relayOptions ?? {})
   };
   const hasRich = hasRichPayload(fullMsg.message);
+  // metadata bot tambahan dari config (RT.rich.botMetadata / .verification) digabung ke messageContextInfo.botMetadata
+  const extra = RT.rich.botMetadata;
+  if (hasRich && extra && typeof extra === "object" && fullMsg.message) {
+    const mci = (fullMsg.message.messageContextInfo ||= {});
+    mci.botMetadata = { ...(mci.botMetadata ?? {}), ...extra };
+  }
+  if (hasRich && RT.rich.verification && fullMsg.message) {
+    const mci = (fullMsg.message.messageContextInfo ||= {});
+    const bm = (mci.botMetadata ||= {});
+    bm.verificationMetadata = { ...(bm.verificationMetadata ?? {}), ...RT.rich.verification };
+  }
   const signed = {
     ...relayOpts,
     additionalNodes: wa.signNodes(relayOpts.additionalNodes, wa.richSignOn(options))

@@ -34,11 +34,19 @@ export default {
       .join("\n");
     const days = s.days.map((v, d) => `${HARI[d]} ${bar(v, maxD, 8)} ${v}`).join("\n");
     const since = new Date(s.since).toLocaleDateString("id-ID");
-    const text =
-      `*Total pesan* : ${s.total.toLocaleString("id-ID")} (sejak ${since})\n*Jam tersibuk* : ${String(peak).padStart(2, "0")}:00\n\n` +
-      `*Jam ramai*\n${hours}\n\n*Per hari*\n${days}\n\n*Teraktif*\n` +
-      top.map(([j, n], i) => `${i + 1}. @${j.split("@")[0]} — ${n}`).join("\n");
-    return ctx.reply(text, { mentions: top.map(([j]) => j) });
+    const topText = top.map(([j, n], i) => `${i + 1}. @${j.split("@")[0]} — ${n}`).join("\n");
+    return ctx.respond(
+      {
+        title: "📊 Aktivitas Grup",
+        fields: [
+          ["Total pesan", `${s.total.toLocaleString("id-ID")} (sejak ${since})`],
+          ["Jam tersibuk", `${String(peak).padStart(2, "0")}:00`]
+        ],
+        text: `*Jam ramai*\n${hours}\n\n*Per hari*\n${days}\n\n*Teraktif*\n${topText}`,
+        tip: "Statistik direkam otomatis sejak plugin aktif."
+      },
+      { mentions: top.map(([j]) => j) }
+    );
   },
   async before({ ctx }) {
     if (!ctx.isGroup || ctx.fromMe) return false;

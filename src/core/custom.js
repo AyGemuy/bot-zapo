@@ -160,6 +160,136 @@ const BUILTIN_THEMES = {
     quoteClose: "",
     footer: ""
   },
+  sakura: {
+    id: "sakura",
+    name: "Sakura",
+    titleStyle: "bold",
+    dash: "🌸",
+    top: "╭🌸",
+    mid: "┊",
+    end: "╰🌸",
+    bullet: "✿",
+    quoteOpen: "「",
+    quoteClose: "」",
+    footer: ""
+  },
+  terminal: {
+    id: "terminal",
+    name: "Terminal",
+    titleStyle: "plain",
+    dash: ">",
+    top: "┌─[",
+    mid: "│",
+    end: "└─[",
+    bullet: "$",
+    quoteOpen: "`",
+    quoteClose: "`",
+    footer: ""
+  },
+  retro: {
+    id: "retro",
+    name: "Retro",
+    titleStyle: "spaced",
+    dash: "★",
+    top: "╔═",
+    mid: "║",
+    end: "╚═",
+    bullet: "»",
+    quoteOpen: "«",
+    quoteClose: "»",
+    footer: ""
+  },
+  zen: {
+    id: "zen",
+    name: "Zen",
+    titleStyle: "plain",
+    dash: "〜",
+    top: "︵",
+    mid: "︱",
+    end: "︶",
+    bullet: "・",
+    quoteOpen: "『",
+    quoteClose: "』",
+    footer: ""
+  },
+  cyber: {
+    id: "cyber",
+    name: "Cyber",
+    titleStyle: "bold",
+    dash: "⟡",
+    top: "▛▀",
+    mid: "▌",
+    end: "▙▄",
+    bullet: "⌁",
+    quoteOpen: "⟦",
+    quoteClose: "⟧",
+    footer: ""
+  },
+  paper: {
+    id: "paper",
+    name: "Paper",
+    titleStyle: "plain",
+    dash: "—",
+    top: "┏",
+    mid: "┃",
+    end: "┗",
+    bullet: "¶",
+    quoteOpen: "❛❛",
+    quoteClose: "❜❜",
+    footer: ""
+  },
+  stellar: {
+    id: "stellar",
+    name: "Stellar",
+    titleStyle: "spaced",
+    dash: "✦",
+    top: "✧･ﾟ:*",
+    mid: "⋆",
+    end: "*:･ﾟ✧",
+    bullet: "⟡",
+    quoteOpen: "﹝",
+    quoteClose: "﹞",
+    footer: ""
+  },
+  ocean: {
+    id: "ocean",
+    name: "Ocean",
+    titleStyle: "bold",
+    dash: "≈",
+    top: "≋≋",
+    mid: "≋",
+    end: "≋≋",
+    bullet: "◌",
+    quoteOpen: "❮",
+    quoteClose: "❯",
+    footer: ""
+  },
+  flame: {
+    id: "flame",
+    name: "Flame",
+    titleStyle: "bold",
+    dash: "🔥",
+    top: "┏🔥",
+    mid: "┃",
+    end: "┗🔥",
+    bullet: "➤",
+    quoteOpen: "❝",
+    quoteClose: "❞",
+    footer: ""
+  },
+  pixel: {
+    id: "pixel",
+    name: "Pixel",
+    titleStyle: "plain",
+    dash: "▪",
+    top: "▛",
+    mid: "▌",
+    end: "▙",
+    bullet: "▫",
+    quoteOpen: "[",
+    quoteClose: "]",
+    footer: ""
+  },
   aurora: {
     id: "aurora",
     name: "Aurora",
@@ -977,6 +1107,93 @@ function getQuote() {
   };
 }
 
+// ── Gaya respons media: normal | annotation | rich (bawaan + per perintah) ──
+const RESPOND_MODES = {
+  normal: "Normal (teks / media biasa)",
+  annotation: "Annotation (media + chip anotasi)",
+  rich: "Rich (kartu rich penuh)"
+};
+function getRespond() {
+  const r = store().respond || {};
+  const plugins = {};
+  for (const [k, v] of Object.entries(r.plugins || {}))
+    if (v in RESPOND_MODES && /^[a-z0-9_.-]{1,40}$/i.test(k)) plugins[k.toLowerCase()] = v;
+  const mediaPlugins = {};
+  for (const [k, v] of Object.entries(r.mediaPlugins || {}))
+    if (v in RESPOND_MODES && /^[a-z0-9_.-]{1,40}$/i.test(k)) mediaPlugins[k.toLowerCase()] = v;
+  return {
+    default: r.default in RESPOND_MODES ? r.default : "rich",
+    plugins,
+    // tipe pengiriman MEDIA (gambar/video/audio/dokumen): normal | annotation | rich
+    media: r.media in RESPOND_MODES ? r.media : "normal",
+    mediaPlugins,
+    modes: RESPOND_MODES
+  };
+}
+function setRespond(input = {}) {
+  const cur = getRespond();
+  const plugins = {};
+  const src = input.plugins ?? cur.plugins;
+  for (const [k, v] of Object.entries(src || {}))
+    if (v in RESPOND_MODES && /^[a-z0-9_.-]{1,40}$/i.test(k)) plugins[k.toLowerCase()] = v;
+  const mediaPlugins = {};
+  for (const [k, v] of Object.entries(input.mediaPlugins ?? cur.mediaPlugins))
+    if (v in RESPOND_MODES && /^[a-z0-9_.-]{1,40}$/i.test(k)) mediaPlugins[k.toLowerCase()] = v;
+  store().respond = {
+    default: input.default in RESPOND_MODES ? input.default : cur.default,
+    plugins,
+    media: input.media in RESPOND_MODES ? input.media : cur.media,
+    mediaPlugins
+  };
+  save();
+  return getRespond();
+}
+
+// ── Tombol: tipe bawaan, per kategori, per perintah (list | type | legacy) + horizontal / sheet ──
+const BUTTON_MODES = { list: "Satu daftar (single_select)", type: "Sesuai tipe plugin", legacy: "Legacy (buttonsMessage)" };
+const slugOk = k => /^[a-z0-9_. -]{1,40}$/i.test(k);
+function getButtons() {
+  const b = store().buttons || {};
+  const base = app.config?.buttons ?? {};
+  const pick = (o, keepKey = slugOk) => {
+    const r = {};
+    for (const [k, v] of Object.entries(o || {})) if (v in BUTTON_MODES && keepKey(k)) r[k] = v;
+    return r;
+  };
+  return {
+    mode: (b.mode ?? base.mode) in BUTTON_MODES ? (b.mode ?? base.mode) : "type",
+    horizontal: (b.horizontal ?? base.horizontal) !== false,
+    sheet: (b.sheet ?? base.sheet) !== false,
+    categories: pick(b.categories ?? base.categories),
+    plugins: pick(b.plugins ?? base.plugins),
+    modes: BUTTON_MODES
+  };
+}
+/** Terapkan pengaturan web ke app.config.buttons (dibaca langsung oleh pengirim tombol). */
+function applyButtons() {
+  if (!app.config) return;
+  const { modes: _m, ...cur } = getButtons();
+  app.config.buttons = { ...(app.config.buttons ?? {}), ...cur };
+}
+function setButtons(input = {}) {
+  const cur = getButtons();
+  const clean = o => {
+    const r = {};
+    for (const [k, v] of Object.entries(o || {})) if (v in BUTTON_MODES && slugOk(k)) r[k] = v;
+    return r;
+  };
+  store().buttons = {
+    mode: input.mode in BUTTON_MODES ? input.mode : cur.mode,
+    horizontal: input.horizontal !== undefined ? !!input.horizontal : cur.horizontal,
+    sheet: input.sheet !== undefined ? !!input.sheet : cur.sheet,
+    categories: clean(input.categories ?? cur.categories),
+    plugins: clean(input.plugins ?? cur.plugins)
+  };
+  save();
+  applyButtons();
+  return getButtons();
+}
+
 function setQuote(input = {}) {
   const fakes = (Array.isArray(input.fakes) ? input.fakes : getQuote().fakes)
     .slice(0, 30)
@@ -1172,6 +1389,16 @@ function setReactions(input = {}) {
         if (!Number.isFinite(n)) throw bad(`"${k}" harus angka.`);
         L[k] = Math.max(lo, Math.min(hi, Math.round(n)));
       }
+    if (i.kind !== undefined) {
+      if (!["text", "sticker", "plain"].includes(i.kind)) throw bad('"kind" harus text / sticker / plain.');
+      L.kind = i.kind;
+    }
+    if (i.sticker !== undefined) L.sticker = String(i.sticker).trim().slice(0, 300);
+    if (i.deleteAfter !== undefined) {
+      const n = Number(i.deleteAfter);
+      if (!Number.isFinite(n) || n < 0) throw bad('"deleteAfter" harus angka ≥ 0.');
+      L.deleteAfter = Math.min(600000, Math.round(n));
+    }
     if (i.finish !== undefined) {
       function ok(v) {
         return ["delete", "edit", "keep"].includes(v);
@@ -1285,6 +1512,13 @@ export {
   QUOTE_VARS,
   getQuote,
   setQuote,
+  getRespond,
+  getButtons,
+  setButtons,
+  applyButtons,
+  BUTTON_MODES,
+  setRespond,
+  RESPOND_MODES,
   warmFakeThumbs,
   buildFakeQuote,
   resolveQuote,

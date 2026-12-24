@@ -295,8 +295,23 @@ export async function callApi(ctx, f) {
       timeout: 180e3,
       retries: asPost ? 0 : 1
     });
-    return await present(ctx, res, f, flags.raw);
+    const out = await present(ctx, res, f, flags.raw);
+    await ctx.react(ctx._failedReply ? "❌" : "✅");
+    return out;
   } catch (e) {
+    await ctx.react("❌");
+    if (f.versions?.length > 1) {
+      // gagal: tawarkan versi lain lewat daftar pilihan (satu pesan, bukan teks panjang)
+      const P = ctx.prefix ?? ".";
+      const q = String(flags._ ?? "").replace(/"/g, "");
+      return ctx.pickList(
+        `Coba versi lain`,
+        f.versions
+          .filter(v => v !== version)
+          .map(v => ({ title: `Versi ${v}`, description: `${P}${name} ${q} --v ${v}`.slice(0, 72), id: `${P}${name} ${q} --v ${v}`.trim() })),
+        { body: `⚠️ ${httpErrorMessage(e)}\n\nPilih versi API lain untuk dicoba.`, button: "Pilih versi", footer: `${f.title ?? name}` }
+      );
+    }
     return ctx.fail(
       `${httpErrorMessage(e)}${f.versions?.length ? `\nCoba versi lain: \`--v <nomor>\` (${fmtVersions(f)})` : ""}`
     );

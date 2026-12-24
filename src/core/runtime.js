@@ -12,7 +12,7 @@ export const RT = {
   botName: "WUDYSOFT",
   // plugin
   pluginWatch: true,
-  loaderWatch: "fs", // "fs" (fs.watch) | "chokidar" (paket opsional)
+  loaderWatch: "chokidar", // "chokidar" (utama, cadangan fs.watch) | "fs" (hanya fs.watch bawaan Node)
   // media
   mediaDebug: false,
   locationThumb: 240, // sisi thumbnail lokasi/header (px); 150 = buram, 400 = kebesaran (tidak tampil)
@@ -21,7 +21,7 @@ export const RT = {
   ffmpeg: { path: "", probePath: "", timeoutMs: 6e5, hw: true, jobs: 0, threads: 0 }, // 0 = otomatis
   // pesan
   musicNote: true,
-  rich: { sign: true, native: true, botJid: "", editInner: false, editAttr: false, editDelay: 500, debug: true },
+  rich: { botMetadata: null, verification: null, sign: true, native: true, botJid: "", editInner: false, editAttr: false, editDelay: 500, debug: true },
   debugEvents: false
 };
 export default RT;

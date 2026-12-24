@@ -244,7 +244,7 @@ function keyOf(n, p) {
  *  - { fold:false } (pemanggil sudah memakai params.bottom_sheet): tanpa pelipatan, tetap dedupe & maks 10 tombol
  * Mengembalikan array siap pakai untuk applyButtons.
  */
-function tidyButtons(list = [], { fold: doFold = true } = {}) {
+function tidyButtons(list = [], { fold: doFold = true, mode } = {}) {
   if (!Array.isArray(list) || !list.length) return list;
   const seen = new Set();
   const items = []; // { n, p, kind, i }
@@ -275,7 +275,7 @@ function tidyButtons(list = [], { fold: doFold = true } = {}) {
     items.push({ n, p, kind, i });
   });
   const bcfg = (typeof app !== "undefined" && app?.config?.buttons) || {};
-  const foldQuick = bcfg.mode === "list"; // bawaan "type": tombol balasan tetap tombol
+  const foldQuick = (mode ?? bcfg.mode) === "list"; // bawaan "type": tombol balasan tetap tombol
   const finish = arr => {
     const out = arr.sort((a, b) => a.i - b.i);
     const real = out.length;
@@ -330,6 +330,20 @@ function tidyButtons(list = [], { fold: doFold = true } = {}) {
   return finish([...keep]);
 }
 
+/** Tombol → format legacy (buttonsMessage, tombol balasan biasa maks 3). null bila ada tombol non-balasan (url/salin/daftar). */
+function toLegacy(list = []) {
+  const out = [];
+  for (const b of list) {
+    const n = toNative(b);
+    if (!n || n.blank) continue;
+    if (n.raw || n.name !== "quick_reply") return null;
+    let p = {};
+    try { p = JSON.parse(n.buttonParamsJson || "{}"); } catch {}
+    out.push({ text: String(p.display_text ?? ""), id: String(p.id ?? p.display_text ?? "") });
+  }
+  return out.length && out.length <= 3 ? out : null;
+}
+
 export {
   parseSections,
   parseButton,
@@ -339,5 +353,6 @@ export {
   INLINE_MAX,
   LABEL_MAX,
   ROWS_MAX,
-  tidyButtons
+  tidyButtons,
+  toLegacy
 };

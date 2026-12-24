@@ -78,6 +78,7 @@ export default {
     } catch (e) {
       console.warn("[SC] GitHub API gagal, pakai info statis:", e?.message || e);
     }
+    const P = ctx.prefix || ".";
     const fields = d
       ? [
           ["Repo", d.full_name || repo],
@@ -88,24 +89,61 @@ export default {
           ["Update", fmtDate(d.pushed_at)]
         ]
       : [["Repo", repo]];
-    const P = ctx.prefix || ".";
-    const rows = Object.entries(DEMOS)
-      .map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)}=${P}sc ${k}~${v[2].replaceAll(",", " ")}`)
-      .join(",");
+    const clone = `git clone ${d?.clone_url || url + ".git"}`;
+    const quick = `${clone}\ncd ${(d?.name || repo.split("/")[1] || "bot")}\nnpm install\nnpm start`;
+    // Demo dikelompokkan agar mudah dipahami
+    const GROUPS = {
+      "Pesan interaktif": ["poll", "quiz", "pollimage", "pollmedia", "list", "widget", "bloks", "rich"],
+      "Stiker": ["pack", "lottie", "ai", "premium"],
+      "Media": ["viewonce", "rvo"]
+    };
+    const sections = Object.entries(GROUPS).map(([title, keys]) => ({
+      title,
+      rows: keys
+        .filter(k => DEMOS[k])
+        .map(k => ({ title: k[0].toUpperCase() + k.slice(1), description: DEMOS[k][2], id: `${P}sc ${k}` }))
+    }));
+    const spec = {
+      title: `📦 Source Code — ${app.config?.name || "Bot"}`,
+      text: d?.description || "Bot WhatsApp multi-fitur. Salin perintah di bawah untuk memasang sendiri.",
+      fields,
+      code: { lang: "bash", code: quick },
+      links: [{ text: "🌐 Buka di GitHub", url: d?.html_url || url }],
+      tip: `Cara pakai: pilih fitur di tombol "Demo Fitur", atau ketik ${P}sc <nama>.`,
+      footer: `${P}respon <normal|annotation|rich> sc — ganti gaya tampilan`
+    };
     try {
-      await ctx.send.card({
-        title: `📦 Source Code — ${app.config?.name || "Bot"}`,
-        fields,
-        code: { lang: "bash", code: `git clone ${d?.clone_url || url + ".git"}` },
-        links: [{ text: "🌐 Buka di GitHub", url: d?.html_url || url }],
-        footer: `Demo fitur: ${P}sc <poll|quiz|pollimage|pack|lottie|ai|premium|rich|widget|bloks|list|viewonce|rvo>`
-      });
-      await ctx.send.cta("Pilih fitur untuk dicoba.", app.config?.footer || "", [
-        `list:Demo Fitur|Fitur>${rows}`
+      let done = false;
+      if (ctx.respondMode() === "rich" && typeof sock.sendRichFromObject === "function") {
+        // rich penuh: judul + deskripsi, tabel info repo, kode, tombol salin, sumber, saran demo
+        try {
+          await sock.sendRichFromObject(
+            ctx.chat,
+            {
+              title: spec.title,
+              texts: [spec.text, `_${spec.tip}_`],
+              table: [["Info", "Nilai"], ...fields],
+              code: { language: "bash", code: quick },
+              copyText: clone,
+              copyLabel: "Salin perintah clone",
+              sources: [{ url: d?.html_url || url, title: "GitHub" }],
+              suggestPrompts: ["poll", "quiz", "rich", "widget"].map(k => `${P}sc ${k}`),
+              footer: spec.footer
+            },
+            { quoted: msg }
+          );
+          done = true;
+        } catch (e) {
+          console.warn("[SC] rich penuh gagal, pakai kartu:", e?.message || e);
+        }
+      }
+      if (!done) await ctx.respond(spec);
+      await ctx.send.cta("Mau coba fitur apa? Pilih satu demo.", app.config?.footer || "", [
+        { name: "single_select", buttonParamsJson: JSON.stringify({ title: "Demo Fitur", sections }) }
       ]);
       await ctx.react("✅");
     } catch (e) {
-      console.error("[SC] card gagal:", e);
+      console.error("[SC] respons gagal:", e);
       await ctx.react("✅");
       await ctx.ok(
         fields.map(([k, v]) => `• *${k}* : ${v}`).join("\n") +

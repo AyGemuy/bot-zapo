@@ -42,33 +42,27 @@ export default {
       const area = c.area?.squareKilometers
         ? `${c.area.squareKilometers.toLocaleString("id-ID")} km²`
         : "-";
-      const caption =
-        `– *C O U N T R Y  I N F O*\n\n` +
-        `┌ ◦ *Name* : ${c.name}\n` +
-        `│ ◦ *Capital* : ${c.capital || "-"}\n` +
-        `│ ◦ *Continent* : ${c.continent?.name || "-"} ${c.continent?.emoji || ""}\n` +
-        `│ ◦ *Calling Code* : ${c.phoneCode || "-"}\n` +
-        `│ ◦ *Currency* : ${c.currency || "-"}\n` +
-        `│ ◦ *Language* : ${languages}\n` +
-        `│ ◦ *Area* : ${area}\n` +
-        `│ ◦ *Driving Side* : ${c.drivingSide || "-"}\n` +
-        `│ ◦ *Domain* : ${c.internetTLD || "-"}\n` +
-        `│ ◦ *Government* : ${c.constitutionalForm || "-"}\n` +
-        `│ ◦ *Famous For* : ${c.famousFor || "-"}\n` +
-        `│ ◦ *Neighbors* : ${neighbors}\n` +
-        `└ ◦ *Google Maps* : ${c.googleMapsLink || "-"}\n\n` +
-        `${footer}`;
-      await ctx.send.to(
-        ctx.id,
+      await ctx.respond(
         {
-          image: {
-            url: c.flag
-          },
-          caption
+          title: `🌍 ${c.name}`,
+          image: c.flag,
+          fields: [
+            ["Ibu kota", c.capital || "-"],
+            ["Benua", `${c.continent?.name || "-"} ${c.continent?.emoji || ""}`.trim()],
+            ["Kode telepon", c.phoneCode || "-"],
+            ["Mata uang", c.currency || "-"],
+            ["Bahasa", languages],
+            ["Luas", area],
+            ["Sisi jalan", c.drivingSide || "-"],
+            ["Domain", c.internetTLD || "-"],
+            ["Pemerintahan", c.constitutionalForm || "-"],
+            ["Terkenal", c.famousFor || "-"],
+            ["Tetangga", neighbors]
+          ],
+          links: c.googleMapsLink ? [{ text: "📍 Google Maps", url: c.googleMapsLink }] : undefined,
+          footer
         },
-        {
-          quoted: msg
-        }
+        { quoted: msg }
       );
       await ctx.react("✅");
     } catch (error) {

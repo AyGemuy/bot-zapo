@@ -1328,6 +1328,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     }
     if (autoReact && !ctx._finalReaction) ctx.react("success");
     else if (ctx._loader) finishLoading(ctx, ctx._finalReaction || "success"); // plugin memulai loading tapi tak menutupnya
+    if (ctx._waitMsg) ctx.react(ctx._finalReaction || "success"); // mode teks: tutup/hapus pesan tunggu bila plugin tak menutupnya
     app.db.stats[ctx.cmd].success = (app.db.stats[ctx.cmd].success ?? 0) + 1;
     app.db.stats[ctx.cmd].lastHit = Date.now();
     app.db.totalHits = (app.db.totalHits ?? 0) + 1;
@@ -1359,6 +1360,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     db.write(app.db).catch(() => {});
     if (getReactions().auto && ctx._finalReaction !== "error") ctx.react("error");
     else if (ctx._loader) finishLoading(ctx, "error");
+    if (ctx._waitMsg) ctx.react("error");
     const raw = String(err?.message || err || "Unknown").replaceAll(new RegExp("```", "g"), "'''");
     const safeMsg = raw.length > 400 ? raw.slice(0, 400) + "..." : raw;
     const fence = "```";

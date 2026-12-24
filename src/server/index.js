@@ -98,6 +98,8 @@ const ROUTES = [
   ["POST", "/api/custom/menu/preview", api.menuPreview],
   ["GET", "/api/preview", api.preview],
   ["POST", "/api/custom/quote", api.quoteSave],
+  ["POST", "/api/custom/respond", api.respondSave],
+  ["POST", "/api/custom/buttons", api.buttonsSave],
   ["POST", "/api/custom/style", api.styleSave],
   ["POST", "/api/custom/reactions", api.reactionsSave],
   ["POST", "/api/custom/brand", api.brandSave],

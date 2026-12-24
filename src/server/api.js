@@ -1130,6 +1130,8 @@ function customAll() {
     activeTheme: custom.activeThemeId(),
     events: Object.keys(custom.EVENT_ACTIONS).map(a => custom.getEvent(a)),
     quote: custom.getQuote(),
+    respond: custom.getRespond(),
+    buttons: custom.getButtons(),
     reactions: {
       ...custom.getReactions(),
       defaults: custom.REACTION_DEFAULTS,
@@ -1171,6 +1173,16 @@ function reactionsSave({ body }) {
 
 function quoteSave({ body }) {
   custom.setQuote(body);
+  return customAll();
+}
+
+function buttonsSave({ body }) {
+  custom.setButtons(body);
+  return customAll();
+}
+
+function respondSave({ body }) {
+  custom.setRespond(body);
   return customAll();
 }
 
@@ -1774,6 +1786,8 @@ export {
   brandSave,
   reactionsSave,
   quoteSave,
+  respondSave,
+  buttonsSave,
   themeSave,
   themeDelete,
   themeActive,

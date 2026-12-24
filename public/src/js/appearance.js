@@ -506,6 +506,107 @@ function bind() {
 }
 
 // ── Reply / Quote: normal | fake | random untuk semua balasan perintah ──
+let BT = null;
+function mapRows(obj, attr, modes) {
+  const opts = sel => Object.entries(modes).map(([k, v]) => `<option value="${k}" ${sel === k ? "selected" : ""}>${esc(v)}</option>`).join("");
+  return Object.entries(obj).map(([k, v]) => `<div class="row" style="gap:8px;margin-bottom:6px"><code style="min-width:90px">${esc(k)}</code><select data-${attr}="${esc(k)}">${opts(v)}</select><button class="btn sm danger" data-${attr}del="${esc(k)}">×</button></div>`).join("") || '<div class="mut small">Belum ada.</div>';
+}
+function buttonsCard() {
+  const M = D.buttons.modes;
+  const opts = (sel, m = M) => Object.entries(m).map(([k, v]) => `<option value="${k}" ${sel === k ? "selected" : ""}>${esc(v)}</option>`).join("");
+  return kc({
+    i: "sliders",
+    t: "Tombol",
+    s: "Tipe tombol bawaan, per kategori, dan per perintah",
+    id: "buttonsCard",
+    body: `<div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:12px">
+      <label class="field"><span>TIPE BAWAAN</span><select id="btMode">${opts(BT.mode)}</select></label>
+      <label class="row small" style="gap:10px"><span class="sw"><input type="checkbox" id="btHor" ${BT.horizontal ? "checked" : ""}><span></span></span>Tombol horizontal otomatis</label>
+      <label class="row small" style="gap:10px"><span class="sw"><input type="checkbox" id="btSheet" ${BT.sheet ? "checked" : ""}><span></span></span>Bottom sheet (daftar dalam daftar)</label></div>
+      <b class="small">Per kategori</b><div style="margin:8px 0">${mapRows(BT.categories, "bc", M)}</div>
+      <div class="row" style="gap:8px;margin-bottom:12px"><input id="btcName" placeholder="kategori, mis. Game" style="max-width:160px"><select id="btcMode">${opts("list")}</select><button class="btn sm" id="btcAdd">+ Tambah</button></div>
+      <b class="small">Per perintah</b><div style="margin:8px 0">${mapRows(BT.plugins, "bp", M)}</div>
+      <div class="row" style="gap:8px;margin-bottom:12px"><input id="btpName" placeholder="perintah, mis. menu" style="max-width:160px"><select id="btpMode">${opts("list")}</select><button class="btn sm" id="btpAdd">+ Tambah</button></div>
+      <div class="mut small" style="margin-bottom:10px">Chat: <code>.btntype list|type|legacy|reset &lt;perintah&gt;</code> (menimpa pengaturan ini).</div>
+      <button class="btn pri" id="btSave">Simpan</button>`
+  });
+}
+function bindButtons() {
+  $("#btMode").onchange = e => (BT.mode = e.target.value);
+  $("#btHor").onchange = e => (BT.horizontal = e.target.checked);
+  $("#btSheet").onchange = e => (BT.sheet = e.target.checked);
+  for (const [attr, key] of [["bc", "categories"], ["bp", "plugins"]]) {
+    $$(`[data-${attr}]`).forEach(s => (s.onchange = () => (BT[key][s.dataset[attr]] = s.value)));
+    $$(`[data-${attr}del]`).forEach(b => (b.onclick = () => { delete BT[key][b.dataset[attr + "del"]]; draw(); }));
+  }
+  $("#btcAdd").onclick = () => { const n = $("#btcName").value.trim(); if (n) { BT.categories[n] = $("#btcMode").value; draw(); } };
+  $("#btpAdd").onclick = () => { const n = $("#btpName").value.trim().toLowerCase(); if (n) { BT.plugins[n] = $("#btpMode").value; draw(); } };
+  $("#btSave").onclick = async () => {
+    const r = await run(() => api("/api/custom/buttons", { method: "POST", body: BT }), "Tombol disimpan");
+    if (r) { D = r; BT = structuredClone(r.buttons); draw(); }
+  };
+}
+let RS = null;
+function respondCard() {
+  const opts = sel =>
+    Object.entries(D.respond.modes)
+      .map(([k, v]) => `<option value="${k}" ${sel === k ? "selected" : ""}>${esc(v)}</option>`)
+      .join("");
+  const rows = Object.entries(RS.plugins)
+    .map(
+      ([k, v]) =>
+        `<div class="row" style="gap:8px;margin-bottom:6px"><code style="min-width:90px">${esc(k)}</code><select data-rk="${esc(k)}">${opts(v)}</select><button class="btn sm danger" data-rdel="${esc(k)}">×</button></div>`
+    )
+    .join("");
+  return kc({
+    i: "send",
+    t: "Gaya Respons",
+    s: "Jenis respon media fitur seperti .sc: normal, annotation, atau rich",
+    id: "respondCard",
+    body: `<label class="field"><span>BAWAAN</span><select id="rsDef">${opts(RS.default)}</select></label>
+      <label class="field" style="margin-top:12px"><span>TIPE PENGIRIMAN MEDIA (gambar / video / audio / dokumen)</span><select id="rsMedia">${opts(RS.media || "normal")}</select></label>
+      <div style="margin:12px 0">${rows || '<div class="mut small">Belum ada pengecualian per perintah.</div>'}</div>
+      <b class="small">Media per perintah</b>
+      <div style="margin:8px 0">${mapRows(RS.mediaPlugins || {}, "rm", D.respond.modes)}</div>
+      <div class="row" style="gap:8px;margin-bottom:12px"><input id="rsmName" placeholder="perintah media, mis. ytmp3" style="max-width:190px"><select id="rsmMode">${opts("rich")}</select><button class="btn sm" id="rsmAdd">+ Tambah</button></div>
+      <div class="row" style="gap:8px;margin-bottom:12px"><input id="rsName" placeholder="perintah, mis. sc" style="max-width:160px"><select id="rsMode">${opts("rich")}</select><button class="btn sm" id="rsAdd">+ Tambah</button></div>
+      <div class="mut small" style="margin-bottom:10px">Perintah chat: <code>.respon normal|annotation|rich [perintah]</code> · media: <code>.respon media normal|annotation|rich [perintah]</code></div>
+      <button class="btn pri" id="rsSave">Simpan</button>`
+  });
+}
+function bindRespond() {
+  $("#rsDef").onchange = e => (RS.default = e.target.value);
+  $("#rsMedia").onchange = e => (RS.media = e.target.value);
+  $$("[data-rk]").forEach(s => (s.onchange = () => (RS.plugins[s.dataset.rk] = s.value)));
+  $$("[data-rdel]").forEach(
+    b =>
+      (b.onclick = () => {
+        delete RS.plugins[b.dataset.rdel];
+        draw();
+      })
+  );
+  RS.mediaPlugins ||= {};
+  $$("[data-rm]").forEach(s => (s.onchange = () => (RS.mediaPlugins[s.dataset.rm] = s.value)));
+  $$("[data-rmdel]").forEach(b => (b.onclick = () => { delete RS.mediaPlugins[b.dataset.rmdel]; draw(); }));
+  $("#rsmAdd").onclick = () => { const n = $("#rsmName").value.trim().toLowerCase(); if (n) { RS.mediaPlugins[n] = $("#rsmMode").value; draw(); } };
+  $("#rsAdd").onclick = () => {
+    const n = $("#rsName").value.trim().toLowerCase();
+    if (!n) return;
+    RS.plugins[n] = $("#rsMode").value;
+    draw();
+  };
+  $("#rsSave").onclick = async () => {
+    const r = await run(
+      () => api("/api/custom/respond", { method: "POST", body: RS }),
+      "Gaya respons disimpan"
+    );
+    if (r) {
+      D = r;
+      RS = structuredClone(r.respond);
+      draw();
+    }
+  };
+}
 let Q = null;
 function quoteCard() {
   const rows = Q.fakes
@@ -703,6 +804,8 @@ const RX_ROWS = [
 const RX_MODES = [
   ["react", "Reaksi emoji", "Emoji pada pesan perintah (⏳ → ✅)"],
   ["edit", "Loading edit pesan", "Satu pesan yang di-edit: tulisan + bar animasi"],
+  ["normal", "Pesan teks biasa", "Pesan \"Sedang memproses…\" dikirim dan dibiarkan"],
+  ["timed", "Teks, hapus setelah durasi", "Pesan tunggu dihapus otomatis N ms setelah selesai (atur di Hapus setelah)"],
   ["off", "Mati", "Tanpa reaksi / loading sama sekali"]
 ];
 const rxPreviewText = () => {
@@ -749,6 +852,15 @@ function reactionCard() {
           ${inp("width", "PANJANG BAR (4-30)", 'type="number" min="4" max="30"')}
           ${inp("interval", "INTERVAL EDIT (ms, min 800)", 'type="number" min="800"')}
           ${inp("maxEdits", "MAKS EDIT", 'type="number" min="1"')}
+          <label class="field"><span>JENIS PESAN TUNGGU</span><select data-lo="kind">${[
+            ["text", "Teks + bar (di-edit)"],
+            ["plain", "Satu baris teks"],
+            ["sticker", "Stiker"]
+          ]
+            .map(([v, l]) => `<option value="${v}" ${v === (L.kind || "text") ? "selected" : ""}>${l}</option>`)
+            .join("")}</select></label>
+          ${inp("sticker", "STIKER (URL / path, jenis Stiker)")}
+          ${inp("deleteAfter", "HAPUS SETELAH (ms, 0 = tidak)", 'type="number" min="0"')}
           <label class="field"><span>SETELAH SELESAI</span><select data-lo="finish">${[
             ["delete", "Hapus pesan"],
             ["edit", "Ubah jadi teks hasil"],
@@ -773,7 +885,7 @@ function bindReactions() {
   const prev = () => ($("#rxPrev").textContent = rxPreviewText());
   const vis = () => {
     $("#rxEmoji").style.display = RX.mode === "off" ? "none" : "";
-    $("#rxLoading").style.display = RX.mode === "edit" ? "" : "none";
+    $("#rxLoading").style.display = ["edit", "timed"].includes(RX.mode) ? "" : "none";
     $("#rxModeHint").textContent = RX_MODES.find(m => m[0] === RX.mode)[2];
     $$("label[title] > input[name=rxMode]").forEach(i =>
       i.parentElement.classList.toggle("pri", i.checked)
@@ -835,6 +947,9 @@ function bindReactions() {
           interval: L.interval,
           maxEdits: L.maxEdits,
           finish: L.finish,
+          kind: L.kind,
+          sticker: L.sticker,
+          deleteAfter: L.deleteAfter,
           texts: L.texts,
           done: L.done
         }
@@ -896,10 +1011,12 @@ function bindBrand() {
 }
 function draw() {
   $("#root").innerHTML =
-    `<div class="stack" style="gap:18px">${themeCard()}${templateCard()}${menuCard()}${quoteCard()}${reactionCard()}${brandCard()}${styleCard()}</div>`;
+    `<div class="stack" style="gap:18px">${themeCard()}${templateCard()}${menuCard()}${quoteCard()}${respondCard()}${buttonsCard()}${reactionCard()}${brandCard()}${styleCard()}</div>`;
   hydrateIcons($("#root"));
   bind();
   bindQuote();
+  bindRespond();
+  bindButtons();
   bindReactions();
   bindBrand();
   bindStyle();
@@ -907,6 +1024,8 @@ function draw() {
 api("/api/custom").then(d => {
   D = d;
   Q = structuredClone(d.quote);
+  RS = structuredClone(d.respond);
+  BT = structuredClone(d.buttons);
   ST = structuredClone(d.style);
   RX = structuredClone(d.reactions);
   BR = structuredClone(d.brand);

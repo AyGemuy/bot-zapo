@@ -19,8 +19,11 @@ export default {
           : null;
     const now = app.config?.self === true ? "self" : "public";
     if (!want) {
-      return ctx.info(
-        `Mode saat ini: *${now}*\n\n• *public* — semua orang bisa memakai perintah\n• *self* — hanya owner\n\nGanti: ${ctx.prefix || "."}mode self / ${ctx.prefix || "."}mode public`
+      const P = ctx.prefix || ".";
+      return ctx.send.cta(
+        `Mode saat ini: *${now}*\n\n• *public* — semua orang bisa memakai perintah\n• *self* — hanya owner`,
+        app.config?.footer || "",
+        [now === "public" ? [`Ganti ke self`, `${P}mode self`] : [`Ganti ke public`, `${P}mode public`]]
       );
     }
     if (want === now) return ctx.info(`Bot sudah dalam mode *${want}*.`);

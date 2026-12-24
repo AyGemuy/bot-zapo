@@ -3,7 +3,7 @@
 //  - menyimpan pesan terakhir per chat → .undo (tarik pesan bot dalam 10 detik)
 import { TtlMap } from "@/helper/ttlmap.js";
 
-const cfg = () => ({ retry: true, retryAfterMs: 60e3, undoMs: 10e3, ...(app.config?.services?.receipts ?? {}) });
+const cfg = () => ({ retry: false, retryAfterMs: 60e3, undoMs: 10e3, ...(app.config?.services?.receipts ?? {}) });
 const pending = new TtlMap({ max: 500, ttl: 10 * 60e3 });
 const lastSent = new TtlMap({ max: 2000, ttl: 5 * 60e3 }); // chat → [{key, at}]
 let timer = null;

@@ -12,6 +12,7 @@ import * as vault from "@/db/vault.js";
 import * as compress from "@/media/compress.js";
 import * as brand from "@/ui/brand.js";
 import * as buttonsMod from "@/ui/buttons.js";
+import * as customMod from "@/core/custom.js";
 import { compactCta, compactEnabled } from "@/ui/compact.js";
 import { fitThumb, thumb } from "@/media/thumb.js";
 import { UnifiedRich, sendUnified } from "@/client/unified.js";
@@ -1416,7 +1417,7 @@ function placeButtonText(mode, body, footer, options = {}) {
 
 function applyButtons(builder, buttons = [], opts = {}) {
   if (!builder || !Array.isArray(buttons)) return;
-  if (!opts.raw) buttons = buttonsMod.tidyButtons(buttons, { fold: !opts.sheet }); // dedupe, label ringkas, tombol berlebih dilipat jadi satu daftar
+  if (!opts.raw) buttons = buttonsMod.tidyButtons(buttons, { fold: !opts.sheet, mode: opts.mode }); // dedupe, label ringkas, tombol berlebih dilipat jadi satu daftar
   for (let b of buttons) {
     if (!b) continue;
     if (b.name === "") {
@@ -2565,11 +2566,44 @@ async function smsg(sock, msg) {
   };
   // Template balasan standar: ctx.ok / fail / warn / info / usage / wait (gaya diatur lewat .settemplate)
   for (const kind of Object.keys(template.KINDS))
-    ctx[kind] = (text, options = {}) => ctx.reply(template.render(kind, text), options);
+    ctx[kind] = (text, options = {}) => {
+      if (kind === "fail") ctx._failedReply = true; // dipakai penutup reaksi (jangan ✅ setelah gagal)
+      return ctx.reply(template.render(kind, text), options);
+    };
+  // ctx.wait mengikuti pengaturan Reaksi & Loading: react → reaksi ⏳ · edit → pesan loading ber-bar · off → senyap.
+  // Paksa pesan teks lama: ctx.wait("teks", { message: true }).
+  {
+    const waitText = ctx.wait;
+    ctx._waitText = waitText;
+    ctx.wait = (text, options = {}) => {
+      if (options?.message === true) return waitText(text, options);
+      return ctx.react("⏳");
+    };
+  }
   ctx.react = (emoji, key = null) => {
     const k = loading.reactionKey(emoji);
     if (k && !loading.WAIT_KEYS.includes(k)) ctx._finalReaction = k; // handler (mode otomatis) tidak menimpa hasil akhir yang sudah diberi plugin
     if (loading.getReactions().mode === "off" && emoji !== "") return Promise.resolve(null); // mode mati: tak ada reaksi
+    // Mode "normal" (pesan tunggu tetap) / "timed" (pesan tunggu dihapus setelah durasi lewat ctx.deleteAfter)
+    {
+      const rm = loading.getReactions();
+      if ((rm.mode === "normal" || rm.mode === "timed") && k && !key) {
+        if (loading.WAIT_KEYS.includes(k)) {
+          if (!ctx._waitMsg)
+            ctx._waitMsg = Promise.resolve(ctx._waitText(`${rm.wait ?? "⏳"} ${rm.loading?.text ?? "Sedang memproses"}…`, {})).catch(() => null);
+          return Promise.resolve(null);
+        }
+        if (rm.mode === "timed" && ctx._waitMsg) {
+          const p = ctx._waitMsg;
+          ctx._waitMsg = null;
+          return p.then(m => {
+            if (m?.key) ctx.deleteAfter(m, rm.loading?.deleteAfter || 3000);
+            return null;
+          });
+        }
+        return Promise.resolve(null);
+      }
+    }
     // Mode "edit": status pada pesan perintah diganti pesan loading yang di-edit (core/loading.js)
     if (k && !key && loading.getReactions().mode === "edit") {
       if (loading.WAIT_KEYS.includes(k)) {
@@ -2616,8 +2650,29 @@ async function smsg(sock, msg) {
       ...(options.mimetype ? { mimetype: options.mimetype } : {}),
       ...(options.fileName ? { fileName: options.fileName } : {})
     };
+    const quoted = cleanQuoted(options.quoted ?? (msg?.key ? msg : undefined), ctx.chat);
+    // Tipe pengiriman media (web › Gaya Respons › Media): normal | annotation | rich. Opsi `mediaMode` menimpa.
+    if (kind !== "sticker" && options.__plainMedia !== true) {
+      const rs = customMod.getRespond();
+      const key = String(ctx.command || ctx.cmd || "").toLowerCase();
+      const mm = options.mediaMode in rs.modes ? options.mediaMode : rs.mediaPlugins[key] || rs.media;
+      if (mm === "rich") {
+        return sendUnified(sock, ctx.chat, {
+          text: caption || undefined,
+          items: [{ src: body.url ?? body, type: kind, mimetype: options.mimetype, name: options.fileName }],
+          quoted
+        }).catch(() => sendMedia(kind, src, caption, { ...options, __plainMedia: true }));
+      }
+      if (mm === "annotation" && (kind === "image" || kind === "video") && !options.annotations) {
+        options = {
+          ...options,
+          annotations: [musicNote({ title: ctx.command || "Media", author: app.config?.name })]
+        };
+        content.annotations = options.annotations;
+      }
+    }
     return sendSafe(sock, ctx.chat, content, {
-      quoted: cleanQuoted(options.quoted ?? (msg?.key ? msg : undefined), ctx.chat),
+      quoted,
       ...options
     });
   }
@@ -2990,8 +3045,38 @@ async function smsg(sock, msg) {
     ) {
       jid = ctx.userPhoneJid;
     }
+    // Tipe tombol per fitur: list (satu daftar) · type (sesuai tulisan plugin) · legacy (buttonsMessage asli).
+    // Urutan: opsi pengiriman → .btntype (db) → plugin.buttons → config.buttons.plugins/categories → config.buttons.mode
+    const cmdKey = String(ctx.command || ctx.cmd || "").toLowerCase();
+    const cmdObj = app.runtime?.loader?.commandMap?.get(cmdKey);
+    customMod.applyButtons();
+    const bcfg = app.config?.buttons ?? {};
+    const explicitMode =
+      options.buttonType ??
+      app.db?.buttonTypes?.[cmdKey] ??
+      cmdObj?.buttons ??
+      bcfg.plugins?.[cmdKey] ??
+      bcfg.categories?.[cmdObj?.category];
+    const bmode = ["list", "type", "legacy"].includes(explicitMode) ? explicitMode : undefined;
+    if (bmode) options = { ...options, buttonMode: bmode };
+    if (bmode === "legacy") {
+      const lb = buttonsMod.toLegacy(buttons);
+      if (lb) {
+        const m = options.media || options.image || options.video || options.document;
+        const kind = options.video || /video/i.test(options.mime ?? "") ? "video" : options.document ? "document" : "image";
+        return await ctx.sendButtonsMessage({
+          jid,
+          text: body,
+          footer,
+          ...(m ? { [kind]: m } : {}),
+          buttons: lb.map(x => ({ displayText: x.text, id: x.id })),
+          quoted: options.quoted,
+          contextInfo: options.contextInfo
+        });
+      }
+    }
     // RPG/Game: pesan diringkas ala level up (teks pendek, satu daftar pilihan)
-    if (options.__compacted !== true && compactEnabled(app.config ?? {}, options)) {
+    if (!bmode && options.__compacted !== true && compactEnabled(app.config ?? {}, options)) {
       const c = compactCta(body, buttons, options);
       body = c.body;
       buttons = c.buttons;
@@ -3049,6 +3134,7 @@ async function smsg(sock, msg) {
       }
       applyButtons(btn, buttons, {
         sheet: keepSheet,
+        mode: options.buttonMode,
         raw: options.rawButtons === true // true: tombol dikirim apa adanya (tanpa dilipat / digabung)
       });
       if (options.params) btn.setParams(options.params);
@@ -3401,6 +3487,65 @@ async function smsg(sock, msg) {
       spec.footer && `_${spec.footer}_`
     ];
     return ctx.reply(lines.filter(Boolean).join("\n\n") || "-");
+  };
+  // Daftar pilihan modern: ctx.pickList("Judul", [{title, description, id}], { body, footer, button, section })
+  ctx.pickList = (title, rows = [], o = {}) =>
+    ctx.sendCta(o.body || title, o.footer || app.config?.footer || "", [
+      {
+        name: "single_select",
+        buttonParamsJson: JSON.stringify({
+          title: o.button || "Pilih",
+          sections: [{ title: o.section || title, rows: rows.slice(0, 100).map(r => ({ title: String(r.title).slice(0, 24), description: String(r.description ?? "").slice(0, 72), id: String(r.id ?? r.title) })) }]
+        })
+      }
+    ]);
+  // Hapus pesan setelah durasi (ms) — satu fungsi dipakai semua fitur: ctx.deleteAfter(pesan|key, ms)
+  ctx.deleteAfter = (target, ms = 5000) => {
+    const key = target?.key ?? target;
+    if (!key?.id) return null;
+    const t = setTimeout(
+      () => sock.sendMessage(key.remoteJid || ctx.chat, { delete: key }).catch(() => null),
+      Math.max(500, Math.min(Number(ms) || 5000, 10 * 60 * 1000))
+    );
+    t.unref?.();
+    return t;
+  };
+  // Respons satu pintu yang mengikuti pengaturan web "Gaya Respons" (normal | annotation | rich).
+  // spec: { title, text, fields:[[k,v]], code:{lang,code}, image, links:[{text,url}], tip, footer, suggest }
+  ctx.respondMode = (options = {}) => {
+    const rs = customMod.getRespond();
+    const k = String(ctx.command || ctx.cmd || "").toLowerCase();
+    return options.mode in rs.modes ? options.mode : rs.plugins[k] || rs.default;
+  };
+  ctx.respond = async (spec = {}, options = {}) => {
+    const mode = ctx.respondMode(options);
+    if (mode === "rich") return ctx.card(spec.image && !spec.images ? { ...spec, images: [spec.image] } : spec, options);
+    const lines = [
+      spec.title && `*${spec.title}*`,
+      spec.text,
+      ...(spec.fields ?? []).map(([k, v]) => `◦ *${k}* : ${v}`),
+      spec.code?.code && "```" + spec.code.code + "```",
+      ...(spec.links ?? []).map(l => `🔗 ${l.text ? l.text + ": " : ""}${l.url}`),
+      spec.tip && `_${spec.tip}_`,
+      spec.footer && `_${spec.footer}_`
+    ];
+    const caption = lines.filter(Boolean).join("\n\n") || "-";
+    const img = spec.image || spec.images?.[0];
+    if (img) {
+      const note = mode === "annotation" ? { annotations: [musicNote({ title: spec.title || "Info", author: spec.footer || app.config?.name })] } : {};
+      return ctx.replyImage(img, caption, { ...options, ...note });
+    }
+    if (mode === "annotation")
+      return ctx.reply(caption, {
+        ...options,
+        externalAdReply: {
+          title: spec.title || app.config?.name || "Info",
+          body: spec.footer || spec.tip || "",
+          mediaType: 1,
+          renderLargerThumbnail: false
+        }
+      });
+    return ctx.reply(caption, options);
   };
   // Jawaban AI/teks panjang: markdown → blok rich (kode, tabel, judul), saran lanjutan & tombol tautan.
   ctx.answer = (text, options = {}) =>

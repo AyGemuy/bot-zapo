@@ -11,6 +11,48 @@
 
 
 
+## Tipe pesan tunggu: normal / timed
+
+- Metode indikator bertambah: `normal` (pesan teks tunggu dibiarkan) dan `timed` (dihapus lewat `ctx.deleteAfter` sebesar "Hapus setelah"); melengkapi react / edit / off. Web: Reaksi & Loading › Metode. Handler menutup pesan tunggu otomatis.
+
+## Web: Tombol + media per perintah
+
+- Dashboard › Tampilan: kartu **Tombol** (tipe bawaan, per kategori, per perintah, horizontal, bottom sheet) dan **Gaya Respons** kini memuat tipe media per perintah. API `/api/custom/buttons`.
+
+## Tipe pengiriman media
+
+- `ctx.replyImage/Video/Audio/Document` mengikuti pengaturan Gaya Respons › Media: `normal` (biasa), `annotation` (chip anotasi, gambar/video), `rich` (media dalam bubble rich unified; gagal → normal). Bisa per perintah. Web atau `.respon media <mode> [perintah]`. Opsi per kirim: `mediaMode`.
+
+## Plugin lain memakai ctx.respond / tombol
+
+- gstats, services (sysinfo), countryinfo → `ctx.respond` (rich/annotation/normal sesuai pengaturan web). `.mode` memakai tombol ganti mode.
+
+## .sc rich penuh
+
+- Mode rich: judul, deskripsi, tabel info repo, blok kode, tombol salin clone, sumber GitHub, dan saran demo dalam satu bubble (relay + edit). Gagal → kartu biasa.
+
+## Pesan tunggu mengikuti pengaturan + tombol di fitur API
+
+- `ctx.wait()` kini mengikuti Reaksi & Loading (react → ⏳, edit → pesan loading ber-bar, off → senyap) untuk semua plugin, termasuk 1279 fitur API wudysoft. Pesan teks lama: `ctx.wait(teks, { message: true })`.
+- Fitur API menutup dengan ✅ / ❌ sesuai hasil.
+- Bila API gagal dan fitur punya beberapa versi, muncul daftar pilihan "Coba versi lain" (single_select) alih-alih teks.
+
+## Fix pesan ganda (menu)
+
+- Kunci anti-duplikat pesan masuk kini satu per pesan (sebelumnya terpisah untuk `notify` dan `append`, sehingga pesan yang tiba dua kali dijalankan dua kali) dan berlaku 30 detik.
+- Kirim ulang otomatis receipt (`services.receipts.retry`) dimatikan bawaan: teks DM tanpa receipt 60 detik dikirim ulang, terlihat sebagai menu ganda.
+
+## Tombol per tipe, gaya respons, .sc modern, pesan tunggu bervariasi
+
+- Tipe tombol per fitur: `list` (satu daftar) · `type` (sesuai plugin) · `legacy` (buttonsMessage asli). Prioritas: opsi kirim → `.btntype` → `buttons:` di plugin → `config.buttons.plugins/categories` → `config.buttons.mode`. Tidak ada filter tombol tambahan.
+- Gaya respons normal / annotation / rich: web (Tampilan → Gaya Respons) dan `.respon`; plugin memakai `ctx.respond(spec)`.
+- `.sc` dirombak: info repo, cara pasang, demo dikelompokkan dalam satu single_select, mengikuti gaya respons.
+- Pesan tunggu: jenis `text` / `plain` / `sticker`, hapus setelah durasi lewat `ctx.deleteAfter(pesan, ms)` (web: Reaksi & Loading).
+- 10 tema baru (variasi quoteOpen/quoteClose, bullet, bingkai).
+- Watcher plugin: chokidar utama, cadangan `fs.watch`.
+- Rich: `RT.rich.botMetadata` / `RT.rich.verification` (opsional, digabung ke metadata bot); relay + edit tetap menimpa bubble.
+- `ctx.pickList()` helper daftar single_select.
+
 ## Rich lengkap (selaras pustaka acuan AIRich/Button/Payment/Order/Event)
 
 Modul baru `src/client/rich-extra.js` (dipasang lewat `attachRichExtras(sock)` di `app.js`), tanpa mengubah tanda tangan yang sudah ada:

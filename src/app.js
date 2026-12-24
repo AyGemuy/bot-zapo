@@ -517,6 +517,7 @@ async function zipSession(sessionDir) {
   customCfg.applyProfile();
   wa.setQuoter(customCfg.resolveQuote);
   customCfg.warmFakeThumbs(); // thumbnail fake dokumen/gambar disiapkan di latar belakang
+  customCfg.applyButtons?.(); // pengaturan tombol dari web diterapkan saat start
   ui.setTheme(customCfg.getStyle().consoleTheme); // tema konsol dari dashboard
   setTextStyler(customCfg.textStyler); // tema + font dashboard berlaku untuk semua balasan plugin // mode reply normal/fake/random untuk semua balasan
   let selectedPairing = null;
@@ -1114,8 +1115,9 @@ async function zipSession(sessionDir) {
           )
             continue;
           const isGroup = jid.endsWith("@g.us");
-          const msgLockType = isGroup ? `msg_grp_${type}` : `msg_pvt_${type}`;
-          if (!getLock(msgLockType, `jid_${msgId}`, 3e3)) continue;
+          // satu kunci per pesan (tanpa membedakan notify/append) agar pesan yang tiba dua kali tidak diproses ganda
+          const msgLockType = isGroup ? "msg_grp" : "msg_pvt";
+          if (!getLock(msgLockType, `jid_${msgId}`, 30e3)) continue;
           // store persisten + tangkap View Once (di latar belakang, tidak menunda perintah)
           try {
             vault.remember(msg);

@@ -37,7 +37,7 @@ const DOTS = ["", ".", "..", "..."];
 // Nama status ("wait"/"success"/"error"/"warn"/"info"/"deny"/"search"/"think"/"download") juga diterima.
 // Prioritas pengaturan: bawaan di bawah  <  app.config.react (src/core/config.js)  <  dashboard (app.db.custom.reactions).
 
-const REACTION_MODES = ["react", "edit", "off"];
+const REACTION_MODES = ["react", "edit", "normal", "timed", "off"];
 
 const LOADING_DEFAULTS = Object.freeze({
   // tulisan per status "menunggu"; {sec} = detik berjalan
@@ -59,6 +59,11 @@ const LOADING_DEFAULTS = Object.freeze({
   // setelah selesai: "delete" (hapus) | "edit" (ubah jadi teks hasil di bawah) | "keep" (bar 100% + teks hasil)
   // boleh objek per status: { success: "delete", error: "edit" }
   finish: "delete",
+  // jenis pesan tunggu: "text" (bar yang di-edit) | "sticker" (kirim stiker; isi `sticker` URL/path) | "plain" (satu baris teks, tanpa animasi)
+  kind: "text",
+  sticker: "",
+  // > 0: pesan tunggu dihapus lewat fungsi deleteAfter (ms) setelah selesai, bukan langsung (berlaku utk finish "edit"/"keep"; "delete" tetap hapus segera)
+  deleteAfter: 0,
   done: Object.freeze({
     success: "✅ *Selesai*",
     error: "❌ *Gagal*",
@@ -276,15 +281,25 @@ class Loader {
     this.rx = rx;
     const L = rx.loading;
     this.sentKey = null;
+    const kind = ["text", "sticker", "plain"].includes(L.kind) ? L.kind : "text";
+    this.kind = kind;
     this.ready = Promise.resolve()
-      .then(() => ctx.reply(this._text()))
+      .then(() => {
+        if (kind === "sticker" && L.sticker) {
+          const src = /^https?:/i.test(L.sticker) ? { url: L.sticker } : L.sticker;
+          return ctx.replySticker(src).then(m => m ?? ctx.reply(this._text()), () => ctx.reply(this._text()));
+        }
+        return ctx.reply(kind === "plain" ? `${rx.wait} ${L.text}…` : this._text());
+      })
       .then(m => {
         this.sentKey = m?.key?.id ? m.key : null;
       })
       .catch(() => {});
     const every = clamp(L.interval, 800, 10000);
-    this.timer = setInterval(() => this._step(), every);
-    this.timer.unref?.();
+    if (kind === "text") {
+      this.timer = setInterval(() => this._step(), every);
+      this.timer.unref?.();
+    }
     this.killer = setTimeout(() => this.finish("warn", true), clamp(L.timeout, 5000, 6e5));
     this.killer.unref?.();
   }
@@ -321,12 +336,15 @@ class Loader {
     const L = this.rx.loading;
     const mode = silent ? "delete" : finishMode(L, kind);
     const label = L.done?.[kind] ?? "";
+    const canEdit = this.kind !== "sticker"; // stiker tak bisa di-edit → selalu dihapus
+    const after = Number(L.deleteAfter) || 0;
     try {
-      if (mode === "edit") await this._edit(label || this._text(100));
-      else if (mode === "keep")
+      if (canEdit && mode === "edit") await this._edit(label || this._text(100));
+      else if (canEdit && mode === "keep")
         await this._edit(`${this._text(100)}${label ? "\n" + label : ""}`.replaceAll("{dots}", ""));
       else
-        await this.ctx.sendMessage(k.remoteJid || this.ctx.chat, { delete: k }).catch(() => null);
+        return await this.ctx.sendMessage(k.remoteJid || this.ctx.chat, { delete: k }).catch(() => null);
+      if (after > 0) this.ctx.deleteAfter?.(k, after);
     } catch {}
   }
 }
