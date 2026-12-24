@@ -367,8 +367,7 @@ function normPairingNum(v) {
 }
 function pairNum() {
   const fromCfg = normPairingNum(
-    state.app.config?.pairing?.number ||
-      state.app.config?.pairingNumber
+    state.app.config?.pairing?.number || state.app.config?.pairingNumber
   );
   if (fromCfg) return fromCfg;
   try {
@@ -536,7 +535,9 @@ async function zipSession(sessionDir) {
       let logger = createNoopLogger();
       if (state.app.config?.debug)
         // pino (+pino-pretty) bila terpasang (opsional); jika tidak, ConsoleLogger bawaan zapo
-        logger = await createPinoLogger({ level: "info", pretty: true }).catch(() => new ConsoleLogger("info"));
+        logger = await createPinoLogger({ level: "info", pretty: true }).catch(
+          () => new ConsoleLogger("info")
+        );
       zapoStore ||= await wa.mkStore({ file: path.join(sessionDir, "zapo.sqlite") });
       state.app.stores.zapo = zapoStore;
       let mediaProcessor;
@@ -546,7 +547,12 @@ async function zipSession(sessionDir) {
         mediaProcessor = createMediaProcessor();
         state.app.stores.mediaProcessor = mediaProcessor;
       } catch (e) {
-        if (RT.mediaDebug) console.log(chalk.gray("[ MEDIA ] media-utils tidak aktif (pakai ffmpeg/jimp): " + (e?.message || e)));
+        if (RT.mediaDebug)
+          console.log(
+            chalk.gray(
+              "[ MEDIA ] media-utils tidak aktif (pakai ffmpeg/jimp): " + (e?.message || e)
+            )
+          );
       }
       mainSock = await wa.makeWASocket({
         store: zapoStore,
@@ -575,7 +581,7 @@ async function zipSession(sessionDir) {
               `[ SESSION ] Sesi ditemukan (${String(savedCreds.meJid).split("@")[0].split(":")[0]}) — langsung login, tanpa pairing/QR.`
             )
           : chalk.yellow(
-              `[ SESSION ] Belum ada sesi — memulai ${pairNum() ? "pairing code otomatis" : "login baru (isi pairing.number di config atau lewat /start)"}.`
+              `[ SESSION ] Belum ada sesi — memulai ${state.app.config?.device?.viewOnce ? "tautkan lewat QR (mode View Once)" : pairNum() ? "pairing code otomatis" : "login baru (isi pairing.number di config atau lewat /start)"}.`
             )
       );
     }
@@ -583,6 +589,12 @@ async function zipSession(sessionDir) {
       sock._webHooks = true;
       sock.client.on("auth_pairing_required", () => {
         state.app.runtime.pairing.required = true;
+      });
+      sock.client.on("message_unavailable", ({ kind, key }) => {
+        if (kind !== "view_once") return;
+        console.warn(
+          `[ VIEWONCE ] ${key?.id}: WhatsApp hanya mengirim placeholder kosong. Aktifkan device.viewOnce lalu tautkan ulang.`
+        );
       });
       sock.client.on("auth_pairing_code", ({ code }) => {
         state.app.runtime.pairing.code = code;
@@ -594,8 +606,8 @@ async function zipSession(sessionDir) {
     // atau dipilih manual di dashboard (/start → tab QR).
     if (!isRegistered && selectedPairing === null) {
       const forceQr =
-        String(state.app.config?.pairing?.mode || "").toLowerCase() ===
-        "qr";
+        Boolean(state.app.config?.device?.viewOnce) ||
+        String(state.app.config?.pairing?.mode || "").toLowerCase() === "qr";
       selectedPairing = !forceQr;
       console.log(
         chalk.gray(`\n–  Konfigurasi Sambungan: `) +
@@ -696,6 +708,7 @@ async function zipSession(sessionDir) {
         clearTimeout(refreshTimer);
         refreshTimer = setTimeout(async () => {
           if (
+            sock !== currentSock ||
             state.app.runtime.pairing.registered ||
             refreshes >= 5 ||
             state.app.runtime.connection?.status === "open"
@@ -711,51 +724,39 @@ async function zipSession(sessionDir) {
         }, 170e3);
         refreshTimer.unref?.();
       }
-      // langsung minta kode begitu transport tersambung — tidak menunggu QR/pair-device dari server
-      sock._pairNow = async () => {
-        const number = pairNum();
-        if (!number || sock._pairingAsked) return;
-        sock._pairingAsked = true;
-        const t0 = Date.now();
-        while (
-          Date.now() - t0 < 30e3 &&
-          !state.app.runtime.pairing.registered &&
-          sock === currentSock
-        ) {
-          try {
-            await requestCode(number);
-            refreshLater(number);
-            return;
-          } catch (e) {
-            if (!/connect|credential|not ready|closed/i.test(String(e?.message || e))) {
-              console.error(chalk.red(`[ PAIRING ERROR ]`), e?.message || e);
-              break;
-            }
-            await sleep(250);
-          }
-        }
-        sock._pairingAsked = false; // gagal/timeout → auth_pairing_required di bawah jadi cadangan
-      };
-      sock.client.on("auth_pairing_required", async () => {
-        if (sock._pairingAsked) return;
+      // Alur resmi zapo-js: kode diminta setelah server siap menautkan (auth_qr pertama). auth_pairing_required
+      // dipancarkan zapo saat kode lama tidak berlaku lagi → minta kode baru.
+      async function askCode() {
+        if (sock._pairingAsked || sock !== currentSock || state.app.runtime.pairing.registered)
+          return;
         sock._pairingAsked = true;
         const number = await askNumber();
         if (!number) {
           sock._pairingAsked = false;
-          console.log(
-            chalk.yellow(
-              `[ PAIRING ] Isi nomor di src/core/config.js → pairing.number, atau masukkan lewat dashboard web (/start).`
-            )
-          );
+          if (!sock._numberHint) {
+            sock._numberHint = true;
+            console.log(
+              chalk.yellow(
+                `[ PAIRING ] Isi nomor di src/core/config.js → pairing.number, atau masukkan lewat dashboard web (/start).`
+              )
+            );
+          }
           return;
         }
         try {
           await requestCode(number);
           refreshLater(number);
         } catch (e) {
-          sock._pairingAsked = false;
-          console.error(chalk.red(`[ PAIRING ERROR ]`), e.message);
+          const msg = String(e?.message || e);
+          // gangguan koneksi → boleh dicoba lagi pada auth_qr berikutnya; penolakan server → jangan diulang (rate limit)
+          if (/not connected|closed|timeout/i.test(msg)) sock._pairingAsked = false;
+          console.error(chalk.red(`[ PAIRING ERROR ]`), msg);
         }
+      }
+      sock.client.on("auth_qr", () => askCode().catch(() => {}));
+      sock.client.on("auth_pairing_required", () => {
+        sock._pairingAsked = false;
+        askCode().catch(() => {});
       });
     }
     let reconnectAttempts = 0;
@@ -2108,7 +2109,6 @@ async function zipSession(sessionDir) {
 
     detachAll.ready = true;
     try {
-      sock._pairNow?.().catch(() => {}); // paralel dengan connect(): kode pairing tidak menunggu QR
       await sock.connect();
     } catch (e) {
       console.error(chalk.red("[ CONNECT ERROR ]"), e?.message || e);

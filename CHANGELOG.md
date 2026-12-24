@@ -11,6 +11,18 @@
 
 
 
+## Dukungan View Once tanpa patch
+
+- `config.device.viewOnce` (bawaan `true`): perangkat ditautkan sebagai `android tablet` (bawaan zapo-js) lewat QR. Sesi lama harus ditautkan ulang.
+- `viewOnce: false`: kembali ke `chrome` + pairing code. Jadibot mode pairing code selalu memakai browser.
+- Log `[ VIEWONCE ]` bila View Once masih diterima sebagai placeholder kosong.
+
+## Pairing code diperbaiki, tanpa patch zapo-js
+
+- Perbaikan `companion hello iq failed (400: bad-request)`: identitas perangkat kini browser resmi (`chrome`), bukan `Android` / platform `9`.
+- `scripts/patch-zapo.mjs` dan `postinstall` dihapus; zapo-js dipakai apa adanya. Setelah update: `rm -rf node_modules && npm install`.
+- Kode pairing diminta lewat event resmi `auth_qr`, dan diperbarui lewat `auth_pairing_required` (bot utama & jadibot).
+
 ## Tipe pesan tunggu: normal / timed
 
 - Metode indikator bertambah: `normal` (pesan teks tunggu dibiarkan) dan `timed` (dihapus lewat `ctx.deleteAfter` sebesar "Hapus setelah"); melengkapi react / edit / off. Web: Reaksi & Loading › Metode. Handler menutup pesan tunggu otomatis.

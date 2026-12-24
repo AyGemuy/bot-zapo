@@ -360,10 +360,7 @@ function hasIdentity() {
 
 function session() {
   const p = app.runtime.pairing;
-  const known =
-    digits(
-      app.config?.pairing?.number || app.config?.pairingNumber
-    ) || savedNumber();
+  const known = digits(app.config?.pairing?.number || app.config?.pairingNumber) || savedNumber();
   return {
     registered: p.registered,
     connection: app.runtime.connection,
@@ -395,11 +392,11 @@ async function sessionPair({ body }) {
   if (!s) bad("Socket belum siap.", 503);
   if (app.runtime.pairing.registered)
     bad("Bot sudah terhubung ke akun. Logout dulu untuk pairing ulang.");
+  if (app.config?.device?.viewOnce)
+    bad("Mode View Once aktif: tautkan lewat tab QR (atau set device.viewOnce=false di config).");
   let number =
     digits(body.number) ||
-    digits(
-      app.config?.pairing?.number || app.config?.pairingNumber
-    ) ||
+    digits(app.config?.pairing?.number || app.config?.pairingNumber) ||
     savedNumber();
   if (number.startsWith("0")) number = "62" + number.slice(1);
   if (number.length < 8 || number.length > 15)
@@ -411,7 +408,8 @@ async function sessionPair({ body }) {
       raw = await s.requestPairingCode(number);
       break;
     } catch (e) {
-      if (i === 23 || !/connect|credential|not ready|closed|socket/i.test(String(e?.message || e))) throw e;
+      if (i === 23 || !/connect|credential|not ready|closed|socket/i.test(String(e?.message || e)))
+        throw e;
       await new Promise(r => setTimeout(r, 500));
     }
   }
@@ -423,7 +421,9 @@ async function sessionPair({ body }) {
   app.runtime.pairing.code = code;
   app.runtime.pairing.codeAt = Date.now();
   app.runtime.pairing.required = true;
-  console.log(`[ PAIRING ] PAIRING CODE : ${code} (nomor ${number.slice(0, 4)}…${number.slice(-3)}, dari dashboard)`);
+  console.log(
+    `[ PAIRING ] PAIRING CODE : ${code} (nomor ${number.slice(0, 4)}…${number.slice(-3)}, dari dashboard)`
+  );
   return { code };
 }
 
@@ -1240,11 +1240,20 @@ function preview({ query }) {
   const fx = text => style.styleText(text, { theme: th, font, tidy: false });
   const meta = { theme: th.id, themeName: th.name || th.id, font: font || "default" };
   if (kind === "log") {
-    const ct = logger.CONSOLE_THEMES[query?.console] || logger.CONSOLE_THEMES[st.consoleTheme] || logger.conTheme();
+    const ct =
+      logger.CONSOLE_THEMES[query?.console] ||
+      logger.CONSOLE_THEMES[st.consoleTheme] ||
+      logger.conTheme();
     return {
       kind,
       ...meta,
-      console: { name: ct.name, palette: ct.palette, grad: ct.grad, mono: Boolean(ct.mono), chip: ct.chip !== false },
+      console: {
+        name: ct.name,
+        palette: ct.palette,
+        grad: ct.grad,
+        mono: Boolean(ct.mono),
+        chip: ct.chip !== false
+      },
       lines: [
         ["info", "BOT", "Plugin dimuat: 1718 perintah"],
         ["ok", "WA", "Terhubung ke WhatsApp (multi-device)"],
@@ -1255,7 +1264,13 @@ function preview({ query }) {
   }
   if (kind === "menu") {
     const m = previewMenu({}, { kind: "main", theme: th });
-    return { kind, ...meta, text: fx(String(m?.text ?? "")), footer: m?.footer ?? "", buttons: m?.buttons ?? [] };
+    return {
+      kind,
+      ...meta,
+      text: fx(String(m?.text ?? "")),
+      footer: m?.footer ?? "",
+      buttons: m?.buttons ?? []
+    };
   }
   return { kind, ...meta, text: fx(PREVIEW_TEXT[kind]) };
 }

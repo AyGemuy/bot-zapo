@@ -9,9 +9,11 @@ import { app } from "@/core/state.js";
 const API_DOMAIN = "wudysoft.my.id";
 
 app.config = {
-  // identitas perangkat tertaut saat pairing/login (env WA_BROWSER, WA_OS_NAME, WA_OS_VERSION, WA_PLATFORM menimpa)
+  // identitas perangkat tertaut saat pairing/login (hanya berlaku saat menautkan sesi baru)
   runtime: RT,
-  device: { browser: "Android", osName: "Chrome", osVersion: "13", platform: "9" },
+  // viewOnce: true  → ditautkan sebagai Android tablet (bawaan zapo-js) lewat QR, agar View Once ikut dikirim ke bot.
+  // viewOnce: false → ditautkan sebagai browser lewat pairing code (View Once datang kosong).
+  device: { viewOnce: true, browser: "chrome" },
   name: "wudysoft",
   version: "2.0.0",
   versions: "2.0.0",

@@ -3,7 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { createSqliteStore } from "@zapo-js/store-sqlite";
-import { createNoopLogger, createStore, WaClient } from "zapo-js";
+import {
+  createNoopLogger,
+  createStore,
+  WaClient,
+  WA_BROWSERS,
+  WA_COMPANION_PLATFORM_IDS,
+  getWaCompanionPlatformId
+} from "zapo-js";
 
 import { app } from "@/core/state.js";
 
@@ -43,7 +50,12 @@ class SocketService {
     const providers = Object.fromEntries(DOMAINS.map(d => [d, "sqlite"]));
     Object.assign(providers, { messages: "none", threads: "none", contacts: "none" });
     return createStore({
-      backends: { sqlite: createSqliteStore({ path: file, driver: sqliteDriver() === "node" ? "node" : "auto" }) },
+      backends: {
+        sqlite: createSqliteStore({
+          path: file,
+          driver: sqliteDriver() === "node" ? "node" : "auto"
+        })
+      },
       providers,
       cacheProviders: { messageSecret: "sqlite" },
       ...(cacheLayer
@@ -94,25 +106,41 @@ class SocketService {
     };
   }
 
-  /** Identitas perangkat: opsi eksplisit > env > app.config.device > bawaan Android/Chrome 13/platform 9. */
+  /**
+   * Identitas perangkat tertaut: opsi eksplisit > app.config.device. Nilai yang kosong tidak dikirim, sehingga zapo-js
+   * memakai bawaannya (OS runtime, id platform diturunkan dari browser).
+   * Pairing code hanya diterima server untuk browser yang dikenal; di luar itu (mis. "android") → 400 bad-request.
+   */
   deviceOptions(config = {}) {
     const d = app.config?.device || {};
+    // pairing code tidak bisa memakai identitas Android, jadi linkMode "code" selalu jatuh ke browser
+    const viewOnce = Boolean(d.viewOnce) && config.linkMode !== "code";
+    const qrOnly = viewOnce || String(app.config?.pairing?.mode || "").toLowerCase() === "qr";
+    let browser = String(
+      config.deviceBrowser || (viewOnce ? "android tablet" : d.browser) || "chrome"
+    )
+      .trim()
+      .toLowerCase();
+    if (
+      !qrOnly &&
+      getWaCompanionPlatformId(browser) === WA_COMPANION_PLATFORM_IDS.OTHER_WEB_CLIENT
+    ) {
+      console.warn(
+        `[wa] device.browser "${browser}" tidak bisa dipakai untuk pairing code — memakai "chrome".`
+      );
+      browser = WA_BROWSERS.CHROME;
+    }
+    const osName = config.deviceOs || d.osName;
+    const osVersion = config.deviceOsVersion || d.osVersion;
     return {
-      deviceBrowser: config.deviceBrowser || d.browser || "Android",
-      deviceOsDisplayName: config.deviceOs || d.osName || "Chrome",
-      deviceOsVersion: String(config.deviceOsVersion || d.osVersion || "13"),
-      devicePlatform: String(config.devicePlatform || d.platform || "9")
+      deviceBrowser: browser,
+      ...(osName ? { deviceOsDisplayName: String(osName) } : {}),
+      ...(osVersion ? { deviceOsVersion: String(osVersion) } : {})
     };
   }
 
   /** Membuat client zapo + fasad. Tidak otomatis connect(). */
-  async makeWASocket({
-    store,
-    sessionId = "default",
-    logger,
-    config = {},
-    mediaProcessor
-  } = {}) {
+  async makeWASocket({ store, sessionId = "default", logger, config = {}, mediaProcessor } = {}) {
     // VoIP (panggilan suara) lewat plugin resmi @zapo-js/voip; dilewati bila paket/peer dependency tidak ada.
     let plugins = [];
     if (config.voip !== false) {
@@ -255,8 +283,6 @@ class LidMapping extends EventEmitter {
     return null;
   }
 }
-
-
 
 class WaSocket {
   constructor(client, { logger, sessionId } = {}) {
@@ -824,7 +850,6 @@ class WaSocket {
     def("buildRaw", (content, options) => send.buildRaw(S, content, options ?? {}));
   }
 }
-
 
 export { mkStore, mapGroup, WaSocket, makeWASocket };
 
