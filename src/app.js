@@ -5,12 +5,11 @@ import util from "node:util";
 
 import Database from "@/db/sqlite.js";
 import chalk from "chalk";
-import qrcode from "qrcode";
 import { ConsoleLogger, createNoopLogger, createPinoLogger } from "zapo-js";
 
 import { setTextStyler } from "@/client/wa/index.js";
-import { parseButton } from "@/ui/buttons.js";
 import * as state from "@/core/state.js";
+import { parseButton } from "@/ui/buttons.js";
 import { attachVoipUI } from "@/client/voip.js";
 import { captureLogs } from "@/ui/console.js";
 import { install as installCardFallback } from "@/render/fallback.js";
@@ -24,6 +23,7 @@ import { attachRichExtras } from "@/client/rich-extra.js";
 import { CommandLoader } from "@/core/loader.js";
 import { onMsg } from "@/core/handler.js";
 import * as jadibot from "@/client/jadibot.js";
+import { setupAuth, setupReconnect } from "@/core/connection.js";
 import db from "@/db/index.js";
 import * as vault from "@/db/vault.js";
 import * as customCfg from "@/core/custom.js";
@@ -153,6 +153,7 @@ async function safeExit(signal) {
       await db.write(state.app.db);
     }
     if (currentSock) {
+      currentSock.reconnector?.cancel();
       currentSock.ev?.removeAllListeners();
       try {
         currentSock.ws?.close();
@@ -207,7 +208,6 @@ let currentSock = null;
 let mainSock = null;
 let zapoStore = null;
 let isRestarting = false;
-let globalReconnect = null;
 function withTimeout(promise, ms = 2500) {
   let timer;
   const timeout = new Promise(resolve => {
@@ -366,6 +366,8 @@ function normPairingNum(v) {
   return n.length >= 8 && n.length <= 15 ? n : "";
 }
 function pairNum() {
+  const fromEnv = normPairingNum(process.env.PHONE_NUMBER || process.env.PAIRING_NUMBER);
+  if (fromEnv) return fromEnv;
   const fromCfg = normPairingNum(
     state.app.config?.pairing?.number ||
       state.app.config?.pairingNumber
@@ -522,8 +524,7 @@ async function zipSession(sessionDir) {
   ui.setTheme(customCfg.getStyle().consoleTheme); // tema konsol dari dashboard
   setTextStyler(customCfg.textStyler); // tema + font dashboard berlaku untuk semua balasan plugin // mode reply normal/fake/random untuk semua balasan
   let selectedPairing = null;
-  const FATAL_REASONS = new Set(["stream_error_replaced", "failure_banned", "failure_locked", "failure_bad_user_agent"]);
-  let reconnectAttempts = 0;
+  let reconnector = null;
   async function start() {
     if (currentSock) {
       try {
@@ -677,79 +678,39 @@ async function zipSession(sessionDir) {
       }
     }
     enrichSockUser();
-    if (pairing && !sock._pairingHooked) {
-      sock._pairingHooked = true;
-      // nomor dari config.pairing.number (atau tersimpan dari dashboard) — tanpa input console
-      async function askNumber() {
-        return pairNum();
-      }
-      async function requestCode(number) {
-        let code = await sock.requestPairingCode(number);
-        code = code?.match(/.{1,4}/g)?.join("-") || code;
-        state.app.runtime.pairing.code = code;
-        state.app.runtime.pairing.codeAt = Date.now();
-        savePairNum(number);
-        state.app.runtime.pairing.required = true;
-        // satu baris tegas (muncul di konsol, panel startup, dan log web); tidak lagi kotak multi-baris
-        console.log(
-          `[ PAIRING ] PAIRING CODE : ${code} — nomor ${number.slice(0, 4)}…${number.slice(-3)} · WhatsApp › Perangkat tertaut › Tautkan dengan nomor telepon`
-        );
-        return code;
-      }
-      // Kode diminta saat server siap menautkan. zapo-js 1.14 memancarkan auth_qr di awal dan
-      // auth_pairing_required saat kode perlu diperbarui.
-      async function askCode(force = false) {
-        const number = await askNumber();
-        if (sock !== currentSock || state.app.runtime.pairing.registered) return;
-        if (!force && Date.now() - (sock._codeAt || 0) < 170e3) return;
-        sock._codeAt = Date.now();
-        if (!number) {
+    if (!sock._connectionHooked) {
+      sock._connectionHooked = true;
+      setupAuth(sock.client, {
+        getPhone: pairNum,
+        forceQr: !isRegistered && !pairing,
+        customCode: state.app.config?.pairing?.customCode || "",
+        onCode(raw, number) {
+          const code = raw?.match(/.{1,4}/g)?.join("-") || raw;
+          Object.assign(state.app.runtime.pairing, { code, codeAt: Date.now(), required: true });
+          savePairNum(number);
           console.log(
-            chalk.yellow(
-              `[ PAIRING ] Isi nomor di src/core/config.js → pairing.number, atau masukkan lewat dashboard web (/start).`
-            )
+            `[ PAIRING ] PAIRING CODE : ${code} — nomor ${number.slice(0, 4)}…${number.slice(-3)} · WhatsApp › Perangkat tertaut › Tautkan dengan nomor telepon`
           );
-          return;
         }
-        try {
-          await requestCode(number);
-        } catch (e) {
-          console.error(chalk.red(`[ PAIRING ERROR ]`), e?.message || e);
+      });
+      reconnector = setupReconnect(sock.client, {
+        onLogout() {
+          console.error(
+            chalk.red("[ KONEKSI ] Sesi di-logout dari HP / perangkat dihapus. Hapus folder session/ lalu jalankan ulang untuk pairing.")
+          );
+          flushDisk();
         }
-      }
-      sock.client.on("auth_qr", () => askCode().catch(() => {}));
-      sock.client.on("auth_pairing_required", () => askCode(true).catch(() => {}));
+      });
+      sock.reconnector = reconnector;
     }
-    async function reconnect(customDelay = null) {
-      if (isRestarting) return;
-      isRestarting = true;
-      reconnectAttempts++;
-      // asena: min(60s, 2s·2^percobaan) + jitter, direset saat 'open'
-      const delayTime = customDelay || Math.min(60e3, 2e3 * 2 ** (reconnectAttempts - 1)) + Math.floor(Math.random() * 500);
-      console.log(
-        chalk.gray(`[ RECONNECT ]`) +
-          chalk.yellow(` Menghubungkan ulang dalam ${(delayTime / 1e3).toFixed(1)} detik...`)
-      );
-      try {
-        detachAll();
-      } catch {}
-      try {
-        await sock.client.disconnect();
-      } catch {}
-      await sleep(delayTime);
-      isRestarting = false;
-      try {
-        return await start();
-      } catch (e) {
-        console.error(chalk.red("[ RECONNECT ERROR ]"), e?.message || e);
-        return reconnect(Math.min(5e3 * reconnectAttempts, 6e4)); // jangan pernah berhenti mencoba
-      }
+    async function reconnect() {
+      await sock.client.disconnect().catch(() => {});
+      await sock.client.connect();
     }
-    globalReconnect = reconnect;
-    // asena: perangkat dilepas → kosongkan data login di store, buat client baru, pairing lagi
     async function repairSession({ unlink = false } = {}) {
       if (isRestarting) return;
       isRestarting = true;
+      reconnector?.cancel();
       detachAll();
       if (unlink) await sock.client.logout().catch(() => {});
       await sock.client.disconnect().catch(() => {});
@@ -757,14 +718,13 @@ async function zipSession(sessionDir) {
       console.log(chalk.cyan(`[ SESSION ] Login lama dibersihkan, memulai pairing baru...`));
       mainSock = null;
       selectedPairing = null;
-      reconnectAttempts = 0;
       Object.assign(state.app.runtime.pairing, { registered: false, qr: null, required: false, code: null });
       isRestarting = false;
       return start();
     }
     state.app.runtime.actions = {
       reconnect() {
-        return reconnect(500);
+        return reconnect();
       },
       logout() {
         return repairSession({ unlink: true });
@@ -800,12 +760,7 @@ async function zipSession(sessionDir) {
           });
         }
       }
-      if (qr && !isRegistered && !pairing) {
-        console.log(chalk.gray(`\n–  Pindai Kode QR:`));
-        console.log(await qrcode.toString(qr, { type: "terminal", small: true }));
-      }
       if (connection === "close") {
-        if (mainSock) mainSock._codeAt = 0;
         const reason = lastDisconnect?.error?.output?.statusCode;
         const why = lastDisconnect?.error?.reason ?? "";
         const REASONS = {
@@ -826,16 +781,8 @@ async function zipSession(sessionDir) {
               ` Ditutup — ${REASONS[reason] || "alasan tidak diketahui"} (kode ${reason ?? "-"}${why ? ", " + why : ""}).`
             )
         );
-        if (why === "client_disconnected") return;
-        if (lastDisconnect?.error?.isLogout) return repairSession();
-        if (FATAL_REASONS.has(why)) {
-          console.log(chalk.red(`[ CONNECTION ] Ditutup permanen (${why}). Tidak menyambung ulang.`));
-          return;
-        }
-        return reconnect();
       }
       if (connection === "open") {
-        reconnectAttempts = 0;
         isRestarting = false;
         enrichSockUser();
         state.app.runtime.lastActivity = Date.now();
@@ -884,8 +831,7 @@ async function zipSession(sessionDir) {
             });
           }, 6e3);
         }
-        // pesan bertombol otomatis ke owner dimatikan: perangkat berulang kali dilepas (401) beberapa detik sesudahnya
-        if (!hasSentConnectNotice && state.app.config?.services?.connectNotice) {
+        if (!hasSentConnectNotice) {
           hasSentConnectNotice = true;
           setTimeout(async () => {
             // kirim hanya bila koneksi sudah stabil (tak diputus server dalam ±25 dtk); bila tidak, coba lagi di open berikutnya
@@ -2008,7 +1954,7 @@ async function zipSession(sessionDir) {
       await sock.connect();
     } catch (e) {
       console.error(chalk.red("[ CONNECT ERROR ]"), e?.message || e);
-      reconnect(5e3);
+      reconnector?.retry();
     }
 
     function detachAll() {
@@ -2027,36 +1973,6 @@ async function zipSession(sessionDir) {
     },
     24 * 60 * 60 * 1e3
   );
-  // Watchdog sesi: hanya bertindak bila bot PERNAH tersambung lalu putus ≥90 dtk (3 cek beruntun). Tidak mengganggu
-  // proses pairing/connect yang sedang berjalan, dan zapo-js punya auto-reconnect sendiri — ini hanya jaring pengaman.
-  let deadTicks = 0;
-  setInterval(() => {
-    try {
-      if (!currentSock || isRestarting || !state.app.runtime.lastOpenAt) return (deadTicks = 0);
-      const st = currentSock.client?.getState?.() ?? {};
-      if (st.connected) {
-        deadTicks = 0;
-        // Probe ringan: bila 10 menit tanpa aktivitas, kirim presence agar koneksi basi ketahuan lebih cepat.
-        if (Date.now() - (state.app.runtime.lastActivity ?? 0) > 10 * 60e3) {
-          state.app.runtime.lastActivity = Date.now();
-          currentSock.sendPresenceUpdate?.("available").catch(() => {
-            if (!isRestarting) globalReconnect?.(2e3);
-          });
-        }
-        return;
-      }
-      const downFor = Date.now() - (state.app.runtime.connection?.since ?? 0);
-      if (++deadTicks >= 3 && downFor > 90e3) {
-        deadTicks = 0;
-        console.log(
-          chalk.yellow(
-            `[ WATCHDOG ] Terputus ${Math.round(downFor / 1e3)} dtk tanpa pulih — menyambung ulang.`
-          )
-        );
-        globalReconnect?.(2e3);
-      }
-    } catch {}
-  }, 30 * 1e3);
   setInterval(async () => {
     try {
       if (state.app.db && typeof db?.write === "function") {

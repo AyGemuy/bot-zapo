@@ -6,6 +6,7 @@ import * as quotedMod from "@/media/quoted.js";
 import { apiBase } from "@/render/api-base.js";
 import { cardUrl } from "@/render/fallback.js";
 import * as style from "@/ui/style.js";
+import { VARIANTS, pickVariant, variantText, variantList, variantButtons } from "@/ui/menu-variants.js";
 
 const NUL = "\0"; // judul tombol kosong: WhatsApp memakai ikon bawaan
 
@@ -468,85 +469,14 @@ function productQuote({ title, body, url }) {
 }
 
 /** Rangkai seluruh tampilan menu (tanpa mengirim) — dipakai pengiriman nyata dan pratinjau dashboard. */
-/* ---------- template kotak ---------- */
-const CAT_DESC = {
-  main: "Info & status bot",
-  group: "Kelola grup",
-  downloader: "Unduh media",
-  download: "Unduh media",
-  owner: "Khusus owner",
-  premium: "Khusus premium",
-  tools: "Alat serbaguna",
-  game: "Permainan",
-  ai: "Kecerdasan buatan",
-  sticker: "Buat stiker",
-  search: "Pencarian"
-};
-
-function uptimeLong(sec) {
-  const s = Math.floor(sec);
-  return `${Math.floor(s / 86400)}h ${Math.floor(s / 3600) % 24}j ${Math.floor(s / 60) % 60}m ${s % 60}d`;
-}
-
-function box(title, rows) {
-  return [`╭┈┈⬡「 ${title} 」`, ...rows.map(r => `┃ ✧ ${r}`), "╰┈┈┈┈┈┈┈┈┈┈⬡"].join("\n");
-}
-
-function boxedMain({ cats, shown, user, bot, total, prefix }) {
-  const zone = app.config?.timezone || "Asia/Jakarta";
-  const when = new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "full",
-    timeStyle: "short",
-    timeZone: zone
-  }).format(new Date());
-  const text = [
-    `⌥ Halo @${user.num}, ${greeting(Number(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", timeZone: zone }))).toLowerCase()} di ${bot.name}, asisten pintar WhatsApp kamu. Siap membantu kapan saja dengan fitur yang cepat, simpel & lengkap.`,
-    box("ɪɴꜰᴏ ʙᴏᴛ", [
-      `ɴᴀᴍᴀ : ${bot.name}`,
-      `ᴠᴇʀsɪ : v${bot.version}`,
-      `ꜰɪᴛᴜʀ : ${total}`,
-      `ᴍᴏᴅᴇ : ${app.config?.self ? "sᴇʟꜰ" : "ᴘᴜʙʟɪᴄ"}`,
-      `ᴘʀᴇꜰɪx : [ ${prefix} ]`,
-      `ʀᴜɴᴛɪᴍᴇ : ${uptimeLong(process.uptime())}`
-    ]),
-    box("ɪɴꜰᴏ ᴜsᴇʀ", [
-      `ɴᴀᴍᴀ : ${user.name}`,
-      `ᴀᴋsᴇs : ${user.status.toUpperCase()}`,
-      `ᴡᴀᴋᴛᴜ : ${when}`
-    ]),
-    box("ᴄᴀᴛᴀᴛᴀɴ", ["Ⓟ = ᴋʜᴜsᴜs ᴘʀᴇᴍɪᴜᴍ", "Ⓞ = ᴋʜᴜsᴜs ᴏᴡɴᴇʀ", "Ⓛ = ᴘᴀᴋᴀɪ ʟɪᴍɪᴛ"])
-  ].join("\n\n");
-  const row = c => ({
-    title: `${upper(c)} MENU`,
-    description: `⌥ ${cats[c]?.length ?? 0} fitur • ${CAT_DESC[c.toLowerCase()] || `Fitur ${c}`}`,
-    id: `${prefix}allmenu ${c}`
-  });
-  const sections = [
-    {
-      title: "Menu Utama",
-      highlight_label: "Rekomendasi",
-      rows: [{ title: "SEMUA FITUR", description: `⌥ ${total} fitur`, id: `${prefix}allmenu` }]
-    },
-    { title: "ᴋᴀᴛᴇɢᴏʀɪ ᴍᴇɴᴜ", rows: shown.map(row) }
-  ];
-  const link = app.config?.link;
-  const buttons = [
-    { name: "", params: {} },
-    { name: "single_select", params: { title: "☰ menu", sections } },
-    ...(link
-      ? [{ name: "cta_url", params: { display_text: "⌕ saluran", url: link, merchant_url: link } }]
-      : [])
-  ];
-  return { text, buttons };
-}
-
 function composeMenu({
   kind = "main",
   cat = "",
   cats,
   ctxLike,
   cfg = custom.getMenu(),
-  prefix = "."
+  prefix = ".",
+  variant = null
 }) {
   const { th, font, sty } = resolveStyle(cfg);
   const user = ctxLike.user,
@@ -568,21 +498,17 @@ function composeMenu({
     level: user.level,
     status: user.status,
     footer: th.footer || bot.footer,
-    date: new Intl.DateTimeFormat("id-ID", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: app.config?.timezone || "Asia/Jakarta"
-    })
+    date: new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: app.config?.timezone || "Asia/Jakarta" })
       .format(new Date())
       .replace(/^(\S+),? (\d+) (\S+) (\d+)$/, "$1, $2 - $3 - $4"),
-    time: new Date().toLocaleTimeString("id-ID", {
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: app.config?.timezone || "Asia/Jakarta"
-    })
+    time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: app.config?.timezone || "Asia/Jakarta" })
   };
+  // "premium" bukan kategori asli: kumpulkan semua perintah bertanda premium
+  if (String(cat).toLowerCase() === "premium") {
+    const premium = Object.values(cats).flat().filter(c => c?.premium);
+    cats = { ...cats, Premium: premium };
+    names.push("Premium");
+  }
   const matched = cat ? names.find(n => n.toLowerCase() === String(cat).toLowerCase()) : null;
   const k = kind === "main" ? "main" : matched ? "cat" : "all";
   let text =
@@ -592,6 +518,13 @@ function composeMenu({
   if (k === "main" && cfg.mode === "text")
     text += `\n\n${custom.heading("Kategori", th)}\n\n${shown.map(c => `${cfg.categoryIcon} ${prefix}allmenu ${c} — ${cats[c]?.length ?? 0} perintah`).join("\n")}${cfg.showAllMenu ? `\n\n${cfg.categoryIcon} ${prefix}allmenu — semua perintah` : ""}`;
   text = sty(text);
+  if (variant) {
+    if (k === "main") {
+      text = variantText(variant, { vars, user, bot, total, prefix });
+      if (variant === "teks")
+        text += `\n\nKetik ${prefix}allmenu untuk semua fitur, atau ${prefix}allmenu <kategori>:\n${shown.join(", ")}`;
+    } else text = variantList(variant, { cats, cat: matched, prefix });
+  }
   const L = cfg.layout?.enabled ? cfg.layout : null;
   const buttons = horizontal(
     L && k === "main" && cfg.mode !== "button"
@@ -600,27 +533,29 @@ function composeMenu({
         ? buildButtons({ kind: k, cat: matched, cats, cfg, prefix, bot, shown })
         : buildButtons({ kind: "main", cats, cfg, prefix, bot, shown })
   );
-  const boxed =
-    k === "main" && app.config?.menuBoxed !== false
-      ? boxedMain({ cats, shown, user, bot, total, prefix })
-      : null;
-  const header = boxed ? "image" : cfg.showBanner ? cfg.header : "none";
+  const header = variant ? VARIANTS[variant].header : cfg.showBanner ? cfg.header : "none";
   return {
-    boxed: Boolean(boxed),
+    variant,
     kind: k,
     header,
-    text: boxed?.text ?? text,
+    text,
     footerSmall: sty(th.footer || bot.footer),
-    buttons: boxed?.buttons ?? buttons,
+    buttons: !variant
+      ? buttons
+      : variant === "teks"
+        ? []
+        : k === "main"
+          ? variantButtons({ cats, shown, total, prefix })
+          : buttons,
     theme: th.id,
     font,
-    mode: k === "main" ? cfg.mode : "list",
+    mode: variant ? (variant === "teks" ? "text" : "list") : k === "main" ? cfg.mode : "list",
     vars,
     matched,
     total,
     bot,
     shown,
-    layout: boxed ? null : L
+    layout: L
   };
 }
 
@@ -659,7 +594,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   try {
     user.avatar = await sock.profilePictureUrl(ctx.sender, "image");
   } catch {}
-  const mc = composeMenu({ kind, cat, cats, ctxLike: { user }, cfg, prefix });
+  const mc = composeMenu({ kind, cat, cats, ctxLike: { user }, cfg, prefix, variant: pickVariant() });
   function sty(t) {
     return resolveStyle(cfg).sty(t);
   }
@@ -669,7 +604,8 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
       : typeof quotedMod.simpleQuoted === "function"
         ? quotedMod.simpleQuoted(ctx)
         : msg;
-  if (mc.mode === "text" && mc.kind === "main")
+  // variasi "teks": pesan polos tanpa tombol, untuk menu utama maupun daftar
+  if (mc.mode === "text" && (mc.kind === "main" || mc.variant === "teks"))
     return ctx.reply(mc.text, { mentions: [ctx.sender] });
   if (mc.mode === "poll" && mc.kind === "main") {
     // Poll menu: memilih opsi = menjalankan perintahnya (handler membaca suara poll → .allmenu <kategori>)
@@ -731,24 +667,9 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
           }
         }
   };
-  if (mc.boxed) {
-    opts.params.bottom_sheet = {
-      in_thread_buttons_limit: 2,
-      divider_indices: [],
-      list_title: "Pilih Menu",
-      button_title: "Pilih Menu"
-    };
-    const link = app.config?.link;
-    if (link)
-      opts.params.tap_target_configuration = {
-        title: mc.bot.name,
-        description: new Date()
-          .toLocaleTimeString("en-GB", { timeZone: app.config?.timezone || "Asia/Jakarta" })
-          .replaceAll(":", " : "),
-        canonical_url: link,
-        domain: link,
-        buttonIndex: 0
-      };
+  if (mc.variant && mc.kind === "main") {
+    opts.rawButtons = true;
+    opts.params = {};
   }
   if (L) {
     opts.rawButtons = L.raw; // tombol apa adanya (beberapa daftar terpisah, tombol kosong, dsb.)
@@ -827,11 +748,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
         opts.docOpts = {
           mimetype: fakeThumb.mimeForExt(ext),
           fileName: dn,
-          ...(cfg.docPages
-            ? { pageCount: cfg.docPages }
-            : fakeThumb.EXT_INFO[ext]?.pages
-              ? { pageCount: 2026 }
-              : {}),
+          ...(cfg.docPages ? { pageCount: cfg.docPages } : fakeThumb.EXT_INFO[ext]?.pages ? { pageCount: 2026 } : {}),
           fileLength: cfg.docSize ? Math.round(cfg.docSize * 1048576) : 99999999999,
           ...(cfg.docThumb !== false ? { jpegThumbnail: fakeThumb.botThumb(ext) } : {})
         };
@@ -868,9 +785,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   if (mc.header === "legacy" && typeof ctx.sendButtonLocation === "function") {
     // buttonsMessage asli: header lokasi + tombol balasan biasa (type 1), bukan nativeFlow/single_select
     const P = prefix || ".";
-    const defs = cfg.legacyButtons?.length
-      ? cfg.legacyButtons
-      : [`Menu Lengkap|${P}allmenu`, `Ping|${P}ping`];
+    const defs = cfg.legacyButtons?.length ? cfg.legacyButtons : [`Menu Lengkap|${P}allmenu`, `Ping|${P}ping`];
     const lb = defs.slice(0, 3).map(d => {
       const [text, id] = String(fx(d, mc.vars)).split("|");
       return { displayText: sty(text.trim()), id: (id || text).trim() };
@@ -879,11 +794,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
       lf(cfg.locName || mc.bot.name),
       mc.text,
       mc.footerSmall,
-      {
-        thumbnail: cfg.locBlank ? undefined : img,
-        name: lf(cfg.locName || mc.bot.name),
-        address: lf(cfg.locAddress || mc.bot.footer)
-      },
+      { thumbnail: cfg.locBlank ? undefined : img, name: lf(cfg.locName || mc.bot.name), address: lf(cfg.locAddress || mc.bot.footer) },
       lb,
       { contextInfo, quoted: opts.quoted }
     );

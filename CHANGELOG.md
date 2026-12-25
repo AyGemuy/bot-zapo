@@ -11,12 +11,6 @@
 
 
 
-## Koneksi ala RTXZY-MD & menu kotak
-
-- `keepAliveIntervalMs` 10 dtk, `markOnlineOnConnect`, browser `chrome`, versi WA Web terbaru.
-- Notifikasi "BOT ONLINE" bertombol dimatikan (`services.connectNotice: false`).
-- `.menu` gaya kotak dengan tombol `☰ menu` dan `⌕ saluran` (`menuBoxed: true`).
-
 ## Koneksi & data mengikuti shellhaki/asena
 
 - Opsi client, store (8 domain SQLite; messages/threads/contacts `none`), `ignoreKey` broadcast/newsletter, dan `ZAPO_LOG_LEVEL` mengikuti asena.

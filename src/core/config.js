@@ -10,8 +10,6 @@ const API_DOMAIN = "wudysoft.my.id";
 
 app.config = {
   runtime: RT,
-  // .menu gaya kotak (INFO BOT / INFO USER / CATATAN); false = menu lama dari dashboard
-  menuBoxed: true,
   name: "wudysoft",
   version: "2.0.0",
   versions: "2.0.0",
@@ -64,6 +62,8 @@ app.config = {
   // offer, bottom-sheet, tap-target, kutipan produk) — lihat contoh lengkap di core/menu-layout.js → MENU_PRESETS.contoh1 / contoh2.
   //   menu: { header: "video", gif: true, layout: { enabled: true, textIn: "footer", ... } }
   menu: {},
+  // Template menu: "acak" | "kotak" | "pohon" | "bintang" | "teks" | "dashboard" (bisa diganti: .menustyle)
+  menuStyle: "acak",
   // Kompresi media tanpa turun kualitas (src/media/compress.js). Bisa diubah dari WhatsApp: .compress auto image|video|audio on|off
   // Penyimpanan persisten (data/store): store pesan untuk quote bertingkat + vault View Once otomatis
   vault: {
@@ -96,8 +96,6 @@ app.config = {
     sessionBackup: { enabled: true, everyMin: 360, keep: 3 },
     // true = kirim file sesi (akses penuh ke akun WhatsApp) ke owner[0] tiap bot tersambung
     sendSessionZip: false,
-    // true = kirim pesan "BOT ONLINE" bertombol ke owner tiap tersambung
-    connectNotice: false,
     mediaCache: { maxMB: 50, dupTtlMin: 60 },
     autoLogMessages: { enabled: true, maxMB: 5 },
     receipts: { retry: false, retryAfterMs: 60e3, undoMs: 10e3 }

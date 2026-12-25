@@ -75,7 +75,7 @@ function cleanDirectorySess(targetDir, isAggressive = false) {
     const filePath = path.join(targetDir, file);
     try {
       const stats = fs.statSync(filePath);
-      if (stats.size === 0) {
+      if (stats.size === 0 && !file.startsWith("zapo.sqlite")) {
         fs.unlinkSync(filePath);
         deleted++;
         corrupted++;

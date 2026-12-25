@@ -7,9 +7,9 @@ import {
   createNoopLogger,
   createStore,
   WaClient,
+  fetchLatestWaWebVersion,
   isBroadcastJid,
-  isNewsletterJid,
-  fetchLatestWaWebVersion
+  isNewsletterJid
 } from "zapo-js";
 
 import { app } from "@/core/state.js";
@@ -38,15 +38,6 @@ async function clearSavedLogin(store, sessionId) {
   for (const domain of STORE_DOMAINS) await session[domain].clear();
 }
 
-/** Versi WA Web terbaru (seperti RTXZY-MD); gagal/lambat → versi bawaan zapo-js. */
-let versionCache;
-function latestVersion() {
-  return (versionCache ||= Promise.race([
-    fetchLatestWaWebVersion().then(v => ({ version: v.version })),
-    new Promise(resolve => setTimeout(resolve, 5000, {}).unref?.())
-  ]).catch(() => ({})));
-}
-
 class SocketService {
   constructor() {
     autobind(this, ["mkStore", "unsupported", "mapGroup", "makeWASocket"]);
@@ -54,8 +45,10 @@ class SocketService {
 
   async mkStore({ file } = {}) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    const providers = Object.fromEntries(STORE_DOMAINS.map(d => [d, "sqlite"]));
-    Object.assign(providers, { messages: "none", threads: "none", contacts: "none" });
+    // sama dengan zabun (src/core/store.ts): semua domain di SQLite, termasuk pesan (untuk permintaan kirim ulang)
+    const providers = Object.fromEntries(
+      [...STORE_DOMAINS, "messages", "threads", "contacts"].map(d => [d, "sqlite"])
+    );
     return createStore({
       backends: { sqlite: createSqliteStore({ path: file, driver: sqliteDriver() === "node" ? "node" : "auto" }) },
       providers
@@ -127,14 +120,12 @@ class SocketService {
         plugins,
         store,
         sessionId,
-        // konfigurasi mengikuti github.com/shellhaki/asena: identitas, timeout, dan logout memakai bawaan zapo-js
+        // konfigurasi koneksi mengikuti github.com/FionyBot/JH-Zapo (+ zabun)
+        version: async () => (await fetchLatestWaWebVersion()).version, // cegah 405 "client too old"
         recoverFromClientTooOld: true,
-        // keep-alive & identitas mengikuti connectionOptions di BOTCAHX/RTXZY-MD
-        keepAliveIntervalMs: 10_000,
-        markOnlineOnConnect: true,
-        deviceBrowser: "chrome",
-        ...(await latestVersion()),
-        history: { enabled: false },
+        connectTimeoutMs: 15_000,
+        nodeQueryTimeoutMs: 30_000,
+        history: { enabled: true, requireFullSync: true },
         addons: { autoDecrypt: true, persistAllSecrets: true }, // dibutuhkan fitur poll/edit bot ini
         ...(mediaProcessor
           ? {
