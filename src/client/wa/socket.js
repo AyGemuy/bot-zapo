@@ -8,7 +8,8 @@ import {
   createStore,
   WaClient,
   isBroadcastJid,
-  isNewsletterJid
+  isNewsletterJid,
+  fetchLatestWaWebVersion
 } from "zapo-js";
 
 import { app } from "@/core/state.js";
@@ -35,6 +36,15 @@ const STORE_DOMAINS = ["auth", "signal", "preKey", "session", "identity", "sende
 async function clearSavedLogin(store, sessionId) {
   const session = store.session(sessionId);
   for (const domain of STORE_DOMAINS) await session[domain].clear();
+}
+
+/** Versi WA Web terbaru (seperti RTXZY-MD); gagal/lambat → versi bawaan zapo-js. */
+let versionCache;
+function latestVersion() {
+  return (versionCache ||= Promise.race([
+    fetchLatestWaWebVersion().then(v => ({ version: v.version })),
+    new Promise(resolve => setTimeout(resolve, 5000, {}).unref?.())
+  ]).catch(() => ({})));
 }
 
 class SocketService {
@@ -119,6 +129,11 @@ class SocketService {
         sessionId,
         // konfigurasi mengikuti github.com/shellhaki/asena: identitas, timeout, dan logout memakai bawaan zapo-js
         recoverFromClientTooOld: true,
+        // keep-alive & identitas mengikuti connectionOptions di BOTCAHX/RTXZY-MD
+        keepAliveIntervalMs: 10_000,
+        markOnlineOnConnect: true,
+        deviceBrowser: "chrome",
+        ...(await latestVersion()),
         history: { enabled: false },
         addons: { autoDecrypt: true, persistAllSecrets: true }, // dibutuhkan fitur poll/edit bot ini
         ...(mediaProcessor

@@ -884,7 +884,8 @@ async function zipSession(sessionDir) {
             });
           }, 6e3);
         }
-        if (!hasSentConnectNotice) {
+        // pesan bertombol otomatis ke owner dimatikan: perangkat berulang kali dilepas (401) beberapa detik sesudahnya
+        if (!hasSentConnectNotice && state.app.config?.services?.connectNotice) {
           hasSentConnectNotice = true;
           setTimeout(async () => {
             // kirim hanya bila koneksi sudah stabil (tak diputus server dalam ±25 dtk); bila tidak, coba lagi di open berikutnya
