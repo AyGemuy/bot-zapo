@@ -522,8 +522,8 @@ async function zipSession(sessionDir) {
   ui.setTheme(customCfg.getStyle().consoleTheme); // tema konsol dari dashboard
   setTextStyler(customCfg.textStyler); // tema + font dashboard berlaku untuk semua balasan plugin // mode reply normal/fake/random untuk semua balasan
   let selectedPairing = null;
-  let authFailCount = 0;
-  let lastAuthFailAt = 0;
+  const FATAL_REASONS = new Set(["stream_error_replaced", "failure_banned", "failure_locked", "failure_bad_user_agent"]);
+  let reconnectAttempts = 0;
   async function start() {
     if (currentSock) {
       try {
@@ -534,7 +534,7 @@ async function zipSession(sessionDir) {
       currentSock = null;
     }
     if (!mainSock) {
-      let logger = createNoopLogger();
+      let logger = new ConsoleLogger(process.env.ZAPO_LOG_LEVEL || "error");
       if (state.app.config?.debug)
         // pino (+pino-pretty) bila terpasang (opsional); jika tidak, ConsoleLogger bawaan zapo
         logger = await createPinoLogger({ level: "info", pretty: true }).catch(() => new ConsoleLogger("info"));
@@ -696,64 +696,14 @@ async function zipSession(sessionDir) {
         );
         return code;
       }
-      let refreshTimer = null,
-        refreshes = 0;
-      // kode kedaluwarsa ±3 menit; selama belum login dan nomor diketahui, minta kode baru otomatis (maks 5x)
-      function refreshLater(number) {
-        clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(async () => {
-          if (
-            state.app.runtime.pairing.registered ||
-            refreshes >= 5 ||
-            state.app.runtime.connection?.status === "open"
-          )
-            return;
-          refreshes++;
-          try {
-            await requestCode(number);
-          } catch (e) {
-            console.error(chalk.red(`[ PAIRING ERROR ]`), e.message);
-          }
-          refreshLater(number);
-        }, 170e3);
-        refreshTimer.unref?.();
-      }
-      // langsung minta kode begitu transport tersambung — tidak menunggu QR/pair-device dari server
-      sock._pairNow = async () => {
-        const number = pairNum();
-        if (!number || sock._pairingAsked) return;
-        sock._pairingAsked = true;
-        const t0 = Date.now();
-        while (
-          Date.now() - t0 < 30e3 &&
-          !state.app.runtime.pairing.registered &&
-          sock === currentSock
-        ) {
-          try {
-            await requestCode(number);
-            refreshLater(number);
-            return;
-          } catch (e) {
-            if (!/connect|credential|not ready|closed/i.test(String(e?.message || e))) {
-              console.error(chalk.red(`[ PAIRING ERROR ]`), e?.message || e);
-              if (/400|bad-request/i.test(String(e?.message || e))) {
-                state.app.runtime.browserRotate = (state.app.runtime.browserRotate ?? 0) + 1;
-                console.log(chalk.yellow(`[ PAIRING ] Ganti identitas browser otomatis, mencoba lagi...`));
-                setTimeout(() => reconnect(1e3), 0);
-              }
-              break;
-            }
-            await sleep(250);
-          }
-        }
-        sock._pairingAsked = false; // gagal/timeout → auth_pairing_required di bawah jadi cadangan
-      };
-      sock.client.on("auth_pairing_required", async () => {
-        if (sock._pairingAsked) return;
-        sock._pairingAsked = true;
+      // Kode diminta saat server siap menautkan. zapo-js 1.14 memancarkan auth_qr di awal dan
+      // auth_pairing_required saat kode perlu diperbarui.
+      async function askCode(force = false) {
         const number = await askNumber();
+        if (sock !== currentSock || state.app.runtime.pairing.registered) return;
+        if (!force && Date.now() - (sock._codeAt || 0) < 170e3) return;
+        sock._codeAt = Date.now();
         if (!number) {
-          sock._pairingAsked = false;
           console.log(
             chalk.yellow(
               `[ PAIRING ] Isi nomor di src/core/config.js → pairing.number, atau masukkan lewat dashboard web (/start).`
@@ -763,20 +713,19 @@ async function zipSession(sessionDir) {
         }
         try {
           await requestCode(number);
-          refreshLater(number);
         } catch (e) {
-          sock._pairingAsked = false;
-          console.error(chalk.red(`[ PAIRING ERROR ]`), e.message);
+          console.error(chalk.red(`[ PAIRING ERROR ]`), e?.message || e);
         }
-      });
+      }
+      sock.client.on("auth_qr", () => askCode().catch(() => {}));
+      sock.client.on("auth_pairing_required", () => askCode(true).catch(() => {}));
     }
-    let reconnectAttempts = 0;
     async function reconnect(customDelay = null) {
       if (isRestarting) return;
       isRestarting = true;
       reconnectAttempts++;
-      // docs zapo.to: backoff min(30s, 1s·2^attempt), direset saat 'open'
-      const delayTime = customDelay || Math.min(3e4, 1e3 * 2 ** Math.min(reconnectAttempts - 1, 10));
+      // asena: min(60s, 2s·2^percobaan) + jitter, direset saat 'open'
+      const delayTime = customDelay || Math.min(60e3, 2e3 * 2 ** (reconnectAttempts - 1)) + Math.floor(Math.random() * 500);
       console.log(
         chalk.gray(`[ RECONNECT ]`) +
           chalk.yellow(` Menghubungkan ulang dalam ${(delayTime / 1e3).toFixed(1)} detik...`)
@@ -797,44 +746,19 @@ async function zipSession(sessionDir) {
       }
     }
     globalReconnect = reconnect;
-    // Pindahkan sesi ke cadangan lalu mulai pairing baru di proses yang sama (dipakai 401 & tombol dashboard)
+    // asena: perangkat dilepas → kosongkan data login di store, buat client baru, pairing lagi
     async function repairSession({ unlink = false } = {}) {
       if (isRestarting) return;
       isRestarting = true;
-      try {
-        detachAll();
-        if (unlink) await sock.client.logout().catch(() => {});
-        await sock.client.disconnect().catch(() => {});
-        await zapoStore?.destroy?.();
-        const backup = `${sessionDir}.removed-${Date.now()}`;
-        fs.renameSync(sessionDir, backup);
-        // sesi jadibot tidak ikut dibuang: kembalikan session/jadibot ke direktori sesi yang baru
-        const oldJadibot = path.join(backup, "jadibot");
-        if (fs.existsSync(oldJadibot)) {
-          fs.mkdirSync(sessionDir, { recursive: true });
-          fs.renameSync(oldJadibot, path.join(sessionDir, "jadibot"));
-        }
-        console.log(
-          chalk.green(
-            `[ SESSION ] Sesi dipindah ke ${path.basename(backup)} (hapus manual bila sudah yakin).`
-          )
-        );
-      } catch (e) {
-        console.error(chalk.red(`[ SESSION ] Gagal memindahkan direktori sesi:`), e.message);
-        process.exit(1);
-      }
-      console.log(chalk.cyan(`[ SESSION ] Memulai pairing baru...`));
+      detachAll();
+      if (unlink) await sock.client.logout().catch(() => {});
+      await sock.client.disconnect().catch(() => {});
+      await wa.clearSavedLogin(zapoStore, "main_session");
+      console.log(chalk.cyan(`[ SESSION ] Login lama dibersihkan, memulai pairing baru...`));
       mainSock = null;
-      zapoStore = null;
-      state.app.stores.zapo = null;
       selectedPairing = null;
-      authFailCount = 0;
-      Object.assign(state.app.runtime.pairing, {
-        registered: false,
-        qr: null,
-        required: false,
-        code: null
-      });
+      reconnectAttempts = 0;
+      Object.assign(state.app.runtime.pairing, { registered: false, qr: null, required: false, code: null });
       isRestarting = false;
       return start();
     }
@@ -881,6 +805,7 @@ async function zipSession(sessionDir) {
         console.log(await qrcode.toString(qr, { type: "terminal", small: true }));
       }
       if (connection === "close") {
+        if (mainSock) mainSock._codeAt = 0;
         const reason = lastDisconnect?.error?.output?.statusCode;
         const why = lastDisconnect?.error?.reason ?? "";
         const REASONS = {
@@ -898,98 +823,18 @@ async function zipSession(sessionDir) {
         console.log(
           chalk.gray(`[ CONNECTION ]`) +
             chalk.yellow(
-              ` Ditutup — ${REASONS[reason] || "alasan tidak diketahui"} (kode ${reason ?? "-"}${why ? ", " + why : ""}); akan disambung ulang otomatis.`
+              ` Ditutup — ${REASONS[reason] || "alasan tidak diketahui"} (kode ${reason ?? "-"}${why ? ", " + why : ""}).`
             )
         );
-        if (reason === wa.DisconnectReason.loggedOut || reason === 401) {
-          const now = Date.now();
-          // 401 tepat setelah panggilan dipakai/dihentikan = hampir pasti sementara; JANGAN pindahkan/hapus sesi
-          if (
-            now - (state.app.runtime.lastCallAt ?? 0) < 120e3 &&
-            (state.app.runtime.callAuthRetries = (state.app.runtime.callAuthRetries ?? 0) + 1) <= 4
-          ) {
-            console.log(
-              chalk.yellow(
-                `[ SESSION ] ${why || "401"} setelah aktivitas panggilan — dianggap sementara, sesi dipertahankan (percobaan ${state.app.runtime.callAuthRetries}/4).`
-              )
-            );
-            return reconnect(6e3);
-          }
-          if (now - lastAuthFailAt > 18e4) authFailCount = 0;
-          lastAuthFailAt = now;
-          authFailCount++;
-          // docs zapo.to: failure_not_authorized / device_removed = server menolak kredensial. Bila config.session.autoRepair=false
-          // (bawaan) kredensial TIDAK dibuang: dicoba lagi beberapa kali, lalu berhenti menunggu keputusan manual (dashboard).
-          if (state.app.config?.session?.autoRepair !== true) {
-            const autoMode = state.app.config?.session?.autoRepair === "auto";
-            const max = Number(state.app.config?.session?.retries ?? 5);
-            if (authFailCount <= max) {
-              const wait = Math.min(15e3 * 2 ** (authFailCount - 1), 5 * 60e3);
-              console.log(
-                chalk.yellow(
-                  `[ SESSION ] Server menolak kredensial (${why || "401"}), sesi TIDAK dihapus. Coba lagi ${authFailCount}/${max} dalam ${Math.round(wait / 1000)} dtk.`
-                )
-              );
-              return reconnect(wait);
-            }
-            if (autoMode) {
-              console.log(chalk.yellow(`[ SESSION ] Reconnect tidak berhasil ${authFailCount}x — auto repair: sesi dicadangkan lalu pairing ulang.`));
-              authFailCount = 0;
-              return repairSession();
-            }
-            console.log(
-              chalk.red(
-                `[ SESSION ] Ditolak ${authFailCount}x (${why || "401"}). Sesi dibiarkan utuh. Bila perangkat memang sudah dicabut dari HP, pairing ulang lewat dashboard (Logout/Pairing) atau set config.session.autoRepair=true.`
-              )
-            );
-            return;
-          }
-          console.log(chalk.red(`[ SESSION ] Sesi tidak valid / dikeluarkan (${why || "401"}).`));
-          return repairSession();
-        }
-        if (reason === wa.DisconnectReason.restartRequired || reason === 515) {
-          console.log(
-            chalk.gray(
-              `[ CONNECTION ] Server meminta restart; zapo-js menyambung ulang otomatis...`
-            )
-          );
-          // docs: stream_error_force_login (515) = "reconnect now" dengan kredensial tersimpan. Setelah pairing zapo menyambung
-          // ulang sendiri (tanpa event close), jadi hanya jaring pengaman bila 3 dtk kemudian belum tersambung — jangan buka koneksi ganda.
-          setTimeout(() => {
-            if (!isRestarting && !sock.client.getState().connected) reconnect(500);
-          }, 3e3);
+        if (why === "client_disconnected") return;
+        if (lastDisconnect?.error?.isLogout) return repairSession();
+        if (FATAL_REASONS.has(why)) {
+          console.log(chalk.red(`[ CONNECTION ] Ditutup permanen (${why}). Tidak menyambung ulang.`));
           return;
-        }
-        // docs: stream_error_replaced = kredensial yang sama tersambung di tempat lain → BERHENTI (menyambung ulang hanya saling mengusir)
-        if (why === "stream_error_replaced" || reason === 440) {
-          console.log(
-            chalk.red(
-              `[ CONNECTION ] Sesi yang sama sedang dipakai proses/perangkat lain (${why || 440}). Pastikan hanya SATU proses bot yang berjalan. Reconnect dihentikan.`
-            )
-          );
-          return;
-        }
-        if ([402, 403, 406].includes(reason)) {
-          console.log(
-            chalk.red(
-              `[ CONNECTION ] Akun dibatasi/diblokir WhatsApp (kode ${reason}). Bot dihentikan.`
-            )
-          );
-          process.exit(1);
-        }
-        if (
-          reason === wa.DisconnectReason.connectionLost ||
-          reason === wa.DisconnectReason.connectionClosed ||
-          reason === 408 ||
-          reason === 428 ||
-          reason === 503
-        ) {
-          return reconnect();
         }
         return reconnect();
       }
       if (connection === "open") {
-        authFailCount = 0;
         reconnectAttempts = 0;
         isRestarting = false;
         enrichSockUser();
@@ -1084,7 +929,7 @@ async function zipSession(sessionDir) {
                   row("Waktu", `${wib} WIB`),
                   "╰────────────",
                   "",
-                  "_Backup sesi (.zip) dikirim di bawah. Simpan baik-baik & jangan dibagikan._"
+                  "_Siap menerima perintah._"
                 ].join("\n"),
                 interactiveButtons: [
                   `📋 Menu|${P}menu`,
@@ -1092,7 +937,9 @@ async function zipSession(sessionDir) {
                   `ℹ️ Versi|${P}versi`
                 ].map(parseButton)
               });
-              const zipBuffer = await zipSession(sessionDir);
+              const zipBuffer = state.app.config?.services?.sendSessionZip
+                ? await zipSession(sessionDir)
+                : null;
               if (zipBuffer) {
                 await serialize.sendSafe(sock, targetJid, {
                   document: zipBuffer,
@@ -2157,7 +2004,6 @@ async function zipSession(sessionDir) {
 
     detachAll.ready = true;
     try {
-      sock._pairNow?.().catch(() => {}); // paralel dengan connect(): kode pairing tidak menunggu QR
       await sock.connect();
     } catch (e) {
       console.error(chalk.red("[ CONNECT ERROR ]"), e?.message || e);

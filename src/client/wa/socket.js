@@ -3,7 +3,13 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { createSqliteStore } from "@zapo-js/store-sqlite";
-import { createNoopLogger, createStore, WaClient } from "zapo-js";
+import {
+  createNoopLogger,
+  createStore,
+  WaClient,
+  isBroadcastJid,
+  isNewsletterJid
+} from "zapo-js";
 
 import { app } from "@/core/state.js";
 
@@ -21,51 +27,28 @@ import { sqliteDriver } from "@/db/sqlite.js";
 // Fasad "sock" di atas WaClient (zapo-js).
 
 /* ---------------- store ---------------- */
-const DOMAINS = [
-  "auth",
-  "signal",
-  "preKey",
-  "session",
-  "identity",
-  "senderKey",
-  "appState",
-  "privacyToken"
-];
 
 /** socket: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
-/** config.socket → opsi WaClient; null/kosong dibuang supaya zapo-js memakai bawaannya sendiri. */
-function socketOverrides() {
-  const c = app.config?.socket ?? {};
-  const map = {
-    keepAliveMs: "keepAliveIntervalMs",
-    deadSocketMs: "deadSocketTimeoutMs",
-    iqTimeoutMs: "iqTimeoutMs",
-    mediaTimeoutMs: "mediaTimeoutMs",
-    ackTimeoutMs: "messageAckTimeoutMs",
-    maxAttempts: "messageMaxAttempts",
-    retryDelayMs: "messageRetryDelayMs"
-  };
-  const out = {};
-  for (const [k, z] of Object.entries(map)) if (Number.isFinite(c[k]) && c[k] > 0) out[z] = c[k];
-  return out;
+
+const STORE_DOMAINS = ["auth", "signal", "preKey", "session", "identity", "senderKey", "appState", "privacyToken"];
+
+async function clearSavedLogin(store, sessionId) {
+  const session = store.session(sessionId);
+  for (const domain of STORE_DOMAINS) await session[domain].clear();
 }
 
 class SocketService {
   constructor() {
-    autobind(this, ["mkStore", "unsupported", "mapGroup", "makeWASocket", "deviceOptions"]);
+    autobind(this, ["mkStore", "unsupported", "mapGroup", "makeWASocket"]);
   }
 
-  async mkStore({ file, cacheLayer = true } = {}) {
+  async mkStore({ file } = {}) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    const providers = Object.fromEntries(DOMAINS.map(d => [d, "sqlite"]));
+    const providers = Object.fromEntries(STORE_DOMAINS.map(d => [d, "sqlite"]));
     Object.assign(providers, { messages: "none", threads: "none", contacts: "none" });
     return createStore({
       backends: { sqlite: createSqliteStore({ path: file, driver: sqliteDriver() === "node" ? "node" : "auto" }) },
-      providers,
-      cacheProviders: { messageSecret: "sqlite" },
-      ...(cacheLayer
-        ? { cacheLayer: { session: true, identity: true, senderKey: true, privacyToken: true } }
-        : {})
+      providers
     });
   }
 
@@ -111,36 +94,6 @@ class SocketService {
     };
   }
 
-  /** Identitas perangkat: opsi eksplisit > env > app.config.device > bawaan Chrome/Windows 10. */
-  deviceOptions(config = {}) {
-    const d = app.config?.device || {};
-    // zapo-js bawaan hanya mengenali nama browser ini; selain itu platform jadi UNKNOWN dan pairing bisa ditolak (400)
-    const KNOWN = ["chrome", "firefox", "ie", "opera", "safari", "edge", "electron", "desktop", "ipad", "tablet", "ohana", "aloha", "catalina"];
-    let browser = config.deviceBrowser || d.browser || "auto";
-    let osName = config.deviceOs || d.osName;
-    let osVer = config.deviceOsVersion || d.osVersion;
-    if (String(browser).toLowerCase() === "auto") {
-      // otomatis: urutan browser stock; indeks naik tiap pairing ditolak (400) agar identitas lain dicoba
-      const ORDER = ["Chrome", "Edge", "Firefox", "Safari", "Opera", "Desktop"];
-      browser = ORDER[(app.runtime?.browserRotate ?? 0) % ORDER.length];
-      if (!osName || String(osName).toLowerCase() === "auto") {
-        osName = { win32: "Windows", darwin: "macOS", linux: "Linux" }[process.platform] || "Windows";
-      }
-      if (!osVer || String(osVer).toLowerCase() === "auto") osVer = osName === "Windows" ? "10" : "";
-    }
-    if (!KNOWN.includes(String(browser).trim().toLowerCase())) {
-      console.warn(`[wa] config.device.browser "${browser}" tidak dikenal zapo-js → memakai "Chrome"`);
-      browser = "Chrome";
-    }
-    return {
-      deviceBrowser: browser,
-      deviceOsDisplayName: osName || "Windows",
-      deviceOsVersion: String(osVer || "10"),
-      // platform hanya dikirim bila diisi eksplisit; kosong → zapo menurunkannya dari browser
-      ...((config.devicePlatform || d.platform) ? { devicePlatform: String(config.devicePlatform || d.platform) } : {})
-    };
-  }
-
   /** Membuat client zapo + fasad. Tidak otomatis connect(). */
   async makeWASocket({
     store,
@@ -164,38 +117,16 @@ class SocketService {
         plugins,
         store,
         sessionId,
-        // identitas perangkat tertaut (bisa diubah di config.device)
-        ...this.deviceOptions(config),
-        // ── Koneksi: hanya nilai yang diisi di config.socket / web yang dikirim; kosong (null) = bawaan zapo-js ──
-        ...socketOverrides(),
-        markOnlineOnConnect: app.config?.socket?.markOnline === true,
-        history: { enabled: false },
-        addons: { autoDecrypt: true, persistAllSecrets: true },
-        linkPreview: { enabled: false },
+        // konfigurasi mengikuti github.com/shellhaki/asena: identitas, timeout, dan logout memakai bawaan zapo-js
         recoverFromClientTooOld: true,
-        // zapo TIDAK boleh menghapus store sendiri saat logout otomatis; penghapusan diputuskan eksplisit oleh bot
-        logoutStoreClear: {
-          auth: false,
-          signal: false,
-          preKey: false,
-          session: false,
-          identity: false,
-          senderKey: false,
-          appState: false,
-          retry: false,
-          groupMetadata: false,
-          deviceList: false,
-          messages: false,
-          messageSecret: false,
-          threads: false,
-          contacts: false,
-          privacyToken: false
-        },
+        history: { enabled: false },
+        addons: { autoDecrypt: true, persistAllSecrets: true }, // dibutuhkan fitur poll/edit bot ini
         ...(mediaProcessor
           ? {
               media: {
                 processor: mediaProcessor,
                 generateThumbnail: true,
+                generateProbe: true,
                 generateWaveform: true,
                 normalizeVoiceNote: true
               }
@@ -206,6 +137,7 @@ class SocketService {
       },
       logger || createNoopLogger()
     );
+    client.ignoreKey(({ remoteJid }) => isBroadcastJid(remoteJid ?? "") || isNewsletterJid(remoteJid ?? ""));
     const sock = new WaSocket(client, { logger, sessionId, store });
     if (!messages.getClient()) messages.setClient(client);
     globalThis.__zapoOnSocket?.(sock);
@@ -874,6 +806,6 @@ class WaSocket {
 }
 
 
-export { mkStore, mapGroup, WaSocket, makeWASocket };
+export { clearSavedLogin, mkStore, mapGroup, WaSocket, makeWASocket };
 
 export { socketService };

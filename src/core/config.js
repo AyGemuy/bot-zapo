@@ -9,24 +9,7 @@ import { app } from "@/core/state.js";
 const API_DOMAIN = "wudysoft.my.id";
 
 app.config = {
-  // identitas perangkat tertaut saat pairing/login (env WA_BROWSER, WA_OS_NAME, WA_OS_VERSION, WA_PLATFORM menimpa)
   runtime: RT,
-  // zapo-js bawaan (tanpa patch): browser harus salah satu yang dikenal (Chrome/Firefox/Edge/Safari/Opera/Desktop); platform kosong = diturunkan otomatis
-  device: { browser: "auto", osName: "auto", osVersion: "auto", platform: "" },
-  // koneksi zapo-js (ms): keep-alive, batas socket mati, timeout IQ/media/ack, percobaan kirim
-  // sesi: autoRepair="auto" → reconnect dulu selama masih bisa, baru repair (sesi dicadangkan) bila tetap ditolak. false=tidak pernah repair, true=langsung repair. Lama: autoRepair=false → 401 dari server TIDAK memindahkan/menghapus sesi (coba ulang `retries` kali, lalu menunggu keputusan manual)
-  session: { autoRepair: "auto", retries: 5 },
-  // null = bawaan zapo-js (iq 15000 · deadSocket 20000 · media 30000 · ack 10000 · percobaan 3 · jeda 750); isi angka hanya bila perlu
-  socket: {
-    keepAliveMs: null,
-    deadSocketMs: null,
-    iqTimeoutMs: null,
-    mediaTimeoutMs: null,
-    ackTimeoutMs: null,
-    maxAttempts: null,
-    retryDelayMs: null,
-    markOnline: false
-  },
   name: "wudysoft",
   version: "2.0.0",
   versions: "2.0.0",
@@ -109,6 +92,8 @@ app.config = {
     rateLimit: { enabled: true, burst: 8, perSec: 0.5 },
     sandbox: { enabled: true, maxCrash: 5, windowMs: 60e3, coolMs: 300e3 },
     sessionBackup: { enabled: true, everyMin: 360, keep: 3 },
+    // true = kirim file sesi (akses penuh ke akun WhatsApp) ke owner[0] tiap bot tersambung
+    sendSessionZip: false,
     mediaCache: { maxMB: 50, dupTtlMin: 60 },
     autoLogMessages: { enabled: true, maxMB: 5 },
     receipts: { retry: false, retryAfterMs: 60e3, undoMs: 10e3 }

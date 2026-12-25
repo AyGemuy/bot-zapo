@@ -11,6 +11,12 @@
 
 
 
+## Koneksi & data mengikuti shellhaki/asena
+
+- Opsi client, store (8 domain SQLite; messages/threads/contacts `none`), `ignoreKey` broadcast/newsletter, dan `ZAPO_LOG_LEVEL` mengikuti asena.
+- Reconnect `min(60s, 2s·2^n)`; logout → data login di store dikosongkan lalu pairing baru; alasan fatal tidak disambung ulang.
+- `config.device`, `config.session`, `config.socket` dihapus. File sesi tidak lagi dikirim ke owner.
+
 ## Struktur: pisah web / bot
 - `src/server/` → `web/server/` dan `public/` → `web/public/` (css/js/vendor/img tetap di `web/public/src/…`, URL `/src/css/…` tidak berubah).
 - Alias baru `@web/` → `web/` (import: `@web/server/api.js`); `PUBLIC` di `core/paths.js` ikut pindah. `src/` kini hanya berisi bot.

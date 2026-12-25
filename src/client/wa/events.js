@@ -14,19 +14,6 @@ const REVOKE = 0,
 
 const STUB_REVOKE = proto.WebMessageInfo?.StubType?.REVOKE ?? 1;
 
-// Logout PERMANEN (akun/perangkat memang tidak valid lagi). Alasan logout lain dari zapo (syncd_failure, *_timeout,
-// storage_quota_exceeded, missing_*_salt, lid_migration_*, ...) bersifat internal & bisa pulih: jangan hapus sesi.
-const HARD_LOGOUT_REASONS = new Set([
-  "stream_error_device_removed",
-  "stream_error_force_logout",
-  "unknown_companion",
-  "primary_identity_key_change",
-  "invalid_adv_status",
-  "md_opt_out",
-  "account_locked",
-  "user_initiated",
-  "failure_not_authorized"
-]);
 
 // Event resmi zapo-js yang tidak punya padanan baileys: diteruskan apa adanya sebagai ev "zapo.<nama>"
 // dan juga sebagai "zapo.event" ({ event, data }). Contoh: sock.ev.on("zapo.mutation", e => …).
@@ -194,21 +181,11 @@ function attachEvents(sock) {
     } else if (e.status === "connecting") {
       ev.emit("connection.update", { connection: "connecting" });
     } else {
-      const hard = e.isLogout ? HARD_LOGOUT_REASONS.has(e.reason) : e.code === 401;
-      const statusCode = hard
-        ? 401
-        : e.isLogout
-          ? 428
-          : typeof e.code === "number" && e.code !== 401
-            ? e.code
-            : 428;
-      if (e.isLogout && !hard)
-        console.log(
-          `[wa] logout internal zapo (${e.reason}) — dianggap sementara, sesi TIDAK dihapus`
-        );
+      const statusCode = e.isLogout ? 401 : e.code === 401 || typeof e.code !== "number" ? 428 : e.code;
       const error = Object.assign(new Error(e.reason || "connection closed"), {
         output: { statusCode },
         reason: e.reason,
+        isLogout: e.isLogout,
         isBoom: true
       });
       ev.emit("connection.update", {
@@ -502,4 +479,4 @@ function attachEvents(sock) {
   if (RT.debugEvents) ZAPO_DEBUG_EVENTS.forEach(forward);
 }
 
-export { toWebMessage, HARD_LOGOUT_REASONS, ZAPO_PASSTHROUGH, ZAPO_DEBUG_EVENTS, attachEvents };
+export { toWebMessage, ZAPO_PASSTHROUGH, ZAPO_DEBUG_EVENTS, attachEvents };
