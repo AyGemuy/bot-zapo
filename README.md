@@ -50,10 +50,16 @@ src/
   media/            ffmpeg, media, audio, video, compress, exif, pack, quoted, upload
   db/               index (SQLite/Turso), vault (store pesan + View Once)
   render/ ui/       html2img · konsol, menu, tombol, rich, gaya teks, status
-  server/           dashboard (api, auth)
   plugins/<kategori>/ satu perintah per berkas
   storage/          data runtime: data/, tmp/, temporary/ (jangan dibagikan)
   core/paths.js     lokasi semua folder di atas
+```
+
+Dashboard web dipisah dari bot di `web/`:
+```
+web/server/         api, auth, site, paste, og   (alias "@web/server/…")
+web/public/         halaman *.html
+web/public/src/     css/ js/ vendor/ img/        (URL tetap /src/css/…)
 ```
 
 ## Menulis plugin

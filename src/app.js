@@ -15,7 +15,7 @@ import { attachVoipUI } from "@/client/voip.js";
 import { captureLogs } from "@/ui/console.js";
 import { install as installCardFallback } from "@/render/fallback.js";
 import { ui } from "@/ui/ui.js";
-import { startWebServer } from "@/server/index.js";
+import { startWebServer } from "@web/server/index.js";
 import * as wa from "@/client/wa/index.js";
 import "@/core/config.js";
 import * as serialize from "@/client/serialize.js";
@@ -736,6 +736,11 @@ async function zipSession(sessionDir) {
           } catch (e) {
             if (!/connect|credential|not ready|closed/i.test(String(e?.message || e))) {
               console.error(chalk.red(`[ PAIRING ERROR ]`), e?.message || e);
+              if (/400|bad-request/i.test(String(e?.message || e))) {
+                state.app.runtime.browserRotate = (state.app.runtime.browserRotate ?? 0) + 1;
+                console.log(chalk.yellow(`[ PAIRING ] Ganti identitas browser otomatis, mencoba lagi...`));
+                setTimeout(() => reconnect(1e3), 0);
+              }
               break;
             }
             await sleep(250);
@@ -770,7 +775,8 @@ async function zipSession(sessionDir) {
       if (isRestarting) return;
       isRestarting = true;
       reconnectAttempts++;
-      const delayTime = customDelay || Math.min(3e3 * 1.5 ** (reconnectAttempts - 1), 3e4);
+      // docs zapo.to: backoff min(30s, 1s·2^attempt), direset saat 'open'
+      const delayTime = customDelay || Math.min(3e4, 1e3 * 2 ** Math.min(reconnectAttempts - 1, 10));
       console.log(
         chalk.gray(`[ RECONNECT ]`) +
           chalk.yellow(` Menghubungkan ulang dalam ${(delayTime / 1e3).toFixed(1)} detik...`)
@@ -915,6 +921,7 @@ async function zipSession(sessionDir) {
           // docs zapo.to: failure_not_authorized / device_removed = server menolak kredensial. Bila config.session.autoRepair=false
           // (bawaan) kredensial TIDAK dibuang: dicoba lagi beberapa kali, lalu berhenti menunggu keputusan manual (dashboard).
           if (state.app.config?.session?.autoRepair !== true) {
+            const autoMode = state.app.config?.session?.autoRepair === "auto";
             const max = Number(state.app.config?.session?.retries ?? 5);
             if (authFailCount <= max) {
               const wait = Math.min(15e3 * 2 ** (authFailCount - 1), 5 * 60e3);
@@ -924,6 +931,11 @@ async function zipSession(sessionDir) {
                 )
               );
               return reconnect(wait);
+            }
+            if (autoMode) {
+              console.log(chalk.yellow(`[ SESSION ] Reconnect tidak berhasil ${authFailCount}x — auto repair: sesi dicadangkan lalu pairing ulang.`));
+              authFailCount = 0;
+              return repairSession();
             }
             console.log(
               chalk.red(
@@ -972,9 +984,9 @@ async function zipSession(sessionDir) {
           reason === 428 ||
           reason === 503
         ) {
-          return reconnect(3e3);
+          return reconnect();
         }
-        return reconnect(5e3);
+        return reconnect();
       }
       if (connection === "open") {
         authFailCount = 0;

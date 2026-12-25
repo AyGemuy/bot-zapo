@@ -5,9 +5,9 @@ import path from "node:path";
 import { PUBLIC, SCRIPTS } from "@/core/paths.js";
 import { app } from "@/core/state.js";
 import { apiBase } from "@/render/api-base.js";
-import * as auth from "@/server/auth.js";
-import * as og from "@/server/og.js";
-import * as paste from "@/server/paste.js";
+import * as auth from "@web/server/auth.js";
+import * as og from "@web/server/og.js";
+import * as paste from "@web/server/paste.js";
 
 import { TtlMap } from "@/helper/ttlmap.js";
 import { autobind } from "@/helper/autobind.js";

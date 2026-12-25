@@ -1,4 +1,4 @@
-import { saveSetting } from "@/server/api.js";
+import { saveSetting } from "@web/server/api.js";
 
 // Mode bot: public (semua orang boleh memakai perintah) atau self (hanya owner).
 export default {

@@ -116,15 +116,26 @@ class SocketService {
     const d = app.config?.device || {};
     // zapo-js bawaan hanya mengenali nama browser ini; selain itu platform jadi UNKNOWN dan pairing bisa ditolak (400)
     const KNOWN = ["chrome", "firefox", "ie", "opera", "safari", "edge", "electron", "desktop", "ipad", "tablet", "ohana", "aloha", "catalina"];
-    let browser = config.deviceBrowser || d.browser || "Chrome";
+    let browser = config.deviceBrowser || d.browser || "auto";
+    let osName = config.deviceOs || d.osName;
+    let osVer = config.deviceOsVersion || d.osVersion;
+    if (String(browser).toLowerCase() === "auto") {
+      // otomatis: urutan browser stock; indeks naik tiap pairing ditolak (400) agar identitas lain dicoba
+      const ORDER = ["Chrome", "Edge", "Firefox", "Safari", "Opera", "Desktop"];
+      browser = ORDER[(app.runtime?.browserRotate ?? 0) % ORDER.length];
+      if (!osName || String(osName).toLowerCase() === "auto") {
+        osName = { win32: "Windows", darwin: "macOS", linux: "Linux" }[process.platform] || "Windows";
+      }
+      if (!osVer || String(osVer).toLowerCase() === "auto") osVer = osName === "Windows" ? "10" : "";
+    }
     if (!KNOWN.includes(String(browser).trim().toLowerCase())) {
       console.warn(`[wa] config.device.browser "${browser}" tidak dikenal zapo-js → memakai "Chrome"`);
       browser = "Chrome";
     }
     return {
       deviceBrowser: browser,
-      deviceOsDisplayName: config.deviceOs || d.osName || "Windows",
-      deviceOsVersion: String(config.deviceOsVersion || d.osVersion || "10"),
+      deviceOsDisplayName: osName || "Windows",
+      deviceOsVersion: String(osVer || "10"),
       // platform hanya dikirim bila diisi eksplisit; kosong → zapo menurunkannya dari browser
       ...((config.devicePlatform || d.platform) ? { devicePlatform: String(config.devicePlatform || d.platform) } : {})
     };
@@ -829,9 +840,16 @@ class WaSocket {
     /* -------- low level / call -------- */
     def("sendNode", node => c.lowlevel.sendNode(node));
     def("query", node => c.lowlevel.query(node));
-    def("requestPairingCode", async number =>
-      c.auth.requestPairingCode(String(number).replaceAll(/\D/g, ""))
-    );
+    def("requestPairingCode", async (number, customCode) => {
+      // kode kustom (8 karakter A-Z/0-9, mis. "LAVENDER") dari config.pairing.customCode; server memvalidasi & boleh menggantinya
+      const raw = customCode ?? app.config?.pairing?.customCode;
+      const custom = String(raw || "").toUpperCase().replaceAll(/[^A-Z0-9]/g, "");
+      const wanted = custom.length === 8 ? custom : undefined;
+      if (raw && !wanted) console.warn(`[wa] pairing.customCode "${raw}" harus 8 karakter huruf/angka → memakai kode acak`);
+      const code = await c.auth.requestPairingCode(String(number).replaceAll(/\D/g, ""), true, wanted);
+      if (wanted && code !== wanted) console.warn(`[wa] server memberi kode ${code}, bukan ${wanted} (kode kustom ditolak server)`);
+      return code;
+    });
     def("rejectCall", async (callId, callFrom) => {
       try {
         if (c.voip?.getCall?.(callId)) return await c.voip.rejectCall(callId);

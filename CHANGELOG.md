@@ -11,6 +11,24 @@
 
 
 
+## Struktur: pisah web / bot
+- `src/server/` → `web/server/` dan `public/` → `web/public/` (css/js/vendor/img tetap di `web/public/src/…`, URL `/src/css/…` tidak berubah).
+- Alias baru `@web/` → `web/` (import: `@web/server/api.js`); `PUBLIC` di `core/paths.js` ikut pindah. `src/` kini hanya berisi bot.
+
+## Pairing kustom + serialize
+- `config.pairing.customCode` (bawaan "LAVENDER"): kode pairing kustom 8 karakter A-Z/0-9, diteruskan ke `auth.requestPairingCode(nomor, true, customCode)` zapo. Server yang memvalidasi; bila menolak, kode acak dipakai dan ada peringatan. Kosongkan untuk kode acak.
+- `msgText` kini membaca teks dari contactsArray, liveLocation, groupInvite, newsletterAdminInvite, product, order, ptv, stickerPack.
+
+## Browser auto + auto repair
+- `config.device.browser: "auto"` (bawaan): memilih browser stock zapo (Chrome → Edge → Firefox → Safari → Opera → Desktop) dan OS dari mesin. Bila pairing ditolak 400/bad-request, identitas berikutnya dicoba otomatis.
+- `config.session.autoRepair: "auto"` (bawaan): saat 401, reconnect dengan backoff dulu; bila tetap ditolak `retries` kali, sesi DICADANGKAN (bukan dihapus) lalu pairing ulang. `false` = tidak pernah repair, `true` = langsung repair.
+- Dashboard (Koneksi) menerima pilihan `auto`.
+
+## Koneksi sesuai zapo.to
+- Backoff reconnect memakai rumus docs: min(30 dtk, 1 dtk·2^percobaan), direset saat `open`.
+- Jalur view-once tetap memakai opsi `viewOnce` bawaan zapo (send.js) dan `viewonce.js` untuk membaca.
+- Config `device.browser` harus nama stock (Chrome/Firefox/Edge/Safari/Opera/Desktop); "Android" bukan nama stock sehingga otomatis jadi Chrome.
+
 ## Sesi tidak lagi dibuang otomatis saat 401
 
 - `config.session.autoRepair=false` (bawaan): bila server menolak kredensial (401 / device_removed), sesi tidak dipindah; dicoba lagi `retries` kali dengan jeda naik, lalu bot berhenti menunggu keputusan manual. Aksi dashboard `repair` memindahkan sesi & memulai pairing baru. `autoRepair=true` mengembalikan perilaku lama.

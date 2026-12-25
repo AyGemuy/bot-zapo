@@ -1303,6 +1303,21 @@ function msgText(message) {
   if (m.contactMessage?.displayName) {
     return m.contactMessage.displayName.trim();
   }
+  // tipe pesan zapo-js lain (proto Message): kontak jamak, lokasi live, undangan grup/channel, produk, order, PTV, stiker pack
+  if (m.contactsArrayMessage?.displayName) return String(m.contactsArrayMessage.displayName).trim();
+  if (m.liveLocationMessage?.caption) return String(m.liveLocationMessage.caption).trim();
+  if (m.groupInviteMessage) {
+    const g = m.groupInviteMessage;
+    return String(g.caption || g.groupName || "").trim();
+  }
+  if (m.newsletterAdminInviteMessage) {
+    const n = m.newsletterAdminInviteMessage;
+    return String(n.caption || n.newsletterName || "").trim();
+  }
+  if (m.productMessage?.product?.title) return String(m.productMessage.product.title).trim();
+  if (m.orderMessage) return String(m.orderMessage.message || m.orderMessage.orderTitle || "").trim();
+  if (m.ptvMessage?.caption) return String(m.ptvMessage.caption).trim();
+  if (m.stickerPackMessage?.name) return String(m.stickerPackMessage.name).trim();
   if (interactive?.body?.text) return interactive.body.text.trim();
   if (interactive?.header?.title) return interactive.header.title.trim();
   const { msg } = payloadOfMsg(m);

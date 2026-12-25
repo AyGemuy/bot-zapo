@@ -1204,7 +1204,7 @@ const SOCKET_FIELDS = {
   maxAttempts: [1, 10],
   retryDelayMs: [100, 10000]
 };
-const DEVICE_BROWSERS = ["Chrome", "Firefox", "Edge", "Safari", "Opera", "Desktop"];
+const DEVICE_BROWSERS = ["auto", "Chrome", "Firefox", "Edge", "Safari", "Opera", "Desktop"];
 function getConnection() {
   const c = store().connection || {};
   const bs = app.config?.socket ?? {};
@@ -1220,7 +1220,7 @@ function getConnection() {
   return {
     socket,
     device: {
-      browser: DEVICE_BROWSERS.includes(browser) ? browser : "Chrome",
+      browser: DEVICE_BROWSERS.includes(browser) ? browser : "auto",
       osName: String(c.device?.osName ?? bd.osName ?? "Windows").slice(0, 30),
       osVersion: String(c.device?.osVersion ?? bd.osVersion ?? "10").slice(0, 20)
     },

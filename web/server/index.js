@@ -7,10 +7,10 @@ import { fileURLToPath } from "node:url";
 import chalk from "chalk";
 import { app } from "@/core/state.js";
 import * as logger from "@/ui/console.js";
-import * as api from "@/server/api.js";
-import { HttpError } from "@/server/api.js";
-import * as auth from "@/server/auth.js";
-import * as site from "@/server/site.js";
+import * as api from "@web/server/api.js";
+import { HttpError } from "@web/server/api.js";
+import * as auth from "@web/server/auth.js";
+import * as site from "@web/server/site.js";
 import { PUBLIC } from "@/core/paths.js";
 
 const WEB_DIR = PUBLIC;

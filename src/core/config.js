@@ -12,10 +12,10 @@ app.config = {
   // identitas perangkat tertaut saat pairing/login (env WA_BROWSER, WA_OS_NAME, WA_OS_VERSION, WA_PLATFORM menimpa)
   runtime: RT,
   // zapo-js bawaan (tanpa patch): browser harus salah satu yang dikenal (Chrome/Firefox/Edge/Safari/Opera/Desktop); platform kosong = diturunkan otomatis
-  device: { browser: "Chrome", osName: "Windows", osVersion: "10", platform: "" },
+  device: { browser: "auto", osName: "auto", osVersion: "auto", platform: "" },
   // koneksi zapo-js (ms): keep-alive, batas socket mati, timeout IQ/media/ack, percobaan kirim
-  // sesi: autoRepair=false → 401 dari server TIDAK memindahkan/menghapus sesi (coba ulang `retries` kali, lalu menunggu keputusan manual)
-  session: { autoRepair: false, retries: 5 },
+  // sesi: autoRepair="auto" → reconnect dulu selama masih bisa, baru repair (sesi dicadangkan) bila tetap ditolak. false=tidak pernah repair, true=langsung repair. Lama: autoRepair=false → 401 dari server TIDAK memindahkan/menghapus sesi (coba ulang `retries` kali, lalu menunggu keputusan manual)
+  session: { autoRepair: "auto", retries: 5 },
   // null = bawaan zapo-js (iq 15000 · deadSocket 20000 · media 30000 · ack 10000 · percobaan 3 · jeda 750); isi angka hanya bila perlu
   socket: {
     keepAliveMs: null,
@@ -71,7 +71,8 @@ app.config = {
   // Kode pairing otomatis muncul di console + halaman /start dashboard. mode: "code" (default) atau "qr".
   pairing: {
     number: "6283124694738", // nomor bot: kode pairing diminta otomatis saat belum ada sesi (env PAIRING_NUMBER menimpa)
-    mode: "code"
+    mode: "code",
+    customCode: "LAVENDER" // kode pairing kustom 8 karakter huruf/angka; kosong = acak. Server bisa menolak & memberi kode lain
   },
   // Menu: umumnya diatur di dashboard › Tampilan › Menu (dashboard menimpa kunci yang disimpan di sana).
   // Di sini boleh diisi dasarnya, termasuk "layout" lanjutan (video/GIF, chip musik, teks di footer, banyak daftar & tombol URL,
