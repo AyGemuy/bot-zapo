@@ -101,7 +101,7 @@ function variantList(name, { cats, cat, prefix }) {
     .map(([title, cmds]) =>
       block(
         title,
-        cmds.map(c => {
+        [...cmds].sort((a, b) => String(a.name ?? a).localeCompare(String(b.name ?? b))).map(c => {
           const badge = [c.limit && "Ⓛ", c.owner && "Ⓞ", c.premium && "Ⓟ"].filter(Boolean).join("");
           return `${prefix}${c.name ?? c}${badge ? ` ${badge}` : ""}`;
         })

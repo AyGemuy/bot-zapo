@@ -418,15 +418,33 @@ async function resolveLidFast(jid, sock, alt = null, participants = []) {
   } catch {}
   return clean;
 }
-const USAGE_RE = /(usage|cara pakai|penggunaan|contoh|example|format)/i;
-/** Balasan "cara pakai" (tanpa tombol sendiri) otomatis diberi tombol: coba contoh + menu. */
+const USAGE_RE = /(usage|cara pakai|ᴄᴀʀᴀ ᴘᴀᴋᴀɪ|penggunaan|contoh|example|format)/i;
+/** Contoh yang benar-benar bisa dijalankan dari `example` plugin (isian teks bebas diberi contoh). */
+function exampleRows(command, P) {
+  const list = [command?.example]
+    .flat()
+    .flatMap(x => String(x ?? "").split(/\n|\s{2,}\|\s{2,}|\s+atau\s+/))
+    .map(x => x.trim().replaceAll(/<(query|prompt|teks|text)>/gi, "kucing lucu"))
+    .filter(x => x && !/<[^>]*>|\[[^\]]*\]|@user/i.test(x))
+    .map(x => (/^[^\w\s]/.test(x) ? x : P + x).slice(0, 200));
+  return [...new Set(list)].slice(0, 10).map((id, i) => ({ title: `Contoh ${i + 1}`, description: id.slice(0, 72), id }));
+}
+/** Balasan "cara pakai" (tanpa tombol sendiri) otomatis diberi satu daftar: contoh + menu. */
 function withUsage(ctx, command) {
-  const raw = String(command?.example ?? "")
-    .split("\n")[0]
-    .trim();
-  if (!raw || typeof ctx.reply !== "function") return;
+  if (typeof ctx.reply !== "function") return;
   const P = ctx.prefix || ".";
-  const ex = (/^[^\w\s]/.test(raw) ? raw : P + raw).slice(0, 200);
+  const rows = exampleRows(command, P);
+  if (!rows.length) return;
+  const list = {
+    name: "single_select",
+    params: {
+      title: "▶️ Coba Contoh",
+      sections: [
+        { title: "Coba contoh", rows },
+        { title: "Lainnya", rows: [{ title: "Menu", description: "Daftar semua fitur", id: `${P}menu` }] }
+      ]
+    }
+  };
   const orig = ctx.reply;
   ctx.reply = (text, opts, ...rest) => {
     if (
@@ -436,7 +454,7 @@ function withUsage(ctx, command) {
       !opts?.interactiveButtons &&
       !opts?.noButtons
     ) {
-      opts = { ...(opts ?? {}), interactiveButtons: [`▶️ Coba Contoh|${ex}`, `📋 Menu|${P}menu`] };
+      opts = { ...(opts ?? {}), interactiveButtons: [list] };
     }
     return orig.call(ctx, text, opts, ...rest);
   };

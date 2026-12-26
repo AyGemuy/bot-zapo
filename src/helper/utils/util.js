@@ -54,7 +54,15 @@ function tidyText(text) {
   if (typeof text !== "string" || !text) return text;
   const out = text
     .split("```")
-    .map((part, i) => (i % 2 ? part : part.replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n")))
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part
+            .replace(/[ \t]+$/gm, "")
+            .replace(/^(?: {4,}|\t+[ \t]*)/gm, "  ")
+            .replace(/\t+/g, " ")
+            .replace(/\n{3,}/g, "\n\n")
+    )
     .join("```")
     .replace(/^(?:[ \t]*\r?\n)+/, "")
     .trimEnd();

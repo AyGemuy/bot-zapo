@@ -7,7 +7,6 @@ import util from "node:util";
 
 import axios from "axios";
 
-import { botThumb } from "@/media/fake-thumb.js";
 import { TEMPORARY } from "@/core/paths.js";
 
 const execPromise = util.promisify(exec);
@@ -126,7 +125,6 @@ async function runAutoSpeedtest() {
 }
 const SMALL = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
 const sc = t => String(t).toLowerCase().replaceAll(/[a-z]/g, c => SMALL[c.charCodeAt(0) - 97]);
-const row = (label, value) => `• ${sc(label)}: `.concat("`", value, "`");
 
 export default {
   name: "ping",
@@ -140,50 +138,55 @@ export default {
       await ctx.react("🏓");
       const latency = Math.round(performance.now() - start);
       const mem = process.memoryUsage();
-      const lines = [
-        `🏓 ${sc("pong")}!`,
-        `_*${sc("server monitor")}*_`,
-        "",
-        `*${sc("bot")}*`,
-        row("latency", `${latency} ms`),
-        row("uptime", formatTime(process.uptime())),
-        row("node.js", process.version),
-        "",
-        `*${sc("sistem")}*`,
-        row("os", `${os.platform()} ${os.release()}`),
-        row("arsitektur", os.arch()),
-        row("cpu core", String(os.cpus().length)),
-        row("heap", formatBytes(mem.heapUsed)),
-        row("ram proses", formatBytes(mem.rss)),
-        row("uptime sistem", formatTime(os.uptime()))
+      const groups = [
+        ["Bot", [
+          ["Latency", `${latency} ms`],
+          ["Uptime", formatTime(process.uptime())],
+          ["Node.js", process.version]
+        ]],
+        ["Sistem", [
+          ["OS", `${os.platform()} ${os.release()}`],
+          ["Arsitektur", os.arch()],
+          ["CPU core", String(os.cpus().length)],
+          ["Heap", formatBytes(mem.heapUsed)],
+          ["RAM proses", formatBytes(mem.rss)],
+          ["Uptime sistem", formatTime(os.uptime())]
+        ]]
       ];
       if (/(^|\s)--speed(test)?\b/i.test(ctx.query || "")) {
         await ctx.react("⏳");
         const { data } = await runAutoSpeedtest();
-        lines.push("", `*${sc("internet")}*`);
-        if (data)
-          lines.push(
-            row("ping", `${Number(data.ping).toFixed(1)} ms`),
-            row("unduh", formatSpeed(data.download)),
-            row("unggah", formatSpeed(data.upload))
-          );
-        else lines.push("Speedtest gagal dijalankan.");
+        groups.push([
+          "Internet",
+          data
+            ? [
+                ["Ping", `${Number(data.ping).toFixed(1)} ms`],
+                ["Unduh", formatSpeed(data.download)],
+                ["Unggah", formatSpeed(data.upload)]
+              ]
+            : [["Speedtest", "gagal dijalankan"]]
+        ]);
       }
-      lines.push("", `© ${sc(botName)}`);
-      const thumb = botThumb("png");
-      const jpeg = Buffer.isBuffer(thumb) ? thumb : Buffer.from(String(thumb), "base64");
-      await sock.sendMessage(
-        ctx.id,
-        {
-          document: jpeg,
-          mimetype: "image/png",
-          fileName: botName,
-          fileLength: 100 * 1024 ** 4,
-          jpegThumbnail: jpeg,
-          caption: lines.join("\n")
-        },
-        { quoted: msg }
-      );
+      const P = ctx.prefix || ".";
+      try {
+        await sock.sendRichFromObject(
+          ctx.chat || ctx.id,
+          {
+            title: `🏓 ${sc("pong")}! — ${sc("server monitor")}`,
+            parts: [
+              ...groups.map(([name, rows]) => ({ type: "table", table: [[name, "Nilai"], ...rows] })),
+              { type: "tip", content: `© ${botName}` }
+            ]
+          },
+          { quoted: msg }
+        );
+      } catch (e) {
+        console.warn("[PING] rich gagal, pakai teks:", e?.message || e);
+        const text = groups
+          .map(([name, rows]) => `*${sc(name)}*\n${rows.map(([k, v]) => `• ${sc(k)}: \`${v}\``).join("\n")}`)
+          .join("\n\n");
+        await ctx.reply(`🏓 ${sc("pong")}!\n\n${text}\n\n© ${sc(botName)}`, { noButtons: true });
+      }
     } catch (e) {
       console.error("[PING ERROR]:", e);
       await ctx.react("❌");

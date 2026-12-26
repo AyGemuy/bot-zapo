@@ -110,11 +110,11 @@ export default {
       code: { lang: "bash", code: quick },
       links: [{ text: "🌐 Buka di GitHub", url: d?.html_url || url }],
       tip: `Cara pakai: pilih fitur di tombol "Demo Fitur", atau ketik ${P}sc <nama>.`,
-      footer: `${P}respon <normal|annotation|rich> sc — ganti gaya tampilan`
+      footer: app.config?.footer || ""
     };
     try {
       let done = false;
-      if (ctx.respondMode() === "rich" && typeof sock.sendRichFromObject === "function") {
+      if (typeof sock.sendRichFromObject === "function") {
         // rich penuh: judul + deskripsi, tabel info repo, kode, tombol salin, sumber, saran demo
         try {
           await sock.sendRichFromObject(

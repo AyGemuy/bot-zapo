@@ -83,7 +83,23 @@ export default {
     const footerText = app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
     const prefix = ctx.prefix || ".";
     const invoked = (ctx.command || "").toLowerCase();
-    const inAppButtons = [`📋 Menu|${prefix}menu`, `📖 Contoh|${prefix}bc gc Halo semua`];
+    const inAppButtons = [
+      {
+        name: "single_select",
+        params: {
+          title: "▶️ Coba Contoh",
+          sections: [
+            {
+              title: "Coba contoh",
+              rows: [
+                { title: "Contoh 1", description: `${prefix}bc gc Halo semua`, id: `${prefix}bc gc Halo semua` },
+                { title: "Menu", description: "Daftar semua fitur", id: `${prefix}menu` }
+              ]
+            }
+          ]
+        }
+      }
+    ];
     async function replyInApp(text, title = "B R O A D C A S T  M E S S A G E") {
       try {
         return await ctx.reply(text, {
