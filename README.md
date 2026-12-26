@@ -14,15 +14,19 @@
 ## Koneksi & template menu
 
 - Auth/koneksi (`src/core/connection.js`, `src/client/wa/socket.js`) mengikuti github.com/v1slvffy/zabun dan github.com/FionyBot/JH-Zapo: versi WA Web terbaru, history sync penuh, kode pairing custom, reconnect exponential backoff tanpa batas. Nomor bot: env `PHONE_NUMBER` atau `pairing.number`; kosong = QR.
-- Bila sesi di-logout dari HP, bot tidak pairing ulang sendiri. Hapus folder `session/` lalu jalankan lagi.
+- Bila sesi di-logout dari HP, login lama dibersihkan otomatis; jalankan ulang bot untuk pairing.
 - Jalankan satu instance saja per nomor, dan jangan menyalin folder `session/` ke server lain.
 - Gaya menu: `.setmenu` (daftar pilihan) atau dashboard web › Tampilan › Gaya menu; keduanya menulis pengaturan yang sama. Template lanjutan berlaku pada gaya `custom`.
+- Rich: `.setrich` (format umum/unified/lama, mode edit susulan, salinan teks untuk WhatsApp Web/Desktop, tes tiap mode).
 - Fitur: `.chattheme`, `.swmusik` (reply audio), `.steps`.
 
 ## Mulai
 
+Butuh Node.js 22.13 ke atas.
+
 ```bash
 npm install
+npm run check   # opsional: cek semua plugin bisa dimuat & tak ada perintah bentrok
 # isi nomor bot di src/core/config.js → pairing.number  (mis. "628123456789")
 npm start
 ```
