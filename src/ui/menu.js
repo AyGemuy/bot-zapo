@@ -6,7 +6,7 @@ import * as quotedMod from "@/media/quoted.js";
 import { apiBase } from "@/render/api-base.js";
 import { cardUrl } from "@/render/fallback.js";
 import * as style from "@/ui/style.js";
-import { VARIANTS, pickVariant, variantText, variantList, variantButtons } from "@/ui/menu-variants.js";
+import { pickVariant, variantText, variantList, variantButtons } from "@/ui/menu-variants.js";
 
 const NUL = "\0"; // judul tombol kosong: WhatsApp memakai ikon bawaan
 
@@ -533,7 +533,7 @@ function composeMenu({
         ? buildButtons({ kind: k, cat: matched, cats, cfg, prefix, bot, shown })
         : buildButtons({ kind: "main", cats, cfg, prefix, bot, shown })
   );
-  const header = variant ? VARIANTS[variant].header : cfg.showBanner ? cfg.header : "none";
+  const header = variant ? (variant === "teks" ? "none" : "image") : cfg.showBanner ? cfg.header : "none";
   return {
     variant,
     kind: k,

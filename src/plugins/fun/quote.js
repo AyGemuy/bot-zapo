@@ -124,7 +124,6 @@ function renderHtmlToImage(html) {
 export default {
   name: "quotes",
   aliases: [
-    "quote",
     "katabijak",
     "bucin",
     "katabacot",

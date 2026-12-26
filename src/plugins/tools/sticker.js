@@ -131,7 +131,7 @@ export default {
             command: cmdLabel
           }
         );
-        return stickerAudioPlugin.run({ ...audioCtx, sock, ctx: audioCtx, msg });
+        return stickerAudioPlugin.execute({ ...audioCtx, sock, ctx: audioCtx, msg });
       }
 
       const { flags, cleanText: textAfterFlags } = parseStickerInput(rawQuery);

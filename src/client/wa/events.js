@@ -320,6 +320,7 @@ function attachEvents(sock) {
   });
 
   client.on("receipt", e => {
+    if (e.fromSelfDevice) return; // tanda baca dari perangkat sendiri bukan dari penerima
     const status = { delivered: 3, read: 4, played: 5, inactive: 3 }[e.status] ?? 3;
     ev.emit(
       "message-receipt.update",
@@ -402,7 +403,8 @@ function attachEvents(sock) {
     ev.emit("presence.update", {
       id: jid,
       presences: {
-        [jid]: { lastKnownPresence: last, lastSeen: e.lastSeen?.timestampSeconds ?? e.lastSeen }
+        // zapo: lastSeen = { kind: "timestamp", unixSeconds } atau disembunyikan privasi
+        [jid]: { lastKnownPresence: last, lastSeen: e.lastSeen?.unixSeconds }
       }
     });
   });
@@ -410,8 +412,8 @@ function attachEvents(sock) {
     const chat = e.chatJid;
     const who = e.participantJid || chat;
     if (!chat) return;
-    const st =
-      e.state === "recording" ? "recording" : e.state === "composing" ? "composing" : "paused";
+    // zapo: "sedang merekam" = state composing + media audio
+    const st = e.state !== "composing" ? "paused" : e.media === "audio" ? "recording" : "composing";
     ev.emit("presence.update", { id: chat, presences: { [who]: { lastKnownPresence: st } } });
   });
 

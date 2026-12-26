@@ -336,10 +336,12 @@ Tautan Baru: https://chat.whatsapp.com/${newCode || (await sock.groupInviteCode(
           return replyWithContext(
             `Tag atau reply user yang ingin ditarik undangan khususnya:\n\`${prefix}gset revokev4 @user\``
           );
+        if (typeof sock.groupRevokeInviteV4 !== "function")
+          return replyWithContext(
+            `Membatalkan undangan khusus belum didukung zapo-js.\nGunakan \`${prefix}gset revoke\` untuk mengganti link undangan grup.`
+          );
         ctx.react?.("⏳");
-        if (typeof sock.groupRevokeInviteV4 === "function") {
-          await sock.groupRevokeInviteV4(chatId, target);
-        }
+        await sock.groupRevokeInviteV4(chatId, target);
         ctx.react?.("✅");
         return replyWithContext(
           `✅ Berhasil membatalkan undangan tertunda untuk @${target.split("@")[0]}.`,

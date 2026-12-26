@@ -303,9 +303,9 @@ const BUILTIN_THEMES = {
     quoteClose: "",
     footer: ""
   },
-  cyber: {
-    id: "cyber",
-    name: "Cyber",
+  cyberblok: {
+    id: "cyberblok",
+    name: "Cyber Blok",
     titleStyle: "spaced",
     dash: "◢◤",
     top: "▛",
@@ -685,12 +685,21 @@ function FONT_LIST() {
 }
 
 /** Dipasang ke lapisan kirim: tema + font diterapkan ke semua teks/caption keluar. */
-function textStyler(text) {
+function textStyler(text, opts = {}) {
   const s = getStyle(),
     cat = style.currentStyle().category;
   try {
     const th = s.themeOnPlugins ? themeById(s.categoryThemes[cat]) || activeTheme() : null;
+    const tpl = store().tpl?.style;
     return style.styleText(text, {
+      message: s.themeOnPlugins
+        ? {
+            style: ["pong", "plain", "modern", "card"].includes(tpl) ? tpl : "pong",
+            name: app.config?.name || "Bot",
+            footer: opts.footer === true,
+            dash: th?.dash
+          }
+        : null,
       theme: th,
       font: s.categoryFonts[cat] || s.font,
       tidy: s.tidyText,
@@ -944,10 +953,17 @@ function pick(v, map, d) {
 }
 
 const MENU_VARIANTS = {
-  acak: "Acak (kotak / pohon / bintang)",
+  acak: "Acak — ganti gaya tiap kali",
   kotak: "Kotak — INFO BOT / USER / CATATAN",
   pohon: "Pohon — garis bercabang",
   bintang: "Bintang — bingkai bintang",
+  elegan: "Elegan — bingkai ganda",
+  neon: "Neon — blok tebal & huruf mono",
+  sakura: "Sakura — hiasan bunga",
+  bulat: "Bulat — sudut lengkung",
+  minimal: "Minimal — lega tanpa bingkai",
+  kutip: "Kutip — baris bergaris samping",
+  terminal: "Terminal — monospace sejajar",
   teks: "Teks polos tanpa tombol",
   custom: "Kustom — pakai pengaturan lanjutan"
 };

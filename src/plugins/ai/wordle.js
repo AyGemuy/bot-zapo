@@ -4,10 +4,10 @@ import { callApi } from "@/api/wudysoft.js";
 const API = {"id":"ai/wordle","name":"wordle","params":["prompt","assistant"],"required":["prompt"],"primary":"prompt","image":null,"title":"Wordle","kind":"data","resp":["result"]};
 
 export default {
-  name: "wordle",
+  name: "wordleai",
   aliases: [],
   description: "Wordle (API ai)",
-  example: "wordle <prompt>",
+  example: "wordleai <prompt>",
   category: "AI",
   limit: true,
   nsfw: false,

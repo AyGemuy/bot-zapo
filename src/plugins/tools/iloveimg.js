@@ -31,7 +31,7 @@ const MODE_MAP = {
 };
 export default {
   name: "iloveimg",
-  aliases: ["iloveimage", "imgtools", "blurface", "compress"],
+  aliases: ["iloveimage", "imgtools", "blurface",],
   description:
     "Pengolah gambar pintar (Upscale HD, Hapus Background, Kompres, Blur Face) via iLoveIMG API",
   category: "Tools",

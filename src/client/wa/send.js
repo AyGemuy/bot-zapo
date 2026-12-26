@@ -195,7 +195,9 @@ async function translate(sock, jid, content, options) {
   }
   if (textStyler && !options.noStyle && !content.noStyle) {
     // tema + font dari dashboard untuk semua teks/caption plugin (kecuali pesan yang menandai noStyle)
-    const st = textStyler;
+    // footer "© bot" hanya untuk balasan teks/caption biasa (pesan tombol sudah punya footer sendiri)
+    const plain = !content.footer && !content.buttons && !content.interactiveButtons;
+    const st = t => textStyler(t, { footer: plain });
     if (typeof content.text === "string") content = { ...content, text: st(content.text) };
     if (typeof content.caption === "string") content = { ...content, caption: st(content.caption) };
   }
@@ -297,9 +299,9 @@ async function translate(sock, jid, content, options) {
       type: "poll",
       name: content.poll.name,
       options: values,
-      selectableCount: content.poll.selectableCount ?? 1,
+      selectableCount: content.poll.selectableCount ?? content.poll.selectableOptionsCount ?? 1,
       ...(content.poll.allowAddOption ? { allowAddOption: true } : {}),
-      ...(content.poll.hideParticipantName ? { hideParticipantName: true } : {}),
+      ...(content.poll.hideParticipantName || content.poll.hideVoter ? { hideParticipantName: true } : {}),
       ...ctxField
     };
     return res;

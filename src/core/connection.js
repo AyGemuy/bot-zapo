@@ -71,7 +71,8 @@ export function setupReconnect(client, { onLogout }) {
 
   function schedule() {
     if (cancelled) return;
-    const delayMs = Math.min(MAX_DELAY_MS, BASE_DELAY_MS * 2 ** attempt);
+    // jitter ±20% agar percobaan ulang tidak serempak
+    const delayMs = Math.round(Math.min(MAX_DELAY_MS, BASE_DELAY_MS * 2 ** attempt) * (0.8 + Math.random() * 0.4));
     attempt++;
     console.log(chalk.yellow(`[ KONEKSI ] Reconnect ke-${attempt} dalam ${Math.round(delayMs / 1000)} dtk...`));
     timer = setTimeout(async () => {

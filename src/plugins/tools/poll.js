@@ -1,6 +1,6 @@
 export default {
   name: "poll",
-  aliases: ["polling", "vote", "quizpoll"],
+  aliases: ["polling", "quizpoll"],
   description: "Membuat polling reguler, kuis tebak jawaban, atau polling berbatas waktu",
   category: "Tools",
   example:

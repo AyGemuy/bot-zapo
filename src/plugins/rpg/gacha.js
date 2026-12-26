@@ -35,7 +35,7 @@ export function roll(g, forceMin = null, rnd = Math.random) {
 
 export default {
   name: "gacha",
-  aliases: ["gachapon", "tarik", "banner"],
+  aliases: ["gachapon", "banner"],
   description: "Gacha item langka (1.500/tarik): .gacha · .gacha 10 · .gacha info — pity SSR ≤ 80 tarikan",
   example: ".gacha 10",
   category: "RPG",

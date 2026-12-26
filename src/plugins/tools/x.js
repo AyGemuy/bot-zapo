@@ -3,11 +3,11 @@
 import { parseFlags } from "@/helper/utils/util.js";
 
 export default {
-  name: "x",
+  name: "contohplugin",
   aliases: [],
   description: "Deskripsi singkat perintah",
   category: "Tools",
-  example: ".x <teks> --flag nilai",
+  example: ".contohplugin <teks> --flag nilai",
   // Deklaratif (dicek otomatis sebelum execute): owner, admin, botAdmin, group, private, premium, limit, register, nsfw, cooldown (dtk)
   // Baru: needs: "text" | "quoted" | "mention" | "target" | "url" | "media" | "image" | "video" | "audio" | "sticker" (atau array)
   //       args: { min, max, usage }   timeout: 60 (dtk)   retry: 1 (ulang otomatis bila galat jaringan sementara)

@@ -4,7 +4,7 @@ import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/zamzar`;
 export default {
   name: "zamzar",
-  aliases: ["convertfile", "konversi", "tofile", "fileconvert", "zamzarconvert"],
+  aliases: ["convertfile", "tofile", "fileconvert", "zamzarconvert"],
   description:
     "Konversi berkas apa saja secara otomatis via Zamzar Cloud API (Mendukung Reply Media & URL Langsung)",
   category: "Tools",

@@ -2,11 +2,11 @@
 import { bizList } from "@/media/labkit.js";
 
 export default {
-  name: "listmsg",
-  aliases: ["productlist", "plist", "listklasik"],
-  description: "Pesan daftar klasik (listMessage): .listmsg Judul | Menu:.menu,Profil:.profile",
+  name: "listklasik",
+  aliases: ["productlist"],
+  description: "Pesan daftar klasik (listMessage): .listklasik Judul | Menu:.menu,Profil:.profile",
   category: "Tools",
-  example: ".listmsg Menu Bot | Menu Utama:.menu,Profil:.profile | Tools:.ping,.sc",
+  example: ".listklasik Menu Bot | Menu Utama:.menu,Profil:.profile | Tools:.ping,.sc",
   async execute({ ctx, sock, app }) {
     const parts = String(ctx.query || "")
       .split("|")

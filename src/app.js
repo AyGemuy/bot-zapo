@@ -715,7 +715,7 @@ async function zipSession(sessionDir) {
       reconnector = setupReconnect(sock.client, {
         onLogout() {
           console.error(
-            chalk.red("[ KONEKSI ] Sesi di-logout dari HP / perangkat dihapus. Hapus folder session/ lalu jalankan ulang untuk pairing.")
+            chalk.red("[ KONEKSI ] Sesi di-logout dari HP / perangkat dihapus. Login lama sudah dibersihkan otomatis, jalankan ulang bot untuk pairing.")
           );
           flushDisk();
         }

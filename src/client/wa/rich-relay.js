@@ -3,6 +3,7 @@
 // MESSAGE_EDIT menunjuk id pesan pertama) sehingga bubble tidak menampilkan "verifikasi signature".
 import * as wa from "@/client/wa/index.js";
 import { hasUnified } from "@/client/rich-native.js";
+import { fromPc, getRichSetting, richToText, toCommonFormat } from "@/client/wa/rich-compat.js";
 
 import { RT } from "@/core/runtime.js";
 // semua rich (native, unified, bloks) di-edit susulan agar bubble tidak minta verifikasi; signature <bot> hanya untuk unifiedResponse
@@ -25,17 +26,17 @@ const newMsgId = (sock, jid) =>
 // isi edit = pesan DALAM botForwardedMessage (sama dengan acuan: editedMessage: msg.message.botForwardedMessage.message)
 // AIRich 4.7: editedMessage = SELURUH pesan (messageContextInfo + botForwardedMessage). Contoh ipleak memakai isi dalamnya saja.
 // Bawaan mengikuti 4.7 (lebih baru); RICH_EDIT_INNER=1 memakai isi dalam saja.
-const innerOf = message =>
-  RT.rich.editInner ? (message?.botForwardedMessage?.message ?? message) : message;
+const innerOf = (message, inner = RT.rich.editInner) =>
+  inner ? (message?.botForwardedMessage?.message ?? message) : message;
 
-const editEnvelope = (jid, id, message) =>
+const editEnvelope = (jid, id, message, inner) =>
   wa.proto.Message.fromObject({
     botForwardedMessage: {
       message: {
         protocolMessage: {
           key: { remoteJid: jid, fromMe: true, id },
           type: wa.proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
-          editedMessage: innerOf(message)
+          editedMessage: innerOf(message, inner)
         }
       }
     }
@@ -66,7 +67,15 @@ async function pnTarget(sock, jid) {
 }
 
 async function relayRichMessage(sock, jid, fullMsg, options = {}) {
+  const setting = { ...getRichSetting(), ...(options.richSetting ?? {}) };
+  const copy = setting.pc !== "mati" && fromPc(jid) ? richToText(fullMsg.message) : "";
   jid = await pnTarget(sock, jid);
+  if (copy && setting.pc === "teks") {
+    await sock.relayMessage(jid, { extendedTextMessage: { text: copy } }, { messageId: fullMsg.key.id });
+    return fullMsg;
+  }
+  const common = setting.format !== "lama";
+  if (common) options = { ...options, additionalNodes: toCommonFormat(jid, fullMsg.message, options.additionalNodes) };
   const relayOpts = {
     messageId: fullMsg.key.id,
     useCachedGroupMetadata: options.useCachedGroupMetadata,
@@ -93,7 +102,7 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
   const kind = kindOf(jid);
   // urutan percobaan: signature <bot> lebih dulu (kecuali sebelumnya terbukti ditolak), lalu polos persis acuan
   const order =
-    needsSignature(fullMsg.message) && modeFor.get(kind) !== "plain"
+    !common && needsSignature(fullMsg.message) && modeFor.get(kind) !== "plain"
       ? [
           ["signed", signed],
           ["plain", relayOpts]
@@ -120,16 +129,25 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
     console.warn(`[rich] gagal kirim (${kind}) ke ${jid}: ${lastErr?.message || lastErr}`);
     throw lastErr;
   }
-  if (needsSignature(fullMsg.message)) modeFor.set(kind, used);
+  if (!common && needsSignature(fullMsg.message)) modeFor.set(kind, used);
   if (RT.rich.debug)
     console.log(`[ RICH ] terkirim (${kind}, ${used}) ${fullMsg.key.id} → ${jid}`);
 
-  if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
+  // auto: rich "native" (submessages saja, tanpa unifiedResponse/bloks) tidak perlu diedit
+  const nativeOnly =
+    hasRich &&
+    !needsSignature(fullMsg.message) &&
+    !fullMsg.message?.interactiveMessage?.bloksWidget &&
+    !fullMsg.message?.viewOnceMessage?.message?.interactiveMessage?.bloksWidget;
+  const wantEdit =
+    setting.edit === "mati" ? false : setting.edit === "auto" ? options.forceRichEdit || (hasRich && !nativeOnly) : options.forceRichEdit || hasRich;
+  const inner = setting.edit === "isi" ? true : setting.edit === "penuh" ? false : undefined;
+  if (options.bypassDownload !== false && wantEdit) {
     try {
       // beri waktu server memproses pesan pertama sebelum edit menunjuknya
       if (EDIT_DELAY > 0) await sleep(options.editDelay ?? EDIT_DELAY);
       const mkEdit = () =>
-        wa.buildMsg(jid, editEnvelope(jid, fullMsg.key.id, fullMsg.message), {
+        wa.buildMsg(jid, editEnvelope(jid, fullMsg.key.id, fullMsg.message, inner), {
           userJid: sock.user?.id,
           messageId: newMsgId(sock, jid)
         });
@@ -146,6 +164,13 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
     } catch (e) {
       // edit susulan opsional: gagal tidak boleh menggagalkan pengiriman utama
       console.warn("[rich] edit susulan gagal:", e?.message || e);
+    }
+  }
+  if (copy) {
+    try {
+      await sock.relayMessage(jid, { extendedTextMessage: { text: copy } }, { messageId: newMsgId(sock, jid) });
+    } catch (e) {
+      console.warn("[rich] salinan teks gagal:", e?.message || e);
     }
   }
   return fullMsg;

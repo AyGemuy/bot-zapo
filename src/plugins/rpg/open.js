@@ -576,7 +576,7 @@ async function handleOpenAction(sock, ctx, msg, sender, rawText) {
 }
 export default {
   name: "open",
-  aliases: ["gacha", "bukabox", "opencrate", "crate"],
+  aliases: ["bukabox", "opencrate", "crate"],
   description: "Membuka kotak harta karun (Common s/d Secret) dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,

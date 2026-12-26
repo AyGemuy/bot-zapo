@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { MARK, frame } from "@/ui/frame.js";
 
 // Penata gaya teks terpusat: SEMUA balasan plugin (teks/caption) disesuaikan dengan tema aktif + gaya font dari dashboard,
 // tanpa perlu mengubah 400+ plugin. Dipasang sekali di lapisan kirim (core/wa/send.js → setTextStyler).
@@ -248,10 +249,16 @@ function applyTheme(text, th) {
     .join("");
 }
 
-function styleText(text, { theme, font, tidy = true, structure = false } = {}) {
+function styleText(text, { theme, font, tidy = true, structure = false, message = null } = {}) {
   if (typeof text !== "string" || !text) return text;
-  const t = tidy ? tidyWaText(text) : text;
-  return applyFont(applyTheme(tidy && structure ? structText(t) : t, theme), font);
+  let t = tidy ? tidyWaText(text) : text;
+  // 1) bingkai pesan (judul/status) sesuai gaya aktif, 2) sisanya dirapikan jadi kartu
+  if (message) t = frame(t, message);
+  if (tidy && structure && !t.includes(MARK)) {
+    t = structText(t);
+    if (message) t = frame(t, message);
+  }
+  return applyFont(applyTheme(t, theme), font);
 }
 
 function sample(fontId) {
@@ -438,7 +445,8 @@ function structText(input) {
 
   // 1) kalimat status berawalan emoji: "❌ Pesan…"
   const st = head.match(/^(❌|⚠️|✅|ℹ️|🚫)️?\s*(.+)$/su);
-  if (st && !/(^|\n)\s*[^\n]*\n\s*\n/.test(head)) {
+  // beberapa baris berpenanda ✅/❌ = checklist, biarkan apa adanya
+  if (st && !/\n\s*(❌|⚠️|✅|ℹ️|🚫)/u.test(head) && !/(^|\n)\s*[^\n]*\n\s*\n/.test(head)) {
     const [title, status] = STATUS[st[1]] || STATUS["ℹ️"];
     const body = st[2]
       .split("\n")

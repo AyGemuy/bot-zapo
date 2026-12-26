@@ -4,13 +4,17 @@
 // Matikan (kembali ke format lama) dengan RT.rich.native=false (src/core/runtime.js) atau opsi kirim { native:false }.
 
 import { WA_BOT_KNOWN_JIDS } from "zapo-js/protocol";
+import { getRichSetting } from "@/client/wa/rich-compat.js";
 
 import { RT } from "@/core/runtime.js";
 // bot jid bawaan zapo-js (HATCH_FBID = 1807055946647697@bot, sama dengan kode acuan)
 export const NATIVE_BOT_JID = RT.rich.botJid || WA_BOT_KNOWN_JIDS.HATCH_FBID;
 export const NATIVE_FORWARD_ORIGIN = 5;
 
-export const nativeOn = o => o?.native !== false && RT.rich.native;
+export const nativeOn = o => {
+  if (o?.native !== undefined) return o.native !== false && RT.rich.native;
+  return getRichSetting().format !== "unified" && RT.rich.native;
+};
 
 /** Markdown tautan/latex/sitasi ala builder → teks biasa yang terbaca di submessage. */
 export function readable(text) {

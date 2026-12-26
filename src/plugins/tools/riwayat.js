@@ -23,7 +23,7 @@ const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 export default {
   name: "riwayat",
-  aliases: ["msglog", "pesanlog", "history", "edits"],
+  aliases: [ "pesanlog", "history", "edits"],
   description:
     "Riwayat pesan tersimpan, diurutkan menurut tanggal (cari, filter user/jenis/hari, riwayat edit)",
   category: "Tools",

@@ -1349,6 +1349,7 @@ class Button extends BaseBuilder {
     return this.send(jid, options);
   }
 }
+const HEADER_TYPE = { document: 3, image: 4, video: 5 };
 class ButtonV2 extends BaseBuilder {
   constructor(client) {
     super();
@@ -1441,6 +1442,37 @@ class ButtonV2 extends BaseBuilder {
     this._image = path;
     return this;
   }
+  setImage(source, options = {}) {
+    return this._setHeader("image", source, options);
+  }
+  setVideo(source, options = {}) {
+    return this._setHeader("video", source, options);
+  }
+  setDocument(source, options = {}) {
+    return this._setHeader("document", source, options);
+  }
+  _setHeader(kind, source, options) {
+    if (!source) throw new Error("Url or buffer needed");
+    // sudah berupa pesan media jadi (hasil unggah) → pakai apa adanya
+    if (source.directPath) this._data = { headerType: HEADER_TYPE[kind], [`${kind}Message`]: source };
+    else
+      this._data = {
+        [kind]: Buffer.isBuffer(source) || typeof source === "object" ? source : { url: source },
+        ...options
+      };
+    return this;
+  }
+  async _resolveHeader() {
+    const kind = Object.keys(HEADER_TYPE).find(k => this._data?.[k] != null);
+    if (!kind) return this._data;
+    try {
+      const media = await wa.prepMedia(this._data, { upload: this._client.waUploadToServer });
+      return { headerType: HEADER_TYPE[kind], ...media };
+    } catch (e) {
+      console.warn("[button] media header gagal diunggah, dikirim tanpa media:", e?.message || e);
+      return undefined; // jatuh ke header lokasi agar tombol tetap terkirim
+    }
+  }
   setMedia(obj) {
     if (typeof obj !== "object" || obj === null || Array.isArray(obj)) {
       throw new TypeError("Media must be a plain object");
@@ -1491,6 +1523,7 @@ class ButtonV2 extends BaseBuilder {
       ...this._contextInfo
     };
     if (mentions?.length) contextInfo.mentionedJid = mentions;
+    const header = await this._resolveHeader();
     const msg = wa.buildMsg(
       jid,
       {
@@ -1498,7 +1531,7 @@ class ButtonV2 extends BaseBuilder {
         buttonsMessage: {
           contentText: this._noStyle ? this._body : styleOutgoing(this._body),
           footerText: this._footer,
-          ...(this._data || {
+          ...(header || {
             headerType: 6,
             locationMessage: {
               degreesLatitude: 0,

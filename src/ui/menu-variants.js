@@ -6,14 +6,51 @@ import { app } from "@/core/state.js";
 const SMALL = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
 const sc = t => String(t).toLowerCase().replaceAll(/[a-z]/g, c => SMALL[c.charCodeAt(0) - 97]);
 
+// huruf hias hanya untuk judul; nama perintah tetap huruf biasa agar bisa disalin & diketik
+const fancy = (upper, lower, digit) => t =>
+  Array.from(String(t), c => {
+    const n = c.charCodeAt(0);
+    if (n >= 65 && n <= 90) return String.fromCodePoint(upper + n - 65);
+    if (n >= 97 && n <= 122) return String.fromCodePoint(lower + n - 97);
+    if (digit && n >= 48 && n <= 57) return String.fromCodePoint(digit + n - 48);
+    return c;
+  }).join("");
+const bold = fancy(0x1d5d4, 0x1d5ee, 0x1d7ec); // 𝗕𝗼𝗹𝗱
+const mono = fancy(0x1d670, 0x1d68a, 0x1d7f6); // 𝙼𝚘𝚗𝚘
+const wide = t => sc(t).split("").join(" ");
+
 const VARIANTS = {
+  elegan: {
+    block: (title, rows) =>
+      [`╔═══ ≪ ${bold(title.toUpperCase())} ≫`, ...rows.map(r => `║ ◈ ${r}`), "╚═════════════"].join("\n")
+  },
+  neon: {
+    block: (title, rows) =>
+      [`▛▀▀ ⚡ ${mono(title.toUpperCase())}`, ...rows.map(r => `▌ ▸ ${r}`), "▙▄▄▄▄▄▄▄▄▄▄"].join("\n")
+  },
+  sakura: {
+    block: (title, rows) =>
+      [`❀ ───── *${sc(title)}* ───── ❀`, ...rows.map(r => `  ✿ ${r}`), "❀ ─────────────── ❀"].join("\n")
+  },
+  bulat: {
+    block: (title, rows) =>
+      [`╭─❍ *${bold(title.toUpperCase())}*`, ...rows.map(r => `│ ○ ${r}`), "╰────────────❍"].join("\n")
+  },
+  minimal: {
+    block: (title, rows) => [`▍ ${wide(title)}`, "", ...rows.map(r => `   ${r}`)].join("\n")
+  },
+  kutip: {
+    block: (title, rows) => [`*${bold(title.toUpperCase())}*`, ...rows.map(r => `> ${r}`)].join("\n")
+  },
+  terminal: {
+    mono: true,
+    block: (title, rows) => ["```", `$ ${title.toLowerCase()}`, ...rows.map(r => `  ${r}`), "```"].join("\n")
+  },
   kotak: {
-    header: "image",
     block: (title, rows) =>
       [`╭┈┈⬡「 ${sc(title)} 」`, ...rows.map(r => `┃ ✧ ${r}`), "╰┈┈┈┈┈┈┈┈┈⬡"].join("\n")
   },
   pohon: {
-    header: "location",
     block: (title, rows) =>
       [
         `┌─❖ *${sc(title)}*`,
@@ -21,11 +58,9 @@ const VARIANTS = {
       ].join("\n")
   },
   bintang: {
-    header: "document",
     block: (title, rows) => [`✦━━『 *${sc(title)}* 』━━✦`, ...rows.map(r => `  ➤ ${r}`)].join("\n")
   },
   teks: {
-    header: "none",
     block: (title, rows) => [`*${title.toUpperCase()}*`, ...rows.map(r => `• ${r}`)].join("\n")
   }
 };
@@ -51,7 +86,7 @@ function pickVariant(cfg = custom.getMenu(), { preview = false } = {}) {
   const v = cfg.variant || "acak";
   if (v === "custom") return null;
   if (v !== "acak") return v;
-  const pool = ["kotak", "pohon", "bintang"];
+  const pool = Object.keys(VARIANTS).filter(k => k !== "teks");
   return preview ? pool[0] : pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -61,8 +96,9 @@ function uptime(sec) {
 }
 
 function variantText(name, { vars, user, bot, total, prefix }) {
-  const { block } = VARIANTS[name];
-  const row = (k, v) => `${sc(k)} : ${v}`;
+  const { block, mono: isMono } = VARIANTS[name];
+  // gaya terminal memakai blok monospace sehingga titik dua bisa sejajar
+  const row = (k, v) => (isMono ? `${k.padEnd(8)}: ${v}` : `${sc(k)} : ${v}`);
   const now = new Date().toLocaleString("id-ID", {
     dateStyle: "full",
     timeStyle: "short",
@@ -74,19 +110,17 @@ function variantText(name, { vars, user, bot, total, prefix }) {
       row("nama", bot.name),
       row("versi", `v${bot.version}`),
       row("fitur", total),
-      row("mode", sc(app.config?.self ? "self" : "public")),
+      row("mode", isMono ? (app.config?.self ? "self" : "public") : sc(app.config?.self ? "self" : "public")),
       row("prefix", `[ ${prefix} ]`),
       row("runtime", uptime(process.uptime()))
     ]),
     block("info user", [
       row("nama", user.name),
-      row("akses", sc(user.status)),
-      row("waktu", `${now} ${sc("wib")}`)
+      row("akses", isMono ? user.status : sc(user.status)),
+      row("waktu", `${now} WIB`)
     ]),
     block("catatan", [
-      `Ⓟ = ${sc("khusus premium")}`,
-      `Ⓛ = ${sc("pakai limit")}`,
-      `Ⓞ = ${sc("khusus owner")}`
+      ...["Ⓟ = khusus premium", "Ⓛ = pakai limit", "Ⓞ = khusus owner"].map(x => (isMono ? x : sc(x)))
     ])
   ].join("\n\n");
 }

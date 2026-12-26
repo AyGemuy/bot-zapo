@@ -2941,7 +2941,8 @@ async function smsg(sock, msg) {
   ctx.card = () => new Button(sock);
   ctx.poll = () => new Poll(sock);
   ctx.a2ui = (options = {}) => new A2UI(options);
-  ctx.album = () => (typeof sock.album === "function" ? sock.album() : null);
+  // ctx.album([{ image }, { video }]) → kirim album ke chat ini
+  ctx.album = (items, o = {}) => sock.album(ctx.chat, items, { quoted: msg, ...o });
   ctx.event = () => (typeof sock.event === "function" ? sock.event() : null);
   ctx.payment = () => (typeof sock.payment === "function" ? sock.payment() : null);
   ctx.order = () => (typeof sock.order === "function" ? sock.order() : null);

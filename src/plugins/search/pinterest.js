@@ -22,32 +22,9 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
       caption: itemCaption
     };
   });
-  if (typeof sock?.album === "function") {
-    try {
-      const builder = sock.album();
-      for (const item of formattedList) {
-        const mediaUrl = item.image?.url || item.video?.url || item.image || item.video;
-        const cap = item.caption || "";
-        if (item.video && typeof builder.video === "function") {
-          builder.video(mediaUrl, cap);
-        } else if (typeof builder.image === "function") {
-          builder.image(mediaUrl, cap);
-        }
-      }
-      if (typeof builder.setQuoted === "function" && quoted) {
-        builder.setQuoted(quoted);
-      }
-      if (typeof builder.send === "function") {
-        return await builder.send(jid, {
-          quoted,
-          ...options
-        });
-      }
-    } catch {}
-  }
   if (typeof sock?.sendAlbumMessage === "function") {
     try {
-      return await sock.sendAlbumMessage(jid, formattedList, quoted);
+      return await sock.sendAlbumMessage(jid, formattedList, { quoted, ...options });
     } catch {}
   }
   try {

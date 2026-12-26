@@ -155,7 +155,7 @@ async function extCodeFilename(sock, ctx, msg) {
 }
 export default {
   name: "addplugin",
-  aliases: ["afp", "addcommand", "tambahplugin", "newplugin"],
+  aliases: ["afp", "addcommand", "tambahplugin",],
   description: "Tambah plugin baru via Reply/Media/Input dengan Multi-List Folder Picker",
   category: "Owner",
   owner: true,

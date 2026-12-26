@@ -1,5 +1,6 @@
 import { runScoped } from "@/core/scope.js";
 import { applyInputFlags } from "@/core/input-flags.js";
+import { noteDevice } from "@/client/wa/rich-compat.js";
 import { take as takeToken } from "@/services/ratelimit.js";
 import * as antilink from "@/core/antilink.js";
 import chalk from "chalk";
@@ -1253,6 +1254,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
   // supaya plugin lama seperti group-join.js yang baca `ctx.db.group` tidak rusak. Modul persist dipisah namanya.)
   ctx.app = app;
   applyInputFlags(ctx, command);
+  noteDevice(ctx.key, ctx.chat, ctx.id);
   ctx.raw = msg; // pesan asli (kutipan: pakai `quoted: msg`, mode fake/random dari setquote diterapkan otomatis saat kirim)
   // Pesan standar bot (config.msg): ctx.msg("admin"), ctx.msg("banned", { reason })
   ctx.msg = (key, vars = {}) => brand.botMsg(key, { prefix: ctx.prefix || ".", ...vars });
@@ -1307,8 +1309,8 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
       poll() {
         return new serialize.Poll(sock);
       },
-      album() {
-        return typeof sock.album === "function" ? sock.album() : null;
+      album(items, o = {}) {
+        return sock.album(ctx.chat, items, { quoted: msg, ...o });
       },
       event() {
         return typeof sock.event === "function" ? sock.event() : null;

@@ -5,8 +5,7 @@ import * as custom from "@/core/custom.js";
 
 import { app } from "@/core/state.js";
 import { autobind } from "@/helper/autobind.js";
-const SMALL = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
-const smallCaps = t => String(t).toLowerCase().replaceAll(/[a-z]/g, c => SMALL[c.charCodeAt(0) - 97]);
+import { MARK, compose } from "@/ui/frame.js";
 
 const KINDS = {
   ok: { icon: "✅", title: "Berhasil" },
@@ -47,17 +46,13 @@ class TemplateService {
     const k = KINDS[kind] || KINDS.info;
     const body = String(text ?? "").trim();
     const head = title || k.title;
-    if (style === "pong") {
-      const name = app.config?.name || "Bot";
-      return `${k.icon} ${smallCaps(head)}\n\n${body}\n\n© ${smallCaps(name)}`;
-    }
-    if (style === "plain") return `${k.icon} ${body}`;
     if (style === "card") {
       const th = custom.activeTheme();
       const rows = body.split("\n").filter(Boolean);
-      return `${k.icon} ${custom.heading(head, th)}\n\n${custom.lines(rows, th)}`;
+      return `${k.icon} ${custom.heading(head, th)}\n\n${custom.lines(rows, th)}${MARK}`;
     }
-    return `${k.icon} *${head}*\n${body}`;
+    const msg = { icon: k.icon, title: head, body, status: !title };
+    return compose(style, msg, { name: app.config?.name || "Bot", footer: true }) + MARK;
   }
 }
 const templateService = new TemplateService();

@@ -596,7 +596,9 @@ const isOpusOgg = b =>
 /* ---------------- unduh media ---------------- */
 
 
+const { videoThumb } = messagesService;
 export {
+  videoThumb,
   prepVoice,
   setClient,
   getClient,
