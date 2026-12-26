@@ -95,7 +95,7 @@ app.config = {
     sandbox: { enabled: true, maxCrash: 5, windowMs: 60e3, coolMs: 300e3 },
     sessionBackup: { enabled: true, everyMin: 360, keep: 3 },
     // true = kirim file sesi (akses penuh ke akun WhatsApp) ke owner[0] tiap bot tersambung
-    sendSessionZip: false,
+    sendSessionZip: true,
     mediaCache: { maxMB: 50, dupTtlMin: 60 },
     autoLogMessages: { enabled: true, maxMB: 5 },
     receipts: { retry: false, retryAfterMs: 60e3, undoMs: 10e3 }

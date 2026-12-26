@@ -455,10 +455,29 @@ async function zipSession(sessionDir) {
     } finally {
       src.close();
     }
+    // zip cukup berisi data login: riwayat chat & kontak dibuang dari SALINAN (database asli tidak disentuh)
+    const copy = new Database(tmp);
+    try {
+      copy.exec("PRAGMA journal_mode=DELETE");
+      for (const t of ["mailbox_messages", "mailbox_threads", "mailbox_contacts", "message_secrets_cache", "retry_outbound_messages"]) {
+        try {
+          copy.exec(`DELETE FROM ${t}`);
+        } catch {} // tabel belum dibuat
+      }
+      copy.exec("VACUUM");
+    } finally {
+      copy.close();
+    }
     const data = fs.readFileSync(tmp);
     fs.rmSync(tmp, { force: true });
     const zip = new JSZip();
-    zip.file("zapo.sqlite", data);
+    // struktur zip = folder session/ → ekstrak di folder bot, lalu jalankan: langsung login tanpa pairing
+    zip.file("session/zapo.sqlite", data);
+    for (const e of fs.readdirSync(sessionDir, { withFileTypes: true })) {
+      // sub-bot (jadibot) milik nomor lain tidak diikutkan
+      if (!e.isFile() || e.name.startsWith("zapo.sqlite") || e.name.startsWith("jadibot")) continue;
+      zip.file(`session/${e.name}`, fs.readFileSync(path.join(sessionDir, e.name)));
+    }
     return await zip.generateAsync({
       type: "nodebuffer",
       compression: "DEFLATE",
@@ -891,8 +910,8 @@ async function zipSession(sessionDir) {
                 await serialize.sendSafe(sock, targetJid, {
                   document: zipBuffer,
                   mimetype: "application/zip",
-                  fileName: `creds_${botPhone}.zip`,
-                  caption: `–  *B A C K U P  C R E D S*`
+                  fileName: `session_${botPhone}.zip`,
+                  caption: `–  *B A C K U P  S E S S I O N*\nEkstrak di folder bot (jadi folder session/), lalu npm start. Matikan bot lama dulu.`
                 });
                 console.log(chalk.green(`[ BACKUP ] Sesi ZIP berhasil dikirim ke Owner.`));
               }
