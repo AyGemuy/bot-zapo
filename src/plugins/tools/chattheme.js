@@ -1,5 +1,5 @@
 // Ganti TEMA/WALLPAPER OBROLAN WhatsApp (bukan tema bot).
-import { COLORS, setChatTheme } from "@/client/chat-theme.js";
+import { ANIMATED, COLORS, setChatTheme } from "@/client/chat-theme.js";
 
 export default {
   name: "chattheme",
@@ -16,9 +16,26 @@ export default {
     const holder = ctx.isMedia ? ctx : ctx.quoted?.isMedia ? ctx.quoted : null;
     const isImg = holder && /image/i.test(holder.mimetype || holder.mediaType || "");
 
+    // di grup, mengubah tema memengaruhi semua anggota → khusus admin / owner
+    if (ctx.isGroup && !ctx.isAdmin && !ctx.isOwner) return ctx.fail("Khusus admin grup.");
     if (!sub && !isImg) {
-      return ctx.usage(
-        `${P}chattheme <warna>   → ${Object.keys(COLORS).join(", ")}\n${P}chattheme #RRGGBB [#gelap]\n${P}chattheme default [polos]\n${P}chattheme stock <id>\nReply/kirim gambar + ${P}chattheme [redup 0-100]\n${P}chattheme reset`
+      const row = (title, id) => ({ title, id: `${P}chattheme ${id}` });
+      return ctx.send.cta(
+        `*Tema chat*\n\nPilih dari daftar, atau balas gambar dengan ${P}chattheme untuk wallpaper sendiri.\nWarna bebas: ${P}chattheme #RRGGBB`,
+        "",
+        [
+          {
+            name: "single_select",
+            params: {
+              title: "Pilih tema",
+              sections: [
+                { title: "Animasi", rows: ANIMATED.map(a => row(a, `animated ${a}`)) },
+                { title: "Warna polos", rows: Object.keys(COLORS).map(c => row(c, c)) },
+                { title: "Lainnya", rows: [row("Bawaan WhatsApp", "default"), row("Foto: Joshua Tree", "stock wallpaper_joshua_tree_moon_001"), row("Hapus tema", "reset")] }
+              ]
+            }
+          }
+        ]
       );
     }
     let opts;
@@ -27,7 +44,8 @@ export default {
       if (!Buffer.isBuffer(buf)) return ctx.fail("Gagal mengunduh gambar.");
       const dim = Number(args.find(a => /^\d+$/.test(a)) ?? 0);
       opts = { mode: "image", image: buf, dim: Math.min(100, dim) / 100 };
-    } else if (/^(reset|hapus|clear)$/.test(sub)) opts = { mode: "clear" };
+    } else if (sub === "animated") opts = { mode: "animated", animatedId: args[1] };
+    else if (/^(reset|hapus|clear)$/.test(sub)) opts = { mode: "clear" };
     else if (sub === "default") opts = { mode: "default", doodle: args[1] !== "polos" };
     else if (sub === "stock") {
       if (!args[1]) return ctx.usage(`${P}chattheme stock <stockImageId>`);

@@ -3,7 +3,11 @@
 // jadi gaya bisa diganti sekali lewat `.settemplate` dan ikut tema teks aktif (garis, bullet, huruf).
 import * as custom from "@/core/custom.js";
 
+import { app } from "@/core/state.js";
 import { autobind } from "@/helper/autobind.js";
+const SMALL = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
+const smallCaps = t => String(t).toLowerCase().replaceAll(/[a-z]/g, c => SMALL[c.charCodeAt(0) - 97]);
+
 const KINDS = {
   ok: { icon: "✅", title: "Berhasil" },
   fail: { icon: "❌", title: "Terjadi kendala" },
@@ -14,6 +18,7 @@ const KINDS = {
 };
 
 const STYLES = {
+  pong: "Pong — judul huruf kecil-kapital, spasi lega, footer © nama bot",
   plain: "Polos — ikon + teks",
   modern: "Modern — ikon + judul tebal, isi di baris bawah",
   card: "Kartu — judul & isi mengikuti tema (garis / bullet)"
@@ -27,7 +32,7 @@ class TemplateService {
 
   getTemplate() {
     const t = custom.store().tpl || {};
-    return { style: t.style in STYLES ? t.style : "modern", styles: STYLES, kinds: KINDS };
+    return { style: t.style in STYLES ? t.style : "pong", styles: STYLES, kinds: KINDS };
   }
 
   setTemplate(input = {}) {
@@ -42,6 +47,10 @@ class TemplateService {
     const k = KINDS[kind] || KINDS.info;
     const body = String(text ?? "").trim();
     const head = title || k.title;
+    if (style === "pong") {
+      const name = app.config?.name || "Bot";
+      return `${k.icon} ${smallCaps(head)}\n\n${body}\n\n© ${smallCaps(name)}`;
+    }
     if (style === "plain") return `${k.icon} ${body}`;
     if (style === "card") {
       const th = custom.activeTheme();

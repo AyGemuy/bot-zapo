@@ -275,7 +275,9 @@ function tidyButtons(list = [], { fold: doFold = true, mode } = {}) {
     items.push({ n, p, kind, i });
   });
   const bcfg = (typeof app !== "undefined" && app?.config?.buttons) || {};
-  const foldQuick = (mode ?? bcfg.mode) === "list"; // bawaan "type": tombol balasan tetap tombol
+  // mode eksplisit menang; selain itu pilihan lebih dari `listAfter` tombol dilipat jadi satu daftar single_select
+  const after = Number(bcfg.listAfter ?? 2);
+  const foldQuick = mode ? mode === "list" : bcfg.mode === "list" || (after > 0 && items.filter(x => x.kind === "quick").length > after);
   const finish = arr => {
     const out = arr.sort((a, b) => a.i - b.i);
     const real = out.length;

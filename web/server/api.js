@@ -1147,6 +1147,7 @@ function customAll() {
       consoleThemes: custom.THEME_IDS()
     },
     menu: custom.getMenu(),
+    menuVariants: custom.MENU_VARIANTS,
     menuModes: custom.MENU_MODES,
     categories: categoryList().map(c => c.name),
     profileCfg: custom.getProfileCfg(),

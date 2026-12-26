@@ -223,7 +223,40 @@ function previewTheme() {
     )}\n\n${qt("Patuhi tata tertib yang berlaku.", th)}`
   ).replace(/\n/g, "<br>");
 }
+// ── Gaya menu: pilihan utama, sama dengan .setmenu di bot ──
+function variantCard() {
+  const tiles = Object.entries(D.menuVariants)
+    .map(
+      ([k, label]) =>
+        `<button type="button" class="tcard ${D.menu.variant === k ? "on" : ""}" data-var="${esc(k)}"><b>${esc(label)}</b><span class="mut small"><code>.setmenu ${esc(k)}</code></span></button>`
+    )
+    .join("");
+  return kc({
+    i: "list",
+    t: "Gaya menu",
+    s: "Klik untuk langsung dipakai. Template & pengaturan lanjutan di bawah hanya berlaku pada “Kustom”.",
+    id: "varCard",
+    body: `<div class="tgrid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${tiles}</div>`
+  });
+}
+function bindVariant() {
+  $$("#varCard [data-var]").forEach(
+    b =>
+      (b.onclick = async () => {
+        const r = await run(
+          () => api("/api/custom/menu", { method: "POST", body: { ...readMenu(), variant: b.dataset.var } }),
+          "Gaya menu dipakai"
+        );
+        if (r) {
+          D = r;
+          draw();
+        }
+      })
+  );
+}
+
 const readMenu = () => ({
+  variant: D.menu.variant,
   mode: $("#mMode .on")?.dataset.v,
   listTitle: $("#m_listTitle").value,
   listHeading: $("#m_listHeading").value,
@@ -280,6 +313,7 @@ function readLayout() {
   }
   return { ...l, enabled: $("#m_layoutOn").checked };
 }
+let previewCustom = false;
 let pvTimer = 0,
   pvSeq = 0;
 function previewMenu() {
@@ -291,7 +325,8 @@ function previewMenu() {
     const r = await api("/api/custom/menu/preview", {
       method: "POST",
       body: {
-        menu: readMenu(),
+        // saat mengedit pengaturan lanjutan, pratinjau menampilkan hasil "Kustom"
+        menu: { ...readMenu(), variant: previewCustom ? "custom" : D.menu.variant },
         kind: view === "main" ? "main" : "all",
         cat: view === "cat" ? "Group" : "",
         theme: $("#t_id") ? readTheme() : undefined // tema yang sedang diedit ikut tampil langsung
@@ -317,6 +352,10 @@ function previewMenu() {
 }
 
 function bind() {
+  previewCustom = false;
+  bindVariant();
+  for (const ev of ["input", "change", "click"])
+    $$("#menuCard, #tplCard").forEach(c => c.addEventListener(ev, e => e.target.closest("#mView") || (previewCustom = true), true));
   $$("#themeCard .tcard").forEach(
     b =>
       (b.onclick = () => {
@@ -475,7 +514,7 @@ function bind() {
   );
   $("#tplUse").onclick = async () => {
     if (!tplPick) return;
-    const body = { ...readMenu(), style: tplPick };
+    const body = { ...readMenu(), style: tplPick, variant: "custom" };
     const r = await run(
       () => api("/api/custom/menu", { method: "POST", body }),
       "Template menu dipakai"
@@ -495,7 +534,7 @@ function bind() {
     previewMenu();
   };
   $("#saveMenu").onclick = async () => {
-    const body = readMenu();
+    const body = { ...readMenu(), variant: "custom" };
     const r = await run(() => api("/api/custom/menu", { method: "POST", body }), "Menu disimpan");
     if (r) {
       D = r;
@@ -1049,7 +1088,7 @@ function bindBrand() {
 }
 function draw() {
   $("#root").innerHTML =
-    `<div class="stack" style="gap:18px">${themeCard()}${templateCard()}${menuCard()}${quoteCard()}${respondCard()}${buttonsCard()}${connectionCard()}${reactionCard()}${brandCard()}${styleCard()}</div>`;
+    `<div class="stack" style="gap:18px">${variantCard()}${themeCard()}${templateCard()}${menuCard()}${quoteCard()}${respondCard()}${buttonsCard()}${connectionCard()}${reactionCard()}${brandCard()}${styleCard()}</div>`;
   hydrateIcons($("#root"));
   bind();
   bindQuote();

@@ -16,7 +16,8 @@
 - Auth/koneksi (`src/core/connection.js`, `src/client/wa/socket.js`) mengikuti github.com/v1slvffy/zabun dan github.com/FionyBot/JH-Zapo: versi WA Web terbaru, history sync penuh, kode pairing custom, reconnect exponential backoff tanpa batas. Nomor bot: env `PHONE_NUMBER` atau `pairing.number`; kosong = QR.
 - Bila sesi di-logout dari HP, bot tidak pairing ulang sendiri. Hapus folder `session/` lalu jalankan lagi.
 - Jalankan satu instance saja per nomor, dan jangan menyalin folder `session/` ke server lain.
-- Template menu: `.menustyle acak|kotak|pohon|bintang|teks|dashboard`. Selain `dashboard`, pengaturan menu di dashboard web tidak dipakai penuh.
+- Gaya menu: `.setmenu` (daftar pilihan) atau dashboard web › Tampilan › Gaya menu; keduanya menulis pengaturan yang sama. Template lanjutan berlaku pada gaya `custom`.
+- Fitur: `.chattheme`, `.swmusik` (reply audio), `.steps`.
 
 ## Mulai
 

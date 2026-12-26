@@ -1,6 +1,6 @@
 import { withStanzaNodes } from "@/client/wa/stanza.js";
 import { noteSent } from "@/core/scope.js";
-import { registerStyler } from "@/helper/utils/util.js";
+import { registerStyler, tidyText } from "@/helper/utils/util.js";
 import { stripBrand } from "@/ui/brand.js";
 import { mapReaction } from "@/ui/status.js";
 import * as messages from "@/client/wa/messages.js";
@@ -189,6 +189,10 @@ function buildQuote(q, jid) {
 /* ---------- translator utama ---------- */
 async function translate(sock, jid, content, options) {
   const id = options.messageId || utils.newId(sock.user?.id);
+  if (!options.noStyle && !content.noStyle) {
+    if (typeof content.text === "string") content = { ...content, text: tidyText(content.text) };
+    if (typeof content.caption === "string") content = { ...content, caption: tidyText(content.caption) };
+  }
   if (textStyler && !options.noStyle && !content.noStyle) {
     // tema + font dari dashboard untuk semua teks/caption plugin (kecuali pesan yang menandai noStyle)
     const st = textStyler;
@@ -344,6 +348,7 @@ async function translate(sock, jid, content, options) {
       "width",
       "height",
       "jpegThumbnail",
+      "fileLength",
       "isAnimated",
       "waveform",
       "annotations"

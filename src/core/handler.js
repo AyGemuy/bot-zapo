@@ -1,4 +1,5 @@
 import { runScoped } from "@/core/scope.js";
+import { applyInputFlags } from "@/core/input-flags.js";
 import { take as takeToken } from "@/services/ratelimit.js";
 import * as antilink from "@/core/antilink.js";
 import chalk from "chalk";
@@ -1233,6 +1234,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
   // (NB: `ctx.db` SUDAH dipakai lama sebagai alias `app.db` / data in-memory — sengaja TIDAK ditimpa di sini
   // supaya plugin lama seperti group-join.js yang baca `ctx.db.group` tidak rusak. Modul persist dipisah namanya.)
   ctx.app = app;
+  applyInputFlags(ctx, command);
   ctx.raw = msg; // pesan asli (kutipan: pakai `quoted: msg`, mode fake/random dari setquote diterapkan otomatis saat kirim)
   // Pesan standar bot (config.msg): ctx.msg("admin"), ctx.msg("banned", { reason })
   ctx.msg = (key, vars = {}) => brand.botMsg(key, { prefix: ctx.prefix || ".", ...vars });

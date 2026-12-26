@@ -1496,7 +1496,7 @@ class ButtonV2 extends BaseBuilder {
       {
         ...this._extraPayload,
         buttonsMessage: {
-          contentText: styleOutgoing(this._body),
+          contentText: this._noStyle ? this._body : styleOutgoing(this._body),
           footerText: this._footer,
           ...(this._data || {
             headerType: 6,

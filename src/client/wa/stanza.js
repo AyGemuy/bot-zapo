@@ -29,6 +29,7 @@ function installStanzaHook() {
     const store = als.getStore();
     const extra = store?.nodes;
     if (store?.drop?.length && node?.tag === "message") node = dropAttrs(node, store.drop);
+    if (store?.patch && node?.tag === "message") node = store.patch(node);
     if (extra?.length && node?.tag === "message") {
       const content = Array.isArray(node.content) ? node.content : [];
       const add = extra.filter(n => n?.tag && !content.some(c => c?.tag === n.tag));
@@ -41,11 +42,11 @@ function installStanzaHook() {
 }
 
 /** Jalankan fn; semua <message> yang dipublish di dalamnya (termasuk retry) membawa `nodes` ekstra. */
-function withStanzaNodes(nodes, fn, drop) {
+function withStanzaNodes(nodes, fn, drop, patch) {
   const list = (Array.isArray(nodes) ? nodes : []).filter(n => n?.tag);
-  if (!list.length && !drop?.length) return fn();
+  if (!list.length && !drop?.length && !patch) return fn();
   installStanzaHook();
-  return als.run({ nodes: list, drop }, fn);
+  return als.run({ nodes: list, drop, patch }, fn);
 }
 
 export { installStanzaHook, withStanzaNodes };

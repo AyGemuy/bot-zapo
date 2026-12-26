@@ -49,8 +49,21 @@ function registerStyler(fn) {
   styler = typeof fn === "function" ? fn : null;
 }
 
+/** Rapikan spasi: buang spasi di ujung baris & baris kosong berlebih. Isi blok ``` tidak disentuh. */
+function tidyText(text) {
+  if (typeof text !== "string" || !text) return text;
+  const out = text
+    .split("```")
+    .map((part, i) => (i % 2 ? part : part.replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n")))
+    .join("```")
+    .replace(/^(?:[ \t]*\r?\n)+/, "")
+    .trimEnd();
+  return out || text;
+}
+
 /** Tata teks dengan tema aktif. Aman: gagal / bukan string → teks asli. */
 function styleOutgoing(text) {
+  text = tidyText(text);
   if (!styler || typeof text !== "string" || !text) return text;
   try {
     const out = styler(text);
@@ -218,6 +231,7 @@ export {
   lazyRequire,
   registerStyler,
   styleOutgoing,
+  tidyText,
   msgTypeLabel,
   parseFlags,
   saveDB,

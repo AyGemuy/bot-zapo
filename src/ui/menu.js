@@ -585,6 +585,47 @@ async function sendSidecar(sock, ctx, { cfg, img, vars, sty, quoted }) {
   }
 }
 
+/* ---------- menu buttonsMessage (header lokasi + ☰ menu + ⌕ saluran) ---------- */
+function clock() {
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+    timeZone: app.config?.timezone || "Asia/Jakarta"
+  })
+    .format(new Date())
+    .split(":")
+    .join(" : ");
+}
+
+function locationButtons({ cats, shown, total, prefix }) {
+  const select = variantButtons({ cats, shown, total, prefix }).find(b => b.name === "single_select");
+  const out = [
+    {
+      buttonId: `${prefix}menu`,
+      buttonText: { displayText: "☰ menu" },
+      type: 2, // NATIVE_FLOW
+      nativeFlowInfo: { name: "single_select", paramsJson: JSON.stringify(select.params) }
+    }
+  ];
+  if (app.config?.link)
+    out.push({ buttonId: `${prefix}infosaluran`, buttonText: { displayText: "⌕ saluran" }, type: 1 });
+  return out;
+}
+
+async function sendLocationMenu(ctx, { mc, img, prefix, cats, contextInfo, quoted }) {
+  const media = app.config?.media ?? {};
+  return ctx.sendButtonLocation(
+    mc.bot.name,
+    mc.text,
+    mc.footerSmall,
+    { thumbnail: media.banner1 || media.thumb || img, name: mc.bot.name, address: clock() },
+    locationButtons({ cats, shown: mc.shown, total: mc.total, prefix }),
+    { contextInfo, quoted, keepThumb: true, noStyle: true }
+  );
+}
+
 /* ---------- pengiriman ---------- */
 async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   const cfg = custom.getMenu(),
@@ -594,7 +635,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   try {
     user.avatar = await sock.profilePictureUrl(ctx.sender, "image");
   } catch {}
-  const mc = composeMenu({ kind, cat, cats, ctxLike: { user }, cfg, prefix, variant: pickVariant() });
+  const mc = composeMenu({ kind, cat, cats, ctxLike: { user }, cfg, prefix, variant: pickVariant(cfg) });
   function sty(t) {
     return resolveStyle(cfg).sty(t);
   }
@@ -781,24 +822,18 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
       opts.image = img; // image: teks panjang di body, ringkas di footer
       if (music) opts.mediaOpts = { annotations: music };
   }
-  await sendSidecar(sock, ctx, { cfg, img, vars: mc.vars, sty, quoted });
-  if (mc.header === "legacy" && typeof ctx.sendButtonLocation === "function") {
-    // buttonsMessage asli: header lokasi + tombol balasan biasa (type 1), bukan nativeFlow/single_select
-    const P = prefix || ".";
-    const defs = cfg.legacyButtons?.length ? cfg.legacyButtons : [`Menu Lengkap|${P}allmenu`, `Ping|${P}ping`];
-    const lb = defs.slice(0, 3).map(d => {
-      const [text, id] = String(fx(d, mc.vars)).split("|");
-      return { displayText: sty(text.trim()), id: (id || text).trim() };
-    });
-    return ctx.sendButtonLocation(
-      lf(cfg.locName || mc.bot.name),
-      mc.text,
-      mc.footerSmall,
-      { thumbnail: cfg.locBlank ? undefined : img, name: lf(cfg.locName || mc.bot.name), address: lf(cfg.locAddress || mc.bot.footer) },
-      lb,
-      { contextInfo, quoted: opts.quoted }
-    );
+  const locationMenu =
+    mc.kind === "main" &&
+    (mc.variant ? mc.variant !== "teks" : mc.header === "legacy") &&
+    typeof ctx.sendButtonLocation === "function";
+  if (locationMenu) {
+    try {
+      return await sendLocationMenu(ctx, { mc, img, prefix, cats, contextInfo, quoted: opts.quoted });
+    } catch (e) {
+      console.warn("[menu] buttonsMessage lokasi gagal, pakai tombol interaktif:", e.message);
+    }
   }
+  await sendSidecar(sock, ctx, { cfg, img, vars: mc.vars, sty, quoted });
   opts.noStyle = true; // menu sudah menata sendiri (tema/font khusus menu) → jangan ditata ulang oleh tema global
   return ctx.send.cta(body, footer, ctaButtons, opts);
 }
@@ -831,7 +866,30 @@ function previewMenu(draft = {}, { kind = "main", cat = "", theme = null } = {})
     level: 7,
     limit: "Unlimited"
   };
-  const mc = composeMenu({ kind, cat, cats, ctxLike: { user }, cfg, prefix: "." });
+  const mc = composeMenu({
+    kind,
+    cat,
+    cats,
+    ctxLike: { user },
+    cfg,
+    prefix: ".",
+    variant: pickVariant(cfg, { preview: true })
+  });
+  // sama dengan yang dikirim bot: menu utama bergaya = header lokasi + "☰ menu" + "⌕ saluran"
+  if (mc.variant && mc.variant !== "teks" && mc.kind === "main") {
+    return {
+      header: "location",
+      headerLabel: `📍 ${mc.bot.name} · jam sekarang`,
+      text: mc.text,
+      footer: mc.footerSmall,
+      buttons: [{ label: "menu", name: "single_select" }, ...(app.config?.link ? [{ label: "⌕ saluran", name: "quick_reply" }] : [])],
+      sidecar: "",
+      theme: mc.theme,
+      font: mc.font,
+      mode: mc.mode,
+      kind: mc.kind
+    };
+  }
   const hdr =
     {
       image: "🖼️ Gambar header",

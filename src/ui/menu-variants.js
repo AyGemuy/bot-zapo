@@ -1,5 +1,5 @@
 // Template menu bervariasi (gaya kotak "INFO BOT / INFO USER / CATATAN" + tombol menu & saluran).
-// Pilih lewat `.menustyle acak|kotak|pohon|bintang|teks|dashboard` (owner).
+// Pilih lewat `.setmenu` atau dashboard web › Tampilan › Gaya menu.
 import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
 
@@ -30,7 +30,6 @@ const VARIANTS = {
   }
 };
 
-const STYLES = ["acak", ...Object.keys(VARIANTS), "dashboard"];
 
 const DESCRIPTIONS = {
   main: "Info & status bot",
@@ -47,23 +46,13 @@ const DESCRIPTIONS = {
   fun: "Hiburan"
 };
 
-function currentStyle() {
-  const s = custom.store().menuStyle || app.config?.menuStyle;
-  return STYLES.includes(s) ? s : "acak";
-}
-
-function setStyle(style) {
-  custom.store().menuStyle = style;
-  custom.save();
-}
-
-/** null = pakai tampilan dashboard seperti semula. */
-function pickVariant() {
-  const s = currentStyle();
-  if (s === "dashboard") return null;
-  // "teks" tidak ikut acak: hanya dipakai bila dipilih (tanpa tombol sama sekali)
+// gaya tersimpan di pengaturan menu (satu sumber untuk .setmenu dan dashboard web); null = kustom
+function pickVariant(cfg = custom.getMenu(), { preview = false } = {}) {
+  const v = cfg.variant || "acak";
+  if (v === "custom") return null;
+  if (v !== "acak") return v;
   const pool = ["kotak", "pohon", "bintang"];
-  return s === "acak" ? pool[Math.floor(Math.random() * pool.length)] : s;
+  return preview ? pool[0] : pool[Math.floor(Math.random() * pool.length)];
 }
 
 function uptime(sec) {
@@ -159,4 +148,4 @@ function variantButtons({ cats, shown, total, prefix }) {
   return out;
 }
 
-export { VARIANTS, STYLES, currentStyle, setStyle, pickVariant, variantText, variantList, variantButtons };
+export { VARIANTS, pickVariant, variantText, variantList, variantButtons };

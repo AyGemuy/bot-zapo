@@ -943,9 +943,19 @@ function pick(v, map, d) {
   return v in map ? v : d;
 }
 
+const MENU_VARIANTS = {
+  acak: "Acak (kotak / pohon / bintang)",
+  kotak: "Kotak — INFO BOT / USER / CATATAN",
+  pohon: "Pohon — garis bercabang",
+  bintang: "Bintang — bingkai bintang",
+  teks: "Teks polos tanpa tombol",
+  custom: "Kustom — pakai pengaturan lanjutan"
+};
+
 function cleanMenu(m = {}) {
   const header = m.header in MENU_HEADERS ? m.header : m.bannerStyle === "a2ui" ? "a2ui" : "image";
   return {
+    variant: m.variant in MENU_VARIANTS ? m.variant : "",
     style: m.style in MENU_PRESETS ? m.style : "",
     mode: pick(m.mode, MENU_MODES, "list"),
     header,
@@ -989,7 +999,7 @@ function cleanMenu(m = {}) {
 }
 
 function getMenu() {
-  return {
+  const menu = {
     // dasar: app.config.menu (src/core/config.js) lalu dashboard menimpa seluruh kunci yang tersimpan
     ...cleanMenu({ ...(app.config?.menu ?? {}), ...(store().menu || {}) }),
     defTpl: menuTpl(),
@@ -1007,6 +1017,12 @@ function getMenu() {
     quoteKinds: MENU_QUOTE_KINDS,
     buttonTypes: BUTTON_TYPES
   };
+  if (!menu.variant) {
+    // nilai lama: .menustyle / config.menuStyle ("dashboard" = kustom)
+    const old = store().menuStyle || app.config?.menuStyle;
+    menu.variant = old === "dashboard" ? "custom" : old in MENU_VARIANTS ? old : "acak";
+  }
+  return menu;
 }
 
 function setMenu(input = {}) {
@@ -1592,3 +1608,5 @@ export {
   brandSettings as getBrandOpts,
   BRAND_DEFAULTS
 };
+
+export { MENU_VARIANTS };

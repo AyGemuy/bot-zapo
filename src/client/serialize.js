@@ -3038,6 +3038,9 @@ async function smsg(sock, msg) {
       location.name || title || app.config?.name || "Location Card",
       location.address || `📍 ${new Date().toLocaleDateString("id-ID")}`
     );
+    // keepThumb: pertahankan thumbnail lebar (tanpa dikecilkan jadi 150x150)
+    if (options.keepThumb && Buffer.isBuffer(btnV2._image)) btnV2._rawThumb = btnV2._image;
+    if (options.noStyle) btnV2._noStyle = true;
     for (const b of buttons ?? []) {
       if (b.nativeFlowInfo || (b.buttonId && b.buttonText)) {
         btnV2.addRawButton(b);

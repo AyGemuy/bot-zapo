@@ -83,6 +83,8 @@ app.config = {
   //   sheet: true → params.bottom_sheet dari plugin dihormati (daftar di dalam daftar, mis. TeleSticker)
   buttons: {
     mode: "type",
+    // lebih dari 2 tombol pilihan → otomatis satu daftar (single_select); 0 = matikan
+    listAfter: 2,
     horizontal: true,
     sheet: true,
     // tipe per kategori / perintah: "list" | "type" | "legacy" (plugin juga bisa menulis `buttons: "list"`; owner: .btntype)
