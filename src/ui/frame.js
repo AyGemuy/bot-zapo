@@ -165,8 +165,8 @@ function compose(style, { icon, title, body, status }, { name = "Bot", footer = 
     return status ? `${icon} ${content}` : `${icon ? icon + " " : ""}*${title}*\n\n${content}`.trim();
   if (style === "modern") return `${mark} *${title}*\n${content}`.trim();
   // pong
-  const foot = footer && content.length <= 900 && !content.includes("©") ? `\n\n© ${smallCaps(name)}` : "";
-  return `${mark} ${smallCaps(title)}${content ? "\n\n" + content : ""}${foot}`;
+  // tanpa "© bot" otomatis: watermark cukup dari footer pesan (menghindari tanda ganda)
+  return `${mark} ${smallCaps(title)}${content ? "\n\n" + content : ""}`;
 }
 
 function frame(text, { style, name, footer, dash } = {}) {

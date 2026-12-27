@@ -1,4 +1,5 @@
 import { withStanzaNodes } from "@/client/wa/stanza.js";
+import { dedupeWm } from "@/ui/brand.js";
 import { noteSent } from "@/core/scope.js";
 import { registerStyler, tidyText } from "@/helper/utils/util.js";
 import { stripBrand } from "@/ui/brand.js";
@@ -200,6 +201,10 @@ async function translate(sock, jid, content, options) {
     const st = t => textStyler(t, { footer: plain });
     if (typeof content.text === "string") content = { ...content, text: st(content.text) };
     if (typeof content.caption === "string") content = { ...content, caption: st(content.caption) };
+  }
+  if (!options.noStyle && !content.noStyle) {
+    if (typeof content.text === "string") content = { ...content, text: dedupeWm(content.text, content.footer) };
+    if (typeof content.caption === "string") content = { ...content, caption: dedupeWm(content.caption, content.footer) };
   }
   const quote = buildQuote(options.quoted, jid);
   const { raw, mentions } = splitContext(content, options);

@@ -3403,3 +3403,161 @@ td:not(:first-child) {
 #bt .btn {
   flex: 0 0 auto;
 }
+
+/* ---------- responsif & mudah dipakai ---------- */
+.hd-tools .fab {
+  position: static;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--dock-border);
+  box-shadow: none;
+}
+.kc-head[data-fold] {
+  cursor: pointer;
+  user-select: none;
+}
+.kc-head[data-fold]::after {
+  content: "▾";
+  margin-left: auto;
+  font-size: 1rem;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+.card.folded > :not(.kc-head) {
+  display: none !important;
+}
+.card.folded > .kc-head::after {
+  transform: rotate(-90deg);
+}
+.seg.wrap,
+.seg {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.seg button {
+  white-space: normal;
+  text-align: center;
+}
+input[type="file"] {
+  width: 100%;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .chip,
+  .btn.sm,
+  .seg button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 700px) {
+  .kc-body .row > input.grow,
+  .kc-body .row > input[type="search"] {
+    flex: 1 0 100%;
+  }
+  .kc-body .row > input.grow ~ .btn,
+  .kc-body .row > input.grow ~ select {
+    flex: 1 1 auto !important;
+    width: auto !important;
+  }
+  .prof {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .prof > .avatar {
+    align-self: center;
+  }
+  .setrow {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .setrow > span:first-child {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+  .setrow > select,
+  .setrow > .btrow {
+    flex: 1 1 100%;
+    max-width: none !important;
+  }
+  /* tabel → daftar kartu, tidak perlu geser ke samping */
+  .tw {
+    mask-image: none;
+  }
+  .tw table.rtab {
+    min-width: 0;
+    display: block;
+  }
+  .rtab thead {
+    display: none;
+  }
+  .rtab tbody,
+  .rtab tr,
+  .rtab td {
+    display: block;
+    width: 100%;
+  }
+  .rtab tr {
+    padding: 10px 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  }
+  .rtab td,
+  .rtab td:first-child {
+    white-space: normal;
+    border: 0;
+    padding: 4px 12px;
+    overflow-wrap: anywhere;
+  }
+  .rtab td[data-label]:not(:first-child):not([data-label=""])::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .rtab td:empty {
+    display: none;
+  }
+  .rtab td .row {
+    justify-content: flex-start !important;
+    flex-wrap: wrap !important;
+  }
+}
+/* tombol kartu berisi penjelasan: teks boleh turun baris */
+button.tcard,
+button:has(> code),
+button:has(> .mut) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- rakit menu ---------- */
+#compose {
+  margin-bottom: 20px;
+}
+.combo {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  margin-bottom: 12px;
+}
+.combo select {
+  width: 100%;
+}
+#cbPrev {
+  margin: 10px 0;
+  max-height: 340px;
+  overflow: auto;
+}

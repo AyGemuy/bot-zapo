@@ -89,6 +89,8 @@ const ROUTES = [
   ["POST", "/api/settings", api.settingSet],
   ["POST", "/api/send", api.send],
   ["GET", "/api/custom", () => api.customAll()],
+  ["GET", "/api/custom/compose", () => api.comboAll()],
+  ["POST", "/api/custom/compose", api.comboSave],
   ["POST", "/api/custom/theme", api.themeSave],
   ["DELETE", "/api/custom/theme/:id", api.themeDelete],
   ["POST", "/api/custom/theme-active", api.themeActive],

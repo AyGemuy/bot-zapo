@@ -7,7 +7,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildRouletteHtml(game, statusText = "DUEL READY", deathChance = "16.7%") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const currentChamber = game?.currentChamber || 0;
   const isShot = statusText === "BOOM! SHOT DEAD";
   const isClick = statusText === "CLICK! EMPTY";
@@ -279,7 +279,7 @@ async function sendNeoxrRoulette(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const defaultBanner =
     app.config?.media?.banner1 ||
     app.config?.media?.banner2 ||
@@ -394,7 +394,7 @@ async function handlePullTrigger(sock, ctx, groupId, senderJid, quotedMsg) {
   initDB();
   const game = app.db.roulette[groupId];
   if (!game) return;
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   if (game.turnJid !== senderJid) {
@@ -492,7 +492,7 @@ async function handleSpinCylinder(sock, ctx, groupId, senderJid, quotedMsg) {
   initDB();
   const game = app.db.roulette[groupId];
   if (!game) return;
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   if (game.turnJid !== senderJid) {
@@ -580,7 +580,7 @@ async function handleGameOver(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   initDB(winner.jid, winner.name);
@@ -706,7 +706,7 @@ _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
         return ctx.msg("group");
       }
       const groupId = ctx.id;
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;

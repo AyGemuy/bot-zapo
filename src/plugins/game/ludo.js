@@ -93,7 +93,7 @@ function formatPlayerList(players) {
 async function sendLudoBoard(sock, ctx, chatId, session, textCaption, quotedMsg) {
   const currentPlayer = session.players[session.turnIndex];
   const prefix = ctx?.prefix || ".";
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const buttons = [];
   if (session.status === "waiting") {
     buttons.push({
@@ -615,7 +615,7 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
       const prefix = ctx.prefix || ".";
       const chatId = ctx.id;
       const senderJid = ctx.sender;
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       initDB(senderJid, ctx.pushname || "Pemain");
       if (rawText.includes("cancel") || rawText.includes("keluar") || rawText.includes("batal")) {
         if (app.db.ludo[chatId]) {

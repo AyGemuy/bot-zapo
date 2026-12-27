@@ -87,7 +87,7 @@ export default {
   example: "imyfone --text 'Halo selamat pagi' atau imyfone --search naruto",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedText = ctx.quoted?.text || ctx.quoted?.body || "";
     try {

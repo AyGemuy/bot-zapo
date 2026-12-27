@@ -8,8 +8,8 @@ export default {
   async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Wudysoft";
-      const botFooter = app.config?.footer || "– Wudysoft • Multi-Device";
+      const botName = app.config?.name || "bot-zapo";
+      const botFooter = app.config?.footer || "– bot-zapo • Multi-Device";
       const botContext = app.config?.utils?.contextInfo || {};
       const args = ctx.args || [];
       const mode = (args[0] || "").toLowerCase();

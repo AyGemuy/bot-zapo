@@ -281,7 +281,7 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
       }
     };
     if (typeof ctx.send.cta === "function")
-      return await ctx.send.cta(sellText, "Wudysoft • Shop System", buttons, options);
+      return await ctx.send.cta(sellText, "bot-zapo • Shop System", buttons, options);
     return await ctx.send.to(
       ctx.id,
       {
@@ -368,7 +368,7 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
       }
     };
     if (typeof ctx.send.cta === "function")
-      return await ctx.send.cta(buyText, "Wudysoft • Shop System", buttons, options);
+      return await ctx.send.cta(buyText, "bot-zapo • Shop System", buttons, options);
     return await ctx.send.to(
       ctx.id,
       {
@@ -507,7 +507,7 @@ export default {
         }
       };
       if (typeof ctx.send.cta === "function")
-        return await ctx.send.cta(bodyText, "Wudysoft • Shop System", buttons, options);
+        return await ctx.send.cta(bodyText, "bot-zapo • Shop System", buttons, options);
       return await ctx.send.to(
         ctx.id,
         {

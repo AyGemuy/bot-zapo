@@ -419,7 +419,7 @@ async function handleCraftAction(sock, ctx, msg, sender, rawText) {
     }
   };
   if (typeof ctx.send.cta === "function")
-    return await ctx.send.cta(successText, "Wudysoft • Workshop", buttons, options);
+    return await ctx.send.cta(successText, "bot-zapo • Workshop", buttons, options);
   return await ctx.send.to(
     ctx.id,
     {
@@ -537,7 +537,7 @@ export default {
         }
       };
       if (typeof ctx.send.cta === "function")
-        return await ctx.send.cta(bodyText, "Wudysoft • Workshop", buttons, options);
+        return await ctx.send.cta(bodyText, "bot-zapo • Workshop", buttons, options);
       return await ctx.send.to(
         ctx.id,
         {

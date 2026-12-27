@@ -147,7 +147,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Combot Stickers`;
       const authorName = app.config?.author?.name || "Combot Stickers";
       const userName = ctx.pushname || ctx.sender.split("@")[0];

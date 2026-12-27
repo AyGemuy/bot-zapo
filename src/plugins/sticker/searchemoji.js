@@ -120,7 +120,7 @@ export default {
       const { flags, cleanPrompt: initialPrompt } = parseFlags(rawText);
       const cleanPrompt = initialPrompt || quotedText;
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const authorName = app.config?.author?.name || "SearchEmoji";
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;

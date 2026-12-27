@@ -476,7 +476,7 @@ async function sendCTA(
   targetId,
   { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const finalFooter = footer || `${botName} • Bomberman Mines`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;

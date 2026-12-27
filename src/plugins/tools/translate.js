@@ -42,7 +42,7 @@ export default {
   example: 'translate en Halo dunia atau translate --to en --text "Halo dunia"',
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
     try {

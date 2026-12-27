@@ -106,7 +106,7 @@ for (const f of catalog.filter(x => !x.covered && !x.required.some(r => NEEDS_SE
   }
   [name, ...aliases].forEach(n => taken.add(n));
   files.add(rel);
-  const primary = pickPrimary(f);
+  const primary = f.cat === "download" && f.params.includes("url") ? "url" : pickPrimary(f);
   const spec = {
     id: f.id,
     name,

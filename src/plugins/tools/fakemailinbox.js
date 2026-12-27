@@ -7,7 +7,7 @@ export default {
   example: "fakemailinbox <mail_id>",
   async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       const mailId = (ctx.query || ctx.args?.[0] || "").trim();

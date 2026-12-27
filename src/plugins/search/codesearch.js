@@ -108,7 +108,7 @@ export default {
   example: "codesearch aygemuy atau codesearch --select 1",
   async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;

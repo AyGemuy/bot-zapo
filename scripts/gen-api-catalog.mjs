@@ -1,4 +1,4 @@
-// Membangun scripts/api-catalog.json dari kode sumber pages/api milik wudysoft (analisis statis AST).
+// Membangun scripts/api-catalog.json dari kode sumber pages/api milik bot-zapo (analisis statis AST).
 // Format route baru: `export default { name, category, required, optional, options, methods, path, async execute({req,res,...params}) }`
 // → metadata dibaca dari literal objek; bentuk respons dari res.status(200).json(...) di dalam execute.
 //   node scripts/gen-api-catalog.mjs <folder pages/api> [keluaran=scripts/api-catalog.json] [folder plugins=plugins]

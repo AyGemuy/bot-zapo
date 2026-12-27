@@ -79,8 +79,8 @@ Balas (reply) media dan tentukan format tujuan konversi.
               url: downloadUrl
             },
             {
-              packname: app.config?.name || "Wudysoft Bot",
-              author: app.config?.author?.name || "Wudysoft"
+              packname: app.config?.name || "bot-zapo",
+              author: app.config?.author?.name || "bot-zapo"
             }
           )
           .catch(() => null);

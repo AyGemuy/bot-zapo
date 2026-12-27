@@ -1,4 +1,5 @@
 import path from "node:path";
+import { dedupeWm } from "@/ui/brand.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 
@@ -585,7 +586,7 @@ class BaseBuilder {
     if (typeof footer !== "string") {
       throw new TypeError("Footer must be a string");
     }
-    this._footer = brand.normFooter(footer); // "Wudysoft • Shop" lama → ikut nama bot saat ini
+    this._footer = brand.normFooter(footer); // "bot-zapo • Shop" lama → ikut nama bot saat ini
     return this;
   }
   setContextInfo(obj) {
@@ -1394,6 +1395,7 @@ class Button extends BaseBuilder {
   }
   async send(jid, { noStyle, buttonFormat, ...options } = {}) {
     if (noStyle !== undefined) this._noStyle = Boolean(noStyle);
+    this._body = dedupeWm(this._body, this._footer);
     if (formatOf(buttonFormat) === "legacy") {
       const v2 = this._asLegacy();
       if (v2) return v2.send(jid, { ...options, buttonFormat: "legacy" });
@@ -1669,6 +1671,7 @@ class ButtonV2 extends BaseBuilder {
   }
   async send(jid, { buttonFormat, ...options } = {}) {
     if (this._buttons.length < 1) throw new Error("ButtonV2 requires at least one button");
+    this._body = dedupeWm(this._body, this._footer);
     if (formatOf(buttonFormat) === "cta") {
       const card = await this._asInteractive();
       return card.send(jid, { ...options, buttonFormat: "cta" });

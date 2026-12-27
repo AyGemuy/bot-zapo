@@ -57,7 +57,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const { flags, cleanPrompt } = parseFlags(rawText);
       async function sendVideoResult(detail) {
         const sources = detail.media?.sources || [];

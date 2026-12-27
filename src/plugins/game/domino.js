@@ -111,7 +111,7 @@ async function sendCTA(
   targetId,
   { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const finalFooter = footer || `${botName} • Domino Arena`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -362,7 +362,7 @@ function genDominoBoardHTML(
   let playersHTML = "";
   players.forEach(p => {
     const isBot = p.id.includes("BOT");
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const rawName = isBot ? `🤖 ${botName}` : app.db?.user?.[p.id]?.name || p.id.split("@")[0];
     const cleanName = rawName.length > 13 ? rawName.slice(0, 11) + ".." : rawName;
     const isTurn = p.id === currentTurn;
@@ -632,7 +632,7 @@ async function sendPrivHandCTA(sock, ctx, playerJid, session, gameChatId, prefix
     const isMyTurn = session.turn === playerJid;
     const left = session.leftEnd;
     const right = session.rightEnd;
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const { buffer: imgBuffer } = await renderHtmlToImage(generateDominoHTML(cards));
     const choiceRows = cards.map((c, idx) => {
       const playable = canPlay(c, left, right) && isMyTurn;
@@ -700,7 +700,7 @@ async function announceGameState(sock, ctx, chatId, session, extraNote = "", pre
   const boardStr = session.board.map(c => `[${c}]`).join("-");
   let playersListStr = "";
   const mentions = [];
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   session.players.forEach((p, idx) => {
     const isBot = p.id.includes("BOT");
     const nameStr = isBot ? `🤖 ${botName}` : `@${p.id.split("@")[0]}`;
@@ -1170,7 +1170,7 @@ async function startMultiGame(sock, ctx, chatId, playerIds, isBot = false, prefi
       await sendPrivHandCTA(sock, ctx, p.id, app.db.domino[chatId], chatId, prefix);
     }
   }
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const startNote = `🎯 Giliran Pertama: ${firstTurn.includes("BOT") ? `🤖 ${botName}` : `@${firstTurn.split("@")[0]}`}`;
   await announceGameState(sock, ctx, chatId, app.db.domino[chatId], startNote, prefix);
   if (firstTurn.includes("BOT")) {

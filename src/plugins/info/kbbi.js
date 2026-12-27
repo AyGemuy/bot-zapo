@@ -142,7 +142,7 @@ function genKbbiCanvasHtml(item) {
     }
 
     <div class="footer">
-      <span>Wudysoft KBBI Canvas Engine</span>
+      <span>bot-zapo KBBI Canvas Engine</span>
       <span>Leksikografi Resmi Indonesia</span>
     </div>
   </div>
@@ -159,7 +159,7 @@ export default {
   example: "kbbi ubi\nkbbi merdeka --audio\nkbbi ada ubi ada talas --card",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
     try {

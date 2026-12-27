@@ -29,7 +29,7 @@ export default {
     try {
       const rawArgs = ctx.args || [];
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • SaveTube Downloader`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const textToSearch = rawArgs.join(" ") + " " + (ctx.quoted?.text || "");

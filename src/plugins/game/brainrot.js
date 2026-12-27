@@ -10,7 +10,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildBrainrotHtml(charImage, characters = [], status = "GUESS THE MEME") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const isSolved = status === "SOLVED";
   const optionsHtml = characters
     .map(
@@ -355,7 +355,7 @@ _Silakan dengarkan audio kembali dan coba tebak karakter lainnya!_`;
   async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.pushName || ctx.sender.split("@")[0];

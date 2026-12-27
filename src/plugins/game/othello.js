@@ -21,7 +21,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildOthelloHtml(game, statusText = "PLAYING") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const board = game.board || [];
   const legalMoves = getLegalMoves(board, game.turn);
   let gridCells = "";
@@ -217,7 +217,7 @@ async function sendNeoxrOthello(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const defaultBanner =
     app.config?.media?.banner1 ||
     app.config?.media?.banner2 ||
@@ -478,7 +478,7 @@ ${rewardText ? `🎁 *Reward:* ${rewardText}\n\n` : ""}_Ketik \`.othello\` untuk
 
 async function sendOthelloBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
   const prefix = ctx?.prefix || ".";
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const currentTurnJid =
     game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid || "UNKNOWN";
@@ -568,7 +568,7 @@ export default {
   },
   async execute({ sock, ctx, msg }) {
     try {
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";

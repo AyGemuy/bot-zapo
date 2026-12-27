@@ -49,7 +49,7 @@ function parsePayload(str) {
 }
 export default {
   name: "api",
-  aliases: ["runapi", "wudysoft", "wudyapi"],
+  aliases: ["runapi", "bot-zapo", "wudyapi"],
   description: "Menjalankan API Wudysoft dengan Auto Select Format Sesuai Respon Asli",
   category: "Owner",
   async execute({ sock, ctx, msg }) {

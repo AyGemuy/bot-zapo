@@ -153,7 +153,7 @@ Hubungan asmara semakin harmonis.
       const senderJid = ctx.sender;
       const senderNum = senderJid.split("@")[0];
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Relationship`;
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();

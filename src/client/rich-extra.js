@@ -191,7 +191,7 @@ P.addAddonAction = function (type, primitives, alignment = "END") {
   this._sections.push(sec("AddonAction", primitives));
   const last = this._sections.at(-1).view_model;
   last.__typename = "GenAIAddonActionLayoutViewModel"; last.addon_action_type = type; last.addon_action_alignment = alignment;
-  return unified(this);
+  return this; // tidak memaksa unified: pada format native dilewati, sama seperti .ping
 };
 P.addCopyAction = function (text, label, alignment = "END") { return this.addAddonAction("COPY_TO_CLIPBOARD", [md(String(label ?? text))], alignment); };
 P.addSuggestPrompts = function (suggestions, opts = {}) {
@@ -199,7 +199,7 @@ P.addSuggestPrompts = function (suggestions, opts = {}) {
   this._botMeta = { ...(this._botMeta ?? {}), suggestedPromptMetadata: { suggestedPrompts: suggestions.map(String), ...(opts.selectedPromptIndex != null ? { selectedPromptIndex: opts.selectedPromptIndex } : {}), ...(opts.selectedPromptId != null ? { selectedPromptId: String(opts.selectedPromptId) } : {}) } };
   this._sections.push(sec("ActionRow", suggestions.map(s => pill(String(s)))));
   note(this, `💡 ${suggestions.join(" • ")}`);
-  return unified(this);
+  return this;
 };
 P.addSources = function (sources = []) {
   if (!Array.isArray(sources) || !sources.length) throw new Error("addSources requires at least one source");

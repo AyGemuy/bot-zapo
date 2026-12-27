@@ -340,7 +340,7 @@ async function sendHeroCTA(
   targetId,
   { text, footer, buttons = [], imageBuffer = null, mentions = [] }
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const finalFooter = footer || `${botName} • Master Soul Card`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;

@@ -13,7 +13,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildShipHtml(game, statusText = "RADAR SCANNING") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const p1 = game.player1;
   const p2 = game.player2 || {
     name: "Menunggu Lawan...",
@@ -310,7 +310,7 @@ async function sendNeoxrBattleship(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const defaultBanner =
     app.config?.media?.banner1 ||
     app.config?.media?.banner2 ||
@@ -559,7 +559,7 @@ _Coba atur strategi baru dengan mengetik \`.battleship bot\`_`;
 
 async function sendRadarBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
   const prefix = ctx?.prefix || ".";
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const currentTurnJid = game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
   const buttons = [
@@ -664,7 +664,7 @@ export default {
   },
   async execute({ sock, ctx, msg }) {
     try {
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const senderJid = ctx.sender || msg?.key?.participant;

@@ -26,7 +26,7 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       if (!text && !isMedia) {
         return ctx.reply(
           `🔞 *PORNWORKS AI GENERATOR & UNDRESS*\n\n` +

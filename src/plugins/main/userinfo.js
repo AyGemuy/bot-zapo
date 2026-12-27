@@ -19,8 +19,8 @@ export default {
   async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
-      const botFooter = app.config?.footer || "Wudysoft • Multi-Device";
+      const botName = app.config?.name || "bot-zapo";
+      const botFooter = app.config?.footer || "bot-zapo • Multi-Device";
       const channelUrl =
         app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
       let targetJid = ctx.sender;

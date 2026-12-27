@@ -121,7 +121,7 @@ Contoh: ${p}bratvid halo semua --animasi huruf --warna merah --latar hitam`);
     try {
       await ctx.react("⏳");
       const meta = {
-        packname: flags.pack || pack || app.config?.name || "Wudysoft Bot",
+        packname: flags.pack || pack || app.config?.name || "bot-zapo",
         author: flags.author || author || app.config?.author?.name || "Brat Maker",
         categories: flags.emojis ? String(flags.emojis).split(",") : ["🟩"]
       };

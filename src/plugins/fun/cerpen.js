@@ -26,7 +26,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Wudysoft";
+      const botName = app.config?.name || "bot-zapo";
       if (typeof ctx.react === "function") await ctx.react("📖");
       const { flags, cleanPrompt } = parseFlags(rawText, {
         alias: { title: ["judul", "name"], category: ["kategori", "cat"], token: ["token_jwt"] }

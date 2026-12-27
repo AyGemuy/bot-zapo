@@ -43,7 +43,7 @@ function getAnswerId(input) {
   return null;
 }
 async function sendAkiQ(sock, ctx, chatId, session, quotedMsg, prefix = ".") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const botFooter = app.config?.footer || `${botName} • Mini Games`;
   const choices =
     session.choices && session.choices.length > 0
@@ -315,7 +315,7 @@ Waktu bermain Akinator telah habis karena tidak ada respon.`;
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const chatId = ctx.id;
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Mini Games`;
       initDB();
       if (

@@ -421,7 +421,7 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
         }
       };
       if (typeof ctx.send.cta === "function")
-        return await ctx.send.cta(text, "Wudysoft • Armory", buttons, options);
+        return await ctx.send.cta(text, "bot-zapo • Armory", buttons, options);
       return await ctx.send.to(
         ctx.id,
         {
@@ -494,7 +494,7 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
         }
       };
       if (typeof ctx.send.cta === "function")
-        return await ctx.send.cta(text, "Wudysoft • Armory", buttons, options);
+        return await ctx.send.cta(text, "bot-zapo • Armory", buttons, options);
       return await ctx.send.to(
         ctx.id,
         {
@@ -653,7 +653,7 @@ export default {
         }
       };
       if (typeof ctx.send.cta === "function")
-        return await ctx.send.cta(bodyText, "Wudysoft • Armory Management", buttons, options);
+        return await ctx.send.cta(bodyText, "bot-zapo • Armory Management", buttons, options);
       return await ctx.send.to(
         ctx.id,
         {

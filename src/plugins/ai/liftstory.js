@@ -82,7 +82,7 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • LiftStory AI`;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const isListReq =

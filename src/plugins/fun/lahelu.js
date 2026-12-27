@@ -23,7 +23,7 @@ async function callLaheluApi(action, params = {}) {
   return res?.data;
 }
 async function sendLaheluHelpMenu(sock, ctx, chatId, quotedMsg, prefix = ".") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footer = app.config.footer || app.config?.footer || `_${botName}_`;
   const bannerImage =
     app.config?.media?.banner1 ||
@@ -136,7 +136,7 @@ export default {
     "lahelu --user wolvies",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";

@@ -413,7 +413,7 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
     }
   };
   if (typeof ctx.send.cta === "function")
-    return await ctx.send.cta(successText, "Wudysoft • Vitality Recovery", buttons, options);
+    return await ctx.send.cta(successText, "bot-zapo • Vitality Recovery", buttons, options);
   return await ctx.send.to(
     ctx.id,
     {
@@ -539,7 +539,7 @@ export default {
         }
       };
       if (typeof ctx.send.cta === "function")
-        return await ctx.send.cta(menuText, "Wudysoft • Recovery Center", buttons, options);
+        return await ctx.send.cta(menuText, "bot-zapo • Recovery Center", buttons, options);
       return await ctx.send.to(
         ctx.id,
         {

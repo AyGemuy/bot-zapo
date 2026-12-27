@@ -12,7 +12,7 @@ const IMG_RE = /\.(jpe?g|png|webp|gif|bmp)$/i;
 // UI panggilan (VoIP): panel tombol interaktif + notifikasi panggilan masuk ke owner.
 
 function FOOTER() {
-  return app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
+  return app.config?.footer || app.config?.watermark || "– bot-zapo • Multi-Device";
 }
 
 function digits(s) {

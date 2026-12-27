@@ -34,7 +34,7 @@ export default {
     try {
       await ctx.react("⏳");
       const meta = {
-        packname: pack || app.config?.name || "Wudysoft Bot",
+        packname: pack || app.config?.name || "bot-zapo",
         author: author || app.config?.author?.name || "Text Sticker"
       };
       const sticker = animated

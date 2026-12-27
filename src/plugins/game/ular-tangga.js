@@ -179,7 +179,7 @@ async function sendCTA(
   targetId,
   { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const finalFooter = footer || `${botName} • Ular Tangga Arena`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -787,7 +787,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
 
 async function startGame(sock, ctx, chatId, playerList, isBot = false) {
   clearSession(chatId);
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const players = [];
   playerList.forEach((item, idx) => {
     const pId = typeof item === "string" ? item : item.id;
@@ -870,7 +870,7 @@ export default {
       const rawText = (ctx.query || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const bannerImage = BG_IMAGE_URL;
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const rawBotJid = sock?.user?.id || sock?.user?.jid || "";
       const botJid = rawBotJid.includes(":")
         ? `${rawBotJid.split(":")[0]}@s.whatsapp.net`

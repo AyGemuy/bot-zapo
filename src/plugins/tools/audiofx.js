@@ -84,7 +84,7 @@ export default {
   description: "Audio Effect Studio & Voice Changer via Buffer FFmpeg Engine",
   category: "Tools",
   async execute({ sock, ctx, msg, args, prefix, query }) {
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const sessionKey = `${ctx.chat}_${ctx.senderNumber || ctx.sender}`;
     const rawEffectInput = (args[0] || query || "").trim();

@@ -22,6 +22,17 @@ const wide = t => sc(t).split("").join(" ");
 const spacedUp = t => String(t).toUpperCase().split("").join(" ");
 
 const VARIANTS = {
+  // tanpa bingkai samping & baris pendek: tidak berantakan saat teks turun baris di HP
+  rapi: {
+    short: true,
+    kv: (k, v) => `▸ ${k[0].toUpperCase()}${k.slice(1)} : ${v}`,
+    block: (title, rows) => [`*${title.toUpperCase()}*`, ...rows].join("\n")
+  },
+  ringkas: {
+    short: true,
+    kv: (k, v) => `${k[0].toUpperCase()}${k.slice(1)}: *${v}*`,
+    block: (title, rows) => [`── ${title.toUpperCase()} ──`, ...rows].join("\n")
+  },
   welcome: {
     bolt: true,
     kv: (k, v) => `${k[0].toUpperCase()}${k.slice(1)}  › ${v}`,
@@ -126,7 +137,7 @@ function uptime(sec) {
 }
 
 function variantText(name, { vars, user, bot, total, prefix }) {
-  const { block, mono: isMono, kv, caps, join = b => b.join("\n\n") } = VARIANTS[name];
+  const { block, mono: isMono, kv, caps, short, join = b => b.join("\n\n") } = VARIANTS[name];
   // gaya terminal memakai blok monospace sehingga titik dua bisa sejajar
   const row = (k, v) => (kv ? kv(k, v) : isMono ? `${k.padEnd(8)}: ${v}` : `${sc(k)} : ${v}`);
   const now = new Date().toLocaleString("id-ID", {
@@ -135,6 +146,12 @@ function variantText(name, { vars, user, bot, total, prefix }) {
     timeZone: app.config?.timezone || "Asia/Jakarta"
   });
   const hello = `⌥ Halo @${user.num}, ${vars.greeting.toLowerCase()} di *${bot.name}*, asisten pintar WhatsApp kamu. Siap membantu kapan saja dengan fitur yang cepat, simpel & lengkap.`;
+  if (short) {
+    const up = uptime(process.uptime()).replace(/^0h /, "").replace(/^0j /, "");
+    const info = [row("nama", bot.name), row("versi", `v${bot.version}`), row("fitur", total), row("prefix", prefix), row("aktif", up)];
+    const me = [row("nama", user.name), row("akses", user.status), row("limit", user.limit), row("level", user.level)];
+    return [`Halo @${user.num} 👋\n${vars.greeting.replace(/^\w/, c => c.toUpperCase())}!`, block("Bot", info), block("Kamu", me), `Ⓛ limit · Ⓟ premium · Ⓞ owner`].join("\n\n");
+  }
   const blocks = [
     [
       "info bot",

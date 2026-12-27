@@ -195,7 +195,7 @@ const SAMPLE = {
   greeting: "selamat malam",
   user: "@628123456789",
   name: "Budi",
-  bot: "Wudysoft",
+  bot: "bot-zapo",
   version: "1.0.0",
   prefix: ".",
   runtime: "2 jam 14 menit",
@@ -204,7 +204,7 @@ const SAMPLE = {
   limit: 25,
   level: 7,
   status: "Premium",
-  footer: "Wudysoft Bot",
+  footer: "bot-zapo",
   date: "29/11/2026",
   time: "21.00 WIB"
 };
@@ -257,6 +257,8 @@ function bindVariant() {
 
 const readMenu = () => ({
   variant: D.menu.variant,
+  compose: D.menu.compose,
+  textIn: D.menu.textIn,
   mode: $("#mMode .on")?.dataset.v,
   listTitle: $("#m_listTitle").value,
   listHeading: $("#m_listHeading").value,
@@ -514,7 +516,7 @@ function bind() {
   );
   $("#tplUse").onclick = async () => {
     if (!tplPick) return;
-    const body = { ...readMenu(), style: tplPick, variant: "custom" };
+    const body = { ...readMenu(), style: tplPick, variant: "custom", compose: false, textIn: "body" };
     const r = await run(
       () => api("/api/custom/menu", { method: "POST", body }),
       "Template menu dipakai"

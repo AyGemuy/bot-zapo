@@ -44,7 +44,7 @@ function normalizeZodiac(name) {
   return zMap[name.toLowerCase()] || name.toLowerCase();
 }
 async function sendPrimbonCta(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const options = {
     jid: targetJid,
     to: targetJid,
@@ -124,7 +124,7 @@ export default {
   async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx?.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const textFromArgs = (ctx?.query || ctx?.args?.join(" ") || "").trim();
       const textFromQuoted = (
         ctx?.quoted?.text ||

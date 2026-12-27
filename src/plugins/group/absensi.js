@@ -177,7 +177,7 @@ async function sendAbsenCtaHelper(
   buttonTitle = "Menu Presensi",
   quotedMsg = null
 ) {
-  const botName = app.config?.name || "Wudysoft";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = app.config?.footer || `${botName} • Attendance System`;
   const buttons = [
     {

@@ -47,7 +47,7 @@ export default {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Cosmicup AI`;
       if (!rawText) {
         const helpText = `–  *C O S M I C U P  A I*

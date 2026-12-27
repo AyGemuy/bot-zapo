@@ -79,7 +79,7 @@ export default {
   async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Syntax Highlighter`;
       const supportedLanguages = [
         "javascript",

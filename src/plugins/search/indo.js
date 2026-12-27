@@ -149,7 +149,7 @@ export default {
       }
       const { flags, cleanPrompt } = parseFlags(rawText);
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Wudysoft";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Cecan Gallery`;
       const categoryArg = (flags.category || cleanPrompt || "").toLowerCase().trim();
       const cecanDb = await fetchCecanData();

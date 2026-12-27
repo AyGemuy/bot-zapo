@@ -26,7 +26,7 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Image-to-Image AI`;
       if (!text && !isMedia) {
         const guideText = `–  *I M A G E  T O  I M A G E*

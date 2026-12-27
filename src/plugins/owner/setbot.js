@@ -208,7 +208,7 @@ export default {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.command || ctx.cmd || "setbot").toLowerCase();
-      const botName = app.config?.name || "Wudysoft";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${botName} • Bot Control Panel`;
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

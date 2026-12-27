@@ -9,7 +9,7 @@ export const RT = {
   logTheme: "", // "" = trending
   consoleWidth: 0, // 0 = otomatis
   noColor: false,
-  botName: "WUDYSOFT",
+  botName: "BOT-ZAPO",
   // plugin
   pluginWatch: true,
   loaderWatch: "chokidar", // "chokidar" (utama, cadangan fs.watch) | "fs" (hanya fs.watch bawaan Node)

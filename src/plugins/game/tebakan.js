@@ -42,7 +42,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildTebakShowcase(gameName, rawImage, clue, question, status = "QUESTION", answer = "") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
   const statusColor = isCorrect ? "#10b981" : isTimeout ? "#ef4444" : "#38bdf8";
@@ -263,7 +263,7 @@ async function sendNeoxrTebak(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const defaultBanner =
     app.config?.media?.banner1 ||
@@ -503,7 +503,7 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const chatId = ctx.id;
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = `${app.config?.footer || botName}`;
       const userName = ctx.pushname || ctx.pushName || ctx.sender.split("@")[0];
       initDB();

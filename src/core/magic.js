@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseFlags } from "@/helper/utils/util.js";
 import httpClient from "@/core/http.js";
+import { extractLinks } from "@/core/link-input.js";
 
 import { TtlMap } from "@/helper/ttlmap.js";
 // "Magic" — fungsi pintar yang otomatis tersedia di ctx (dan dipakai handler untuk opsi deklaratif plugin).
@@ -13,7 +14,6 @@ import { TtlMap } from "@/helper/ttlmap.js";
 // Opsi deklaratif (dicek handler SEBELUM execute): owner, admin, botAdmin, group, private, premium, limit, register,
 // nsfw, cooldown(dtk), plus yang baru → needs, args, timeout(dtk), retry.
 
-const URL_RE = /https?:\/\/[^\s<>"')\]]+/gi;
 
 const NUM_RE = /(?<![\w.])-?\d+(?:[.,]\d+)?(?![\w])/;
 
@@ -167,7 +167,7 @@ function installMagic(ctx, { sock, app } = {}) {
     return Math.min(max, Math.max(min, v));
   };
   /** Semua URL pada teks perintah + teks yang di-reply. */
-  ctx.urls = () => [...new Set(`${text()} ${ctx.quoted?.text ?? ""}`.match(URL_RE) || [])];
+  ctx.urls = () => extractLinks(`${text()} ${ctx.quoted?.text ?? ""}`);
   ctx.url = () => ctx.urls()[0] ?? null;
   /**
    * Flag bertipe + default dalam satu panggilan:  const f = ctx.flags({ v: 65, hd: false, scale: 2, style: "" })

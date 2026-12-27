@@ -76,7 +76,7 @@ export default {
   example: "ktp Joko Widodo atau ktp --nama 'Budi Santoso' --model 2 atau reply foto dengan .ktp",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();

@@ -163,7 +163,7 @@ function genLyricsHtml(song, lyricsText) {
       ${formattedLyrics}
     </div>
     <div class="footer">
-      <span>Wudysoft Bot Engine • Genius Media Canvas</span>
+      <span>bot-zapo Engine • Genius Media Canvas</span>
       <span>Verified Music Archive</span>
     </div>
   </div>

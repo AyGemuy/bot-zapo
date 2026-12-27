@@ -18,7 +18,7 @@ export default {
     "• Cari: .anime One Piece\n• Detail & Episode: .anime --id 426\n• Stream Episode: .anime --stream 312514\n• Populer: .anime --popular\n• Cuplikan FYP: .anime --fyp",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • Animein Stream Engine`;
     const targetChat = ctx.chat || ctx.id;
     try {

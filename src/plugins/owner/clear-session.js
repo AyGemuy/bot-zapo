@@ -124,7 +124,7 @@ export default {
         : rawSender;
       const userNumber = senderJid.split("@")[0].replaceAll(/\D/g, "");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
-      const botName = app.config?.name || "Wudysoft";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Session Maintenance Dispatcher`;
       if (cancelId) {
         ctx.react?.("🗑️");

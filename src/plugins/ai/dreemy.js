@@ -29,7 +29,7 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Dreemy AI`;
       if (!text && !isMedia) {
         const guideText = `–  *D R E E M Y  A I*

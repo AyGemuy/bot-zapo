@@ -831,7 +831,8 @@ function buildShell(main) {
   main.classList.add("wrap", "app-main");
   main.tabIndex = -1;
   main.after(foot);
-  document.body.append(skip, bar, header, ...sb.children, dock, search, pop, fab);
+  document.body.append(skip, bar, header, ...sb.children, dock, search, pop);
+  header.querySelector(".hd-tools").prepend(fab); // di header agar tidak menutupi isi halaman
 
   /* sidebar */
   const panel = $("#sb"),
@@ -1229,3 +1230,76 @@ function initAuth() {
 // Mulai segera bila DOM siap; jika tidak, tunggu DOMContentLoaded (uji dispatch manual → dijaga __wbInit).
 if (document.readyState !== "loading") layout();
 document.addEventListener("DOMContentLoaded", layout);
+
+/* ---------- kemudahan pakai (semua halaman dashboard) ---------- */
+{
+  const FOLD = ["/appearance", "/events", "/settings", "/profile", "/features", "/media", "/vault"];
+  const opened = new Map(); // judul kartu → terbuka?
+  const mobile = matchMedia("(max-width: 700px)");
+
+  // Tabel: beri label kolom di tiap sel supaya di HP tampil sebagai kartu.
+  const tables = () => {
+    for (const t of document.querySelectorAll(".tw table")) {
+      const head = [...t.querySelectorAll("thead th")].map(th => th.textContent.trim());
+      if (!head.length) continue;
+      t.classList.add("rtab");
+      for (const tr of t.querySelectorAll("tbody tr"))
+        [...tr.children].forEach((td, i) => {
+          if (td.colSpan === 1 && td.dataset.label !== (head[i] ?? "")) td.dataset.label = head[i] ?? "";
+        });
+    }
+  };
+  // Input tanpa label: pakai placeholder / pilihan pertama sebagai nama.
+  const labels = () => {
+    for (const el of document.querySelectorAll("input, select, textarea")) {
+      if (el.type === "hidden" || el.labels?.length || el.getAttribute("aria-label")) continue;
+      const name = el.placeholder || el.title || el.options?.[0]?.textContent || el.name || el.id;
+      if (name) el.setAttribute("aria-label", name.trim());
+    }
+  };
+  // Halaman panjang: kartu bisa dilipat; di HP hanya kartu pertama yang terbuka.
+  const fold = () => {
+    if (!FOLD.includes(location.pathname)) return;
+    const cards = [...document.querySelectorAll("main .card.kc")];
+    if (cards.length < 3) return;
+    cards.forEach((card, i) => {
+      const head = card.querySelector(":scope > .kc-head");
+      const title = head?.querySelector("h3")?.textContent;
+      if (!title) return;
+      const open = opened.get(title) ?? (!mobile.matches || i === 0);
+      card.classList.toggle("folded", !open);
+      head.setAttribute("aria-expanded", String(open));
+      if (head.dataset.fold) return;
+      head.dataset.fold = "1";
+      head.tabIndex = 0;
+      head.setAttribute("role", "button");
+      const flip = e => {
+        if (e.target.closest("button, a, input, select, label")) return;
+        const now = card.classList.contains("folded");
+        opened.set(title, now);
+        card.classList.toggle("folded", !now);
+        head.setAttribute("aria-expanded", String(now));
+      };
+      head.addEventListener("click", flip);
+      head.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          flip(e);
+        }
+      });
+    });
+  };
+  let queued = false;
+  const enhance = () => {
+    queued = false;
+    tables();
+    labels();
+    fold();
+  };
+  new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(enhance);
+  }).observe(document.body, { childList: true, subtree: true });
+  enhance();
+}

@@ -8,7 +8,7 @@ export default {
     const rawArgs = ctx.args || [];
     const url = rawArgs.find(arg => /https?:\/\/(www\.)?(twitter\.com|x\.com)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • Twitter Downloader`;
     if (!url) {
       return ctx.reply(`–  *T W I T T E R*

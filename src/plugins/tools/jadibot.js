@@ -113,7 +113,7 @@ export default {
       targetNum = "62" + targetNum.slice(1);
     }
     const targetPrivateJid = `${targetNum}@s.whatsapp.net`;
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • Jadibot Manager`;
     if (["clean", "cleansession", "cs"].includes(subCmd) || command === "cleanbot") {
       let cleanTarget = targetNum;

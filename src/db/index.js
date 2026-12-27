@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { defaultInventory, ensure as rpgEnsure } from "@/rpg/core.js";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import Database from "@/db/sqlite.js";
 import chalk from "chalk";
@@ -13,52 +14,43 @@ const DATA_DIR = DATA;
 const DB_PATH = path.join(DATA_DIR, "database.json"); // hanya untuk impor data lama (npm run migrate)
 const SQLITE_PATH = path.join(DATA_DIR, "database.sqlite");
 let turso = null;
-let tursoBroken = false; // Turso dikonfigurasi tapi klien gagal dibuat
 let isTableReady = false;
 let writeTimeout = null;
 let retryTimeout = null;
 const RETRY_CONFIG = {
-  MAX_ATTEMPTS: 3,
-  BASE_DELAY: 1500,
-  isRetrying: false,
-  pendingData: null
+  MAX_ATTEMPTS: 3
 };
 
+let tursoUrl = null;
+function tursoConfigured() {
+  const c = app.config?.turso ?? {};
+  return Boolean(c.url && (c.token || c.url.startsWith("file:")) && c.enabled !== false);
+}
 function getTursoClient() {
-  if (turso) return turso;
-  const config = { ...(app.config?.turso ?? {}) };
-  if (
-    !config.url ||
-    (!config.token && !config.url.startsWith("file:")) ||
-    config.enabled === false
-  ) {
-    return null;
-  }
+  if (!tursoConfigured()) return null;
+  const config = { ...app.config.turso };
+  if (turso && tursoUrl === config.url) return turso;
   try {
-    tursoBroken = false;
+    tursoUrl = config.url;
+    isTableReady = false;
     turso = createClient({
       url: config.url,
       ...(config.token ? { authToken: config.token } : {})
     });
     return turso;
   } catch (err) {
-    if (!tursoBroken) console.error(chalk.red("[ TURSO CLIENT ERROR ]"), err.message);
-    tursoBroken = true;
+    console.error(chalk.red("[ TURSO CLIENT ERROR ]"), err.message);
     turso = null;
     return null;
   }
 }
 async function initTursoTable(client) {
   if (!client || isTableReady) return;
-  try {
-    await client.execute("CREATE TABLE IF NOT EXISTS bot_db (key TEXT PRIMARY KEY, value TEXT)"); // snapshot lama (hanya dibaca untuk impor)
-    await client.execute(
-      "CREATE TABLE IF NOT EXISTS rows (col TEXT NOT NULL, id TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (col, id))"
-    );
-    isTableReady = true;
-  } catch (err) {
-    console.error(chalk.red("[ TURSO TABLE INIT ERROR ]"), err.message);
-  }
+  await client.execute("CREATE TABLE IF NOT EXISTS bot_db (key TEXT PRIMARY KEY, value TEXT)"); // snapshot lama (hanya dibaca untuk impor)
+  await client.execute(
+    "CREATE TABLE IF NOT EXISTS rows (col TEXT NOT NULL, id TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (col, id))"
+  );
+  isTableReady = true;
 }
 
 /* ---------- penyimpanan lokal: SQLite per-baris (pengganti satu file JSON global) ----------
@@ -147,12 +139,8 @@ function readFromSqlite() {
   return out;
 }
 
-function writeToSqlite(data) {
-  const d = openSqlite(),
-    up = d.prepare(
-      "INSERT INTO rows (col, id, value) VALUES (?,?,?) ON CONFLICT(col,id) DO UPDATE SET value=excluded.value"
-    ),
-    del = d.prepare("DELETE FROM rows WHERE col=? AND id=?");
+/** app.db → Map "col\u0000id" -> JSON (satu baris per dokumen) */
+function snapshot(data) {
   const next = new Map();
   for (const [col, val] of Object.entries(data ?? {})) {
     if (val instanceof Map || val instanceof Set || typeof val === "function" || val === undefined)
@@ -167,6 +155,16 @@ function writeToSqlite(data) {
       if (j !== undefined) next.set("_meta\u0000" + col, j);
     }
   }
+  return next;
+}
+
+function writeToSqlite(data) {
+  const d = openSqlite(),
+    up = d.prepare(
+      "INSERT INTO rows (col, id, value) VALUES (?,?,?) ON CONFLICT(col,id) DO UPDATE SET value=excluded.value"
+    ),
+    del = d.prepare("DELETE FROM rows WHERE col=? AND id=?");
+  const next = snapshot(data);
   let changed = 0;
   d.transaction(() => {
     for (const [k, j] of next)
@@ -282,12 +280,18 @@ function DEFAULT_GROUP(jid = "") {
     nsfw: false
   };
 }
-/* ---------- Turso = sumber utama; SQLite lokal (data/database.sqlite) = fallback & cache ---------- */
+/* ---------- penyimpanan ----------
+   Turso dikonfigurasi : Turso satu-satunya penyimpanan data bot. Bila Turso error, data ditahan di memori (RAM)
+                         dan didorong ke Turso begitu tersambung lagi. Tidak ada berkas database lokal yang dibuat.
+   Turso tidak diisi    : SQLite lokal (data/database.sqlite), supaya data tidak hilang saat restart. */
 const remote = new Map(); // key -> value terakhir yang pasti ada di Turso
-let remoteFullSync = false; // true bila Turso sempat tak terjangkau → sinkron penuh saat tersambung lagi
+let loaded = false; // isi Turso sudah dibaca; sebelum itu TIDAK BOLEH menulis/menghapus di Turso
 let remoteState = "off"; // off | online | offline
+let lastError = "";
+let queue = Promise.resolve(); // penulisan diantrekan, tidak saling tumpang tindih
 const sep = "\u0000";
 const BATCH = 100;
+const RETRY_MS = 15e3;
 
 async function remoteLoad(client) {
   let lastErr;
@@ -321,118 +325,145 @@ function rowsToData(rows) {
 async function remoteFlush(client, next) {
   await initTursoTable(client);
   const stmts = [];
-  function up(c, i, v) {
-    return stmts.push({
-      sql: "INSERT INTO rows (col, id, value) VALUES (?,?,?) ON CONFLICT(col,id) DO UPDATE SET value=excluded.value",
-      args: [c, i, v]
-    });
-  }
-  function del(c, i) {
-    return stmts.push({ sql: "DELETE FROM rows WHERE col=? AND id=?", args: [c, i] });
-  }
-  if (remoteFullSync) {
-    const res = await client.execute("SELECT col, id FROM rows");
-    const have = new Set(res.rows.map(r => r.col + sep + r.id));
-    for (const k of have)
-      if (!next.has(k)) {
-        const [c, i] = k.split(sep);
-        del(c, i);
-      }
-    for (const [k, v] of next) {
+  for (const [k, v] of next)
+    if (remote.get(k) !== v) {
       const [c, i] = k.split(sep);
-      up(c, i, v);
+      stmts.push({
+        sql: "INSERT INTO rows (col, id, value) VALUES (?,?,?) ON CONFLICT(col,id) DO UPDATE SET value=excluded.value",
+        args: [c, i, v]
+      });
     }
-  } else {
-    for (const [k, v] of next)
-      if (remote.get(k) !== v) {
-        const [c, i] = k.split(sep);
-        up(c, i, v);
-      }
-    for (const k of remote.keys())
-      if (!next.has(k)) {
-        const [c, i] = k.split(sep);
-        del(c, i);
-      }
-  }
+  for (const k of remote.keys())
+    if (!next.has(k)) {
+      const [c, i] = k.split(sep);
+      stmts.push({ sql: "DELETE FROM rows WHERE col=? AND id=?", args: [c, i] });
+    }
   for (let i = 0; i < stmts.length; i += BATCH)
     await client.batch(stmts.slice(i, i + BATCH), "write");
   remote.clear();
   for (const [k, v] of next) remote.set(k, v);
-  remoteFullSync = false;
   return stmts.length;
+}
+
+/** gabungkan `src` ke `dst` per dokumen (dokumen di `src` menang) */
+function overlay(dst, src) {
+  for (const [col, val] of Object.entries(src)) {
+    if (val && typeof val === "object" && !Array.isArray(val))
+      dst[col] = Object.assign(dst[col] && typeof dst[col] === "object" ? dst[col] : {}, val);
+    else dst[col] = val;
+  }
+  return dst;
+}
+
+/* Embedded replica (Quickstart resmi @libsql/client): berkas lokal yang disinkronkan dari Turso, dipakai untuk MEMBACA.
+   Penulisan tetap lewat klien remote: pada mode replica paket libsql menjalankan query secara sinkron,
+   sehingga menulis lewat replica akan menahan event loop bot selama menunggu server. */
+const REPLICA_PATH = path.join(DATA_DIR, "turso-replica.db");
+let replica = null;
+async function readReplica() {
+  const c = app.config.turso;
+  if (c.replica === false || !/^(libsql|https?|wss?):/i.test(c.url)) return null;
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    replica ||= createClient({
+      url: pathToFileURL(REPLICA_PATH).href,
+      syncUrl: c.url,
+      authToken: c.token,
+      syncInterval: Number(c.syncInterval) || 60 // detik
+    });
+    await replica.sync();
+    const res = await replica.execute("SELECT col, id, value FROM rows");
+    return res.rows.map(r => ({ col: String(r.col), id: String(r.id), value: String(r.value) }));
+  } catch (e) {
+    console.warn(chalk.yellow(`[ TURSO REPLICA ] ${e.message} — membaca langsung dari server.`));
+    try {
+      replica?.close();
+    } catch {}
+    replica = null;
+    return null;
+  }
+}
+
+/** Baca Turso. Sekali jalan: pindahkan data lama (SQLite / database.json / snapshot) ke Turso. */
+async function loadRemote(client) {
+  const rows = (await readReplica()) ?? (await remoteLoad(client));
+  remote.clear();
+  for (const r of rows) remote.set(r.col + sep + r.id, r.value);
+  let data = rowsToData(rows);
+  const hasLocal = fs.existsSync(SQLITE_PATH);
+  let seed = null,
+    from = "";
+  if (hasLocal && sqliteCount() > 0 && (localDirty() || !rows.length)) {
+    seed = readFromSqlite();
+    from = "SQLite lokal";
+  } else if (!rows.length) {
+    try {
+      const r = await client.execute({ sql: "SELECT value FROM bot_db WHERE key = ?", args: ["data"] });
+      if (r.rows[0]?.value) {
+        seed = JSON.parse(r.rows[0].value);
+        from = "snapshot Turso lama";
+      }
+    } catch {}
+    if (!seed) {
+      seed = readLegacyJson();
+      from = "database.json";
+    }
+  }
+  if (seed) {
+    data = overlay(data, seed);
+    await remoteFlush(client, snapshot(data));
+    if (hasLocal) localDirty(false);
+    console.log(chalk.green(`[ DATABASE ] Data dari ${from} dipindah ke Turso (${remote.size} baris).`));
+  }
+  return data;
+}
+
+function markOffline(err) {
+  lastError = err?.message || String(err);
+  if (remoteState !== "offline")
+    console.warn(
+      chalk.yellow(`[ TURSO ERROR ] ${lastError} — sementara data ditahan di memori, dicoba lagi otomatis.`)
+    );
+  remoteState = "offline";
+  db.scheduleRetry();
+}
+
+async function flushRemote(payload) {
+  try {
+    const client = getTursoClient();
+    if (!client) throw new Error("klien Turso gagal dibuat");
+    if (!loaded) {
+      // Turso baru bisa dibaca setelah bot berjalan: isi Turso menang atas dokumen bawaan yang dibuat di memori
+      overlay(payload, await loadRemote(client));
+      loaded = true;
+    }
+    const n = await remoteFlush(client, snapshot(payload));
+    if (remoteState === "offline")
+      console.log(chalk.green(`[ TURSO ] Tersambung kembali, ${n} perubahan disinkronkan.`));
+    remoteState = "online";
+    lastError = "";
+    return true;
+  } catch (err) {
+    markOffline(err);
+    return false;
+  }
 }
 
 const db = {
   async read() {
-    const client = getTursoClient();
-    if (client) {
+    if (tursoConfigured()) {
       try {
-        let rows = await remoteLoad(client);
-        if (rows.length && localDirty()) {
-          // Turso sempat mati dan ada perubahan lokal → lokal menang, dorong ke Turso
-          const local = { ...EMPTY(), ...readFromSqlite() };
-          const { next } = writeToSqlite(local);
-          remoteFullSync = true;
-          await remoteFlush(client, next);
-          localDirty(false);
-          console.log(
-            chalk.green(
-              `[ DATABASE ] Perubahan offline disinkronkan ke Turso (${next.size} baris).`
-            )
-          );
-          remoteState = "online";
-          return local;
-        }
-        if (!rows.length) {
-          // Turso masih kosong → isi dari snapshot Turso lama / SQLite lokal / database.json
-          let seed = null,
-            from = "";
-          try {
-            const r = await client.execute({
-              sql: "SELECT value FROM bot_db WHERE key = ?",
-              args: ["data"]
-            });
-            if (r.rows[0]?.value) {
-              seed = JSON.parse(r.rows[0].value);
-              from = "snapshot Turso lama";
-            }
-          } catch {}
-          if (!seed && sqliteCount() > 0) {
-            seed = readFromSqlite();
-            from = "SQLite lokal";
-          }
-          if (!seed) {
-            seed = readLegacyJson();
-            from = "database.json";
-          }
-          if (seed) {
-            const { next } = writeToSqlite({ ...EMPTY(), ...seed }); // normalisasi + cache lokal
-            remoteFullSync = true;
-            await remoteFlush(client, next);
-            localDirty(false);
-            console.log(chalk.green(`[ DATABASE ] Turso diisi dari ${from} (${next.size} baris).`));
-            rows = await remoteLoad(client);
-          }
-        }
-        const data = { ...EMPTY(), ...rowsToData(rows) };
-        writeToSqlite(data); // cache lokal = salinan Turso (dipakai bila Turso mati)
-        remote.clear();
-        for (const r of rows) remote.set(r.col + sep + r.id, r.value);
+        const client = getTursoClient();
+        if (!client) throw new Error("klien Turso gagal dibuat");
+        const data = await loadRemote(client);
+        loaded = true;
         remoteState = "online";
-        console.log(
-          chalk.green(
-            `[ DATABASE ] Memuat data dari Turso (${rows.length} baris); fallback lokal: ${path.relative(process.cwd(), SQLITE_PATH)}.`
-          )
-        );
+        console.log(chalk.green(`[ DATABASE ] Turso: ${remote.size} baris dimuat.`));
         return data;
       } catch (err) {
-        remoteState = "offline";
-        remoteFullSync = true;
-        console.error(
-          chalk.red(
-            `[ TURSO TIDAK TERJANGKAU ] ${err.message} — fallback ke database lokal, sinkron otomatis saat Turso kembali.`
-          )
-        );
+        loaded = false;
+        markOffline(err);
+        return EMPTY();
       }
     }
     if (sqliteCount() === 0) {
@@ -445,80 +476,66 @@ const db = {
     const data = { ...EMPTY(), ...readFromSqlite() };
     console.log(
       chalk.green(
-        `[ DATABASE ] ${client ? "Mode fallback — " : ""}SQLite lokal: ${path.relative(process.cwd(), SQLITE_PATH)} (${lastWritten.size} baris).`
+        `[ DATABASE ] Turso tidak dikonfigurasi — SQLite lokal: ${path.relative(process.cwd(), SQLITE_PATH)} (${lastWritten.size} baris).`
       )
     );
     return data;
   },
   status() {
-    return { mode: remoteState, pending: remoteFullSync || Boolean(RETRY_CONFIG.pendingData) };
+    return { mode: remoteState, pending: remoteState === "offline" || Boolean(writeTimeout), error: lastError };
+  },
+  /** Ringkasan untuk perintah .database */
+  async info() {
+    const size = m => [...m].reduce((n, [, v]) => n + Buffer.byteLength(v), 0);
+    if (!tursoConfigured()) {
+      const local = snapshot(app.db);
+      return { engine: "SQLite lokal", mode: "off", rows: local.size, bytes: size(local), ping: null, url: "-", error: "" };
+    }
+    const out = { engine: "Turso", mode: remoteState, rows: remote.size, bytes: size(remote), ping: null, url: String(app.config.turso.url).replace(/^libsql:\/\//, ""), error: lastError };
+    try {
+      const t = Date.now();
+      const r = await getTursoClient().execute("SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(value)),0) AS b FROM rows");
+      out.ping = Date.now() - t;
+      out.rows = Number(r.rows[0].n);
+      out.bytes = Number(r.rows[0].b);
+    } catch (e) {
+      out.mode = "offline";
+      out.error = e.message;
+    }
+    return out;
   },
   write(data) {
-    if (writeTimeout) clearTimeout(writeTimeout);
-    writeTimeout = setTimeout(async () => {
-      await db.writeImmediate(data || app.db);
-    }, 250);
+    // tidak di-reset tiap panggilan: pada bot ramai penulisan tetap jalan tiap 1 detik
+    if (!writeTimeout)
+      writeTimeout = setTimeout(() => {
+        writeTimeout = null;
+        db.writeImmediate(app.db || data).catch(() => {});
+      }, 1e3);
     return Promise.resolve(true);
   },
-  async writeImmediate(data) {
-    const payload = data || app.db || {};
-    let next;
-    try {
-      ({ next } = writeToSqlite(payload));
-    } catch (e) {
-      console.error(chalk.red("[ SQLITE WRITE ERROR ]:"), e.message);
-      return;
-    }
-    const client = getTursoClient();
-    if (!client) {
-      if (tursoBroken) {
-        remoteState = "offline";
-        remoteFullSync = true;
-        try {
-          localDirty(true);
-        } catch {}
-        RETRY_CONFIG.pendingData = payload;
-        db.scheduleRetry();
-      }
-      return;
-    }
-    try {
-      const n = await remoteFlush(client, next);
-      if (remoteState === "offline")
-        console.log(chalk.green(`[ TURSO ] Tersambung kembali, ${n} perubahan disinkronkan.`));
-      remoteState = "online";
-      RETRY_CONFIG.pendingData = null;
-      localDirty(false);
-    } catch (err) {
-      if (remoteState !== "offline")
-        console.warn(
-          chalk.yellow(
-            `[ TURSO OFFLINE ] ${err.message} — data aman di SQLite lokal, dicoba lagi otomatis.`
-          )
-        );
-      remoteState = "offline";
-      remoteFullSync = true;
+  /** Tulis sekarang. true = tersimpan; false = gagal (data masih di memori). */
+  writeImmediate(data) {
+    const run = async () => {
+      const payload = data || app.db;
+      if (!payload) return false;
+      if (tursoConfigured()) return flushRemote(payload);
       try {
-        localDirty(true);
-      } catch {}
-      RETRY_CONFIG.pendingData = payload;
-      db.scheduleRetry();
-    }
+        writeToSqlite(payload);
+        return true;
+      } catch (e) {
+        console.error(chalk.red("[ SQLITE WRITE ERROR ]:"), e.message);
+        return false;
+      }
+    };
+    return (queue = queue.then(run, run));
   },
   scheduleRetry() {
     if (retryTimeout) return;
-    retryTimeout = setTimeout(async () => {
+    retryTimeout = setTimeout(() => {
       retryTimeout = null;
-      if (!RETRY_CONFIG.pendingData && !app.db) return;
-      console.log(chalk.cyan("[ RETRY QUEUE ] Mencoba sinkronisasi ulang database ke Turso..."));
-      try {
-        const dataToSave = RETRY_CONFIG.pendingData || app.db;
-        RETRY_CONFIG.pendingData = null;
-        await db.writeImmediate(dataToSave);
-      } catch (e) {
-        console.error(chalk.red("[ RETRY QUEUE FAILED ]:"), e.message);
-      }
-    }, 15e3);
+      if (app.db) db.writeImmediate(app.db).catch(() => {});
+    }, RETRY_MS);
+    retryTimeout.unref?.();
   },
   ensureUser(jid, name = "User") {
     if (!app.db) return;
@@ -770,7 +787,7 @@ Object.assign(db, {
     db.ensureGroup(jid);
     return app.db.group[jid];
   },
-  /** Tulis ke disk/Turso sekarang juga. */
+  /** Tulis ke Turso/SQLite sekarang juga. */
   flush() {
     return db.writeImmediate(app.db);
   }

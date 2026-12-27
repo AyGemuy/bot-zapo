@@ -11,7 +11,7 @@ export default {
   example: "web2app <url> [--name AppName] [--pkg com.app.name] atau web2app status <build_id>",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       const text = (ctx.query || ctx.text || "").trim();

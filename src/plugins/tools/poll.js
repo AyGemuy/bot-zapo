@@ -8,7 +8,7 @@ export default {
   async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
-      const botFooter = app.config?.footer || "– Wudysoft • Multi-Device";
+      const botFooter = app.config?.footer || "– bot-zapo • Multi-Device";
       const botContext = app.config?.utils?.contextInfo || {};
       const rawInput = ctx.query || ctx.args?.join(" ") || "";
       const args = ctx.args || [];
@@ -26,7 +26,7 @@ Format:
 \`${prefix}poll quiz Pertanyaan | Opsi 1 | Opsi 2 | Opsi 3 | Nomor Jawaban Benar\`
 
 Contoh:
-\`${prefix}poll quiz Siapakah pengembang bot ini? | Google | Wudysoft | Microsoft | 2\``);
+\`${prefix}poll quiz Siapakah pengembang bot ini? | Google | bot-zapo | Microsoft | 2\``);
         }
         const question = parts[0];
         const answerIndex = parseInt(parts.at(-1)) - 1;

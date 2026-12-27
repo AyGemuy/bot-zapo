@@ -102,7 +102,7 @@ export default {
     "emoji 😭\nReply pesan dengan .emoji\nReply pesan dengan .emoji --vendor apple\nemoji 🐱 🚀 (Kitchen)\nemoji 😭 --all",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const authorName = app.config?.author?.name || "Emoji Downloader";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const senderId =

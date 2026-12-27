@@ -309,7 +309,7 @@ async function sendNeoxrBomb(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const defaultBanner =
     app.config?.media?.banner1 ||
     app.config?.media?.banner2 ||
@@ -462,7 +462,7 @@ async function armBombInGroup(sock, ctx, groupId) {
   initDB();
   const game = app.db.bombs[groupId];
   if (!game) return;
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   const buttons = WIRE_COLORS.map(w => ({
@@ -520,7 +520,7 @@ async function handleCutWire(
   initDB();
   const game = app.db.bombs[groupId];
   if (!game) return;
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   if (defuserJid === game.planterJid) {
     return ctx.fail("Kamu adalah pemasang bom! Biarkan peserta lain yang memotong kabel.");
@@ -769,7 +769,7 @@ Waktu defuse telah habis! DUAAARRRRR! 💥
 └  ◦  *Status* : Kehabisan Waktu (60s)
 
 _Bom meledak dan pemasang bom memenangkan sesi ini._`;
-          const footerText = `${app.config?.footer || app.config?.name || "WudysoftBot"}`;
+          const footerText = `${app.config?.footer || app.config?.name || "bot-zapo"}`;
           await sendNeoxrBomb(
             sock,
             ctx,
@@ -811,7 +811,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
   async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;

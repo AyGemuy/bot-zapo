@@ -58,7 +58,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Wudysoft";
+      const botName = app.config?.name || "bot-zapo";
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const { version, flags, cleanPrompt } = parseFlags(rawText);
       let bodyPayload = {};

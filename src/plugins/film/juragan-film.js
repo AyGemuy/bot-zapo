@@ -28,7 +28,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • JuraganFilm`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const { flags, cleanPrompt } = parseFlags(rawText, {

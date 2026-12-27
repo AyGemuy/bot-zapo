@@ -154,7 +154,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Fstik Engine`;
       const authorName = app.config?.author?.name || "Fstik Search";
       const userName = ctx.pushname || ctx.sender.split("@")[0];

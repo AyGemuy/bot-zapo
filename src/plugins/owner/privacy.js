@@ -24,7 +24,7 @@ export default {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Privacy & Security Engine`;
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const typeMatch = rawQuery.match(/--type=([a-zA-Z0-9_-]+)/i);

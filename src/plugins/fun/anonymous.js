@@ -29,7 +29,7 @@ function maskNumber(jid = "") {
   return `+${num.slice(0, 4)}-****-${num.slice(-3)}`;
 }
 async function sendAnonCta(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const extractedMentions = (bodyText.match(/@(\d+)/g) || []).map(
     v => `${v.replace("@", "")}@s.whatsapp.net`
   );
@@ -147,7 +147,7 @@ export default {
       }
       ctx?.react?.("⏳");
       initDB();
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Anonymous Service`;
       const p = ctx?.prefix || ".";
       const subCommand = (ctx?.args?.[0] || ctx?.query || "").trim().toLowerCase();

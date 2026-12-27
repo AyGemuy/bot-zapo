@@ -17,7 +17,7 @@ const SAMPLE = {
   total: 128,
   admin: "@628111222333",
   desc: "Deskripsi grup",
-  bot: "Wudysoft",
+  bot: "bot-zapo",
   date: "29/11/2026",
   time: "21.00 WIB"
 };

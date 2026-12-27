@@ -63,7 +63,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Wudysoft";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${botName} • Chat Access & Ban Manager`;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const freeTokens = cleanPrompt.split(/\s+/).filter(Boolean);

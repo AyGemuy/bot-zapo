@@ -11,7 +11,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildLengkapiKalimatCanvasHtml(pertanyaan, displayClueOrWord, status = "QUESTION") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
   const statusColor = isCorrect ? "#10b981" : isTimeout ? "#ef4444" : "#06b6d4";
@@ -265,7 +265,7 @@ async function sendNeoxrLengkapi(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const defaultBanner =
     app.config?.media?.banner1 ||

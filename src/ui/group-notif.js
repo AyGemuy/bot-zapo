@@ -3,6 +3,7 @@ import axios from "axios";
 
 import * as serialize from "@/client/serialize.js";
 import { app } from "@/core/state.js";
+import { renderCard } from "@/media/card-ffmpeg.js";
 
 import { autobind } from "@/helper/autobind.js";
 /** group-notif: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
@@ -128,18 +129,30 @@ class GroupNotifService {
         ),
         model: Number(selectedModel)
       };
-      const response = await axios.post(`${baseApi}/api/maker/welcome/v1`, payload, {
-        responseType: "arraybuffer",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        timeout: 6e4
+      try {
+        const response = await axios.post(`${baseApi}/api/maker/welcome/v1`, payload, {
+          responseType: "arraybuffer",
+          headers: { "Content-Type": "application/json" },
+          timeout: 6e3,
+          __cardFallback: true // cadangan ditangani di sini (ffmpeg), bukan oleh interceptor
+        });
+        const buf = Buffer.from(response.data ?? []);
+        if (buf.length > 512 && [137, 255, 82].includes(buf[0])) return buf;
+        throw new Error("balasan bukan gambar");
+      } catch (e) {
+        console.warn(`[ CARD ] welcome: bot-zapo gagal (${e.message}) → ffmpeg lokal`);
+      }
+      return await renderCard({
+        title: payload.title,
+        username: payload.username,
+        message: payload.message,
+        group: payload.group_name,
+        footer: payload.foot_end,
+        avatar: payload.avatar,
+        background: payload.group_avatar
       });
-      if (!response?.data) return null;
-      const buf = Buffer.isBuffer(response.data) ? response.data : Buffer.from(response.data);
-      if (buf.length > 512 && [137, 255, 82, 71].includes(buf[0])) return buf;
-      return null;
-    } catch {
+    } catch (e) {
+      console.warn("[ CARD ] kartu tidak dibuat:", e.message);
       return null;
     }
   }

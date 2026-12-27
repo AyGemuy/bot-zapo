@@ -33,7 +33,7 @@ export default {
     try {
       const rawText = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • SoundCloud Downloader`;
       const scUrl = extSoundcloudUrl(rawText);
       if (!scUrl) {

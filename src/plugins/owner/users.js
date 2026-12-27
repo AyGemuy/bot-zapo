@@ -99,7 +99,7 @@ export default {
               resText += `│  ◦  *Waktu Banned* : ${new Date(b.banDate).toLocaleString("id-ID")}\n`;
           }
         }
-        resText += `└  ◦  *Audited By* : ${app.config?.name || "Wudysoft Intelligence"}`;
+        resText += `└  ◦  *Audited By* : ${app.config?.name || "bot-zapo Intelligence"}`;
         return replyWithContext(resText);
       }
       if (["profile", "user", "bizprofile"].includes(cmd)) {

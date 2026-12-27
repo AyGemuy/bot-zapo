@@ -38,7 +38,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildSuitCanvasHtml(game, statusText = "VS MATCH", p1Choice = null, p2Choice = null) {
-  const botName = escapeHtml(app.config?.name || "WudysoftBot");
+  const botName = escapeHtml(app.config?.name || "bot-zapo");
   const p1Name = escapeHtml(game?.player1?.name || "Player 1");
   const p2Name = escapeHtml(
     game?.player2?.name || (game?.status === "WAITING" ? "Waiting..." : "Player 2")
@@ -434,7 +434,7 @@ async function sendNeoxrSuit(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const defaultBanner =
     app.config?.media?.banner1 ||
     app.config?.media?.banner2 ||
@@ -553,7 +553,7 @@ async function sendNeoxrSuit(
 }
 
 async function finishBotMatch(sock, ctx, groupId, game) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   const p1 = game.player1;
@@ -627,7 +627,7 @@ async function updateGroupStatus(sock, ctx, groupId) {
   initDB();
   const game = app.db.suit[groupId];
   if (!game) return;
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   const p1 = game.player1;
@@ -801,7 +801,7 @@ export default {
   async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;

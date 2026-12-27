@@ -129,7 +129,7 @@ function ensureUserInventory(user) {
 async function renderAdventureUI(sock, ctx, session, battleLog = "", quotedMsg = null) {
   const prefix = ctx.prefix || ".";
   const user = app.db.user[ctx.sender];
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const botFooter = app.config?.footer || `${botName} • Dungeon Raid`;
   const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
   const userName = user.name || ctx.pushname || ctx.sender.split("@")[0];
@@ -239,7 +239,7 @@ Sesi dungeon telah berakhir karena tidak ada respon. *${monsterName}* telah kabu
       }
       const raw = (ctx.text || ctx.body || "").toLowerCase().trim();
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Dungeon Raid`;
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       const userName = user.name || ctx.pushname || sender.split("@")[0];

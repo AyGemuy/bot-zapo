@@ -19,7 +19,7 @@ export default {
     "• Teks langsung: .beauty const a=1;function b(){return a+2;}\n• Balas file/dokumen dengan .beauty\n• Balas file zip dengan .beauty",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • Code Beautifier`;
     const targetChat = ctx.chat || ctx.id;
     try {

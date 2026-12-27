@@ -84,7 +84,7 @@ export default {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Group Session Doctor`;
       const argsText = (ctx.args?.join(" ") || "").trim();
       async function recoverGroupDeep(jid) {

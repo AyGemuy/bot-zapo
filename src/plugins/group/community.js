@@ -24,7 +24,7 @@ export default {
       const prefix = ctx.prefix || ".";
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
-      const footer = app.config?.footer || "– Wudysoft • Community Manager";
+      const footer = app.config?.footer || "– bot-zapo • Community Manager";
       async function replyWithContext(text, options = {}) {
         return await ctx.send.to(
           ctx.id,

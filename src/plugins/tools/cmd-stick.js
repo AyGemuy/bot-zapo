@@ -234,7 +234,7 @@ export default {
       const alias = (ctx.cmd || ctx.command || "stickercmd").toLowerCase();
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Sticker Command`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       if (rawQuery.startsWith("--get")) {

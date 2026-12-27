@@ -370,7 +370,7 @@ async function sendCavernCTA(
   targetId,
   { text, footer, buttons = [], imageBuffer = null, mentions = [] }
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const finalFooter = footer || `${botName} • Deep Mine Cavern`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;

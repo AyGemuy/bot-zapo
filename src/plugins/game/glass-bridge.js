@@ -6,7 +6,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildGlassBridge(game, statusText = "GAME IN PROGRESS") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const currentStep = game.currentStep;
   const revealedSteps = game.revealedSteps || [];
   let bridgeRows = "";
@@ -150,7 +150,7 @@ async function sendNeoxrGlassBridge(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const defaultBanner =
     app.config?.media?.banner1 ||
     app.config?.media?.banner2 ||
@@ -397,7 +397,7 @@ _Ketik \`.glassbridge\` untuk mencoba keberuntungan kembali._`;
 }
 async function sendBridgeStatus(sock, ctx, chatId, game, noticeText, quotedMsg) {
   const prefix = ctx?.prefix || ".";
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const activePlayer = game.players[game.activePlayerIndex] || {
     name: "Unknown",
@@ -568,7 +568,7 @@ export default {
   },
   async execute({ sock, ctx, msg }) {
     try {
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";

@@ -145,7 +145,7 @@ export default {
   example: "gfp\ngfp tts/tts-rich\ngfp -p 2",
   async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • Plugin Manager`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "Owner";
     const targetJid = ctx.chat || ctx.id;

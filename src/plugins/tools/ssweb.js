@@ -197,7 +197,7 @@ export default {
   async execute({ sock, ctx, msg }) {
     const rawText = (ctx.args?.join(" ") || ctx.text || "").trim();
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     let targetJid = ctx.chat || ctx.id;
     if (!ctx.isGroup && targetJid?.endsWith("@lid")) {

@@ -116,7 +116,7 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const chatId = ctx.chat || ctx.id;
-      const botName = app.config?.name || "Wudysoft";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${botName} • Event Simulation Engine`;
       const groupName = ctx.groupName || chatId.split("@")[0];
       if (typeof db.ensureGroup === "function") {

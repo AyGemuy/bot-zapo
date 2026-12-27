@@ -22,7 +22,7 @@ list:Pilih Menu|Seksi A>Satu=${p}satu~desc,Dua=${p}dua;Seksi B>Tiga=${p}tiga
 └ ◦ Maks 10 tombol
 
 *Contoh satu baris:*
-${p}button Mau lanjut? // footer: Wudysoft // Ya|${p}ya // Tidak|${p}tidak // url:Web|https://contoh.com`;
+${p}button Mau lanjut? // footer: bot-zapo // Ya|${p}ya // Tidak|${p}tidak // url:Web|https://contoh.com`;
 }
 
 export default {

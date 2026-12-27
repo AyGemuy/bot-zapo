@@ -26,7 +26,7 @@ async function sendChessBoard(sock, ctx, chatId, session, textCaption, quotedMsg
   const currentTurnPlayer = isWhite ? session.white : session.black;
   const turnEmoji = isWhite ? "⚪ Putih" : "⚫ Hitam";
   const prefix = ctx?.prefix || ".";
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const buttons = [];
   if (session.status === "waiting") {
     buttons.push(
@@ -509,7 +509,7 @@ Tantangan catur diterima, permainan dimulai!
       const chatId = ctx.id;
       const senderJid = ctx.sender;
       const senderName = ctx.pushname || "Pemain";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const rawBotJid = sock?.user?.id || sock?.user?.jid || "";
       const botJid = rawBotJid.includes(":")
         ? `${rawBotJid.split(":")[0]}@s.whatsapp.net`

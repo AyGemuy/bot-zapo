@@ -5,7 +5,7 @@ export default {
   category: "Fun",
   async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "Wudysoft";
+    const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • Sonic Meme Generator`;
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");

@@ -11,7 +11,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildFamily100Html(session, statusText = "PLAYING") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const totalAnswers = session.jawaban.length;
   const totalFound = session.terjawab.filter(Boolean).length;
   const isAllSolved = totalFound === totalAnswers;
@@ -311,7 +311,7 @@ async function sendNeoxrFamily100(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const mentions = [
     ...new Set(

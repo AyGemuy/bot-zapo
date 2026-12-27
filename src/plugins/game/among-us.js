@@ -76,7 +76,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildAmongUsHtml(game, statusText = "LOBBY RECRUITMENT", showRoles = false) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const players = game?.players || [];
   const isEmergency = statusText.includes("EMERGENCY") || statusText.includes("BODY");
   const isTask = statusText.includes("TASK");
@@ -348,7 +348,7 @@ async function sendNeoxrAmongUs(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const defaultBanner =
     app.config?.media?.banner1 ||
     app.config?.media?.banner2 ||
@@ -923,7 +923,7 @@ export default {
   async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;

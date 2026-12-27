@@ -1,13 +1,13 @@
 // @generated wudysoft-api — /api/download/tikwm (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"download/tikwm","name":"tikwm","params":["action","url","query","region"],"required":[],"primary":"query","image":null,"title":"Tikwm"};
+const API = {"id":"download/tikwm","name":"tikwm","params":["action","url","query","region"],"required":[],"primary":"url","image":null,"title":"Tikwm"};
 
 export default {
   name: "tikwm",
   aliases: [],
   description: "Tikwm (API download)",
-  example: "tikwm <query>",
+  example: "tikwm <url>",
   category: "Downloader",
   limit: true,
   nsfw: false,

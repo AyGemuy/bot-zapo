@@ -4,7 +4,7 @@ function render(d) {
   for (const t of d.toggles) {
     const row = document.createElement("div");
     row.className = "setrow";
-    row.innerHTML = `<span>${esc(t.label)}<br><span class="mut small">${esc(t.key)}</span></span><label class="sw"><input type="checkbox" ${t.value ? "checked" : ""} aria-label="${esc(t.label)}"><span></span></label>`;
+    row.innerHTML = `<span>${esc(t.label)}<br><span class="mut small">${esc(t.help || "")}</span></span><label class="sw"><input type="checkbox" ${t.value ? "checked" : ""} aria-label="${esc(t.label)}"><span></span></label>`;
     row.querySelector("input").onchange = async e => {
       const r = await run(
         () =>

@@ -26,7 +26,7 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • FlixAritek AI`;
       if (!text && !isMedia) {
         const guideText = `–  *F L I X A R I T E K  A I*

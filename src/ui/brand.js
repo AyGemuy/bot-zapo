@@ -10,8 +10,8 @@ const BRAND_DEFAULTS = Object.freeze({ footer: true, title: false, forwarded: fa
 
 const FORWARD_KEYS = ["isForwarded", "forwardingScore", "forwardedNewsletterMessageInfo"];
 
-// "Wudysoft • Armory" / "– wudysoft • Shop" yang ditulis keras di plugin → mengikuti nama bot saat ini (kapitalisasi seragam).
-const LEGACY = /^(\s*[–-]\s*)?wudysoft(?=\s*[•·|]|\s*$)/i;
+// "Wudysoft • Armory" (nama lama) / "bot-zapo • Shop" yang ditulis keras di plugin → mengikuti nama bot saat ini (kapitalisasi seragam).
+const LEGACY = /^(\s*[–-]\s*)?(?:wudysoft|bot-zapo)(?=\s*[•·|]|\s*$)/i;
 
 /* ---------- pesan standar bot (dapat diubah lewat app.config.msg) ---------- */
 // Judul "–  *H U R U F  B E R S P A S I*" sengaja dipertahankan: pola itu ikut tema aktif.
@@ -79,6 +79,42 @@ class Brand {
     return LEGACY.test(t) || new RegExp(`^[–-]?\\s*${this.esc(this.brandName())}\\s*(?:[•·|]|$)`, "i").test(t);
   }
 
+  /** Baris watermark/footer bermerek (boleh berformat WA atau huruf kapital kecil). */
+  isWmLine(line) {
+    const t = String(line ?? "").replace(/[*_~`>\u2063\u2064]/g, "").trim();
+    if (!t || t.length > 60) return false;
+    if (this.isBrandFooter(t)) return true;
+    if (!t.startsWith("©")) return false;
+    const plain = t.normalize("NFKC").toLowerCase();
+    const small = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
+    const ascii = [...plain].map(c => (c === "ғ" ? "f" : c === "s" ? "s" : small.includes(c) ? String.fromCharCode(97 + small.indexOf(c)) : c)).join("");
+    return ascii.includes(this.brandName().toLowerCase());
+  }
+
+  /**
+   * Maksimal satu watermark di akhir pesan. `footer` = footer pesan tombol: bila sudah bermerek,
+   * watermark di badan dibuang seluruhnya.
+   */
+  dedupeWm(text, footer) {
+    if (typeof text !== "string" || !text) return text;
+    const lines = text.split("\n");
+    const found = [];
+    let end = lines.length;
+    while (end > 0) {
+      const line = lines[end - 1];
+      if (this.isWmLine(line)) found.unshift(line.replace(/[\u2063\u2064]/g, ""));
+      else if (line.replace(/[\s\u2063\u2064]/g, "")) break;
+      end--;
+    }
+    if (!found.length) return text;
+    const drop = (footer && this.isBrandFooter(footer)) || !this.brandSettings().footer;
+    if (!drop && found.length === 1) return text;
+    const head = lines.slice(0, end).join("\n").trimEnd();
+    if (!head) return text;
+    const marks = [...new Set(text.match(/[\u2063\u2064]/g) ?? [])].join("");
+    return (drop ? head : `${head}\n\n${found[0].replace(/wudysoft/gi, this.brandName())}`) + marks;
+  }
+
   normFooter(f) {
     if (typeof f !== "string" || !f) return f;
     if (!this.brandSettings().footer && this.isBrandFooter(f)) return "";
@@ -111,6 +147,7 @@ class Brand {
 const brand = new Brand();
 const brandName = (...a) => brand.brandName(...a);
 const brandFooter = (...a) => brand.brandFooter(...a);
+const dedupeWm = (...a) => brand.dedupeWm(...a);
 const brandSettings = (...a) => brand.brandSettings(...a);
 const stripBrand = (...a) => brand.stripBrand(...a);
 const isBrandFooter = (...a) => brand.isBrandFooter(...a);
@@ -123,6 +160,7 @@ export {
   Brand,
   brandName,
   brandFooter,
+  dedupeWm,
   BRAND_DEFAULTS,
   brandSettings,
   stripBrand,

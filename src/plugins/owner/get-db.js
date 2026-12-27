@@ -1,57 +1,9 @@
-import { performance } from "node:perf_hooks";
-
-import { lazyRequire } from "@/helper/utils/util.js";
-
-const createClient = lazyRequire("@libsql/client", "createClient");
-
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return "0 B";
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
-}
-async function getTursoStats() {
-  const config = app.config?.turso;
-  if (!config?.url || !config?.token) {
-    return {
-      connected: false,
-      message: "Konfigurasi Turso tidak ditemukan di config"
-    };
-  }
-  try {
-    const client = createClient({
-      url: config.url,
-      authToken: config.token
-    });
-    const start = performance.now();
-    const res = await client.execute(
-      "SELECT length(value) as len FROM bot_db WHERE key = 'data' LIMIT 1;"
-    );
-    const ping = (performance.now() - start).toFixed(1);
-    if (res.rows.length > 0) {
-      const byteSize = Number(res.rows[0].len || 0);
-      return {
-        connected: true,
-        size: formatBytes(byteSize),
-        bytes: byteSize,
-        ping: `${ping} ms`,
-        url: config.url.replace(/^libsql:\/\//, "")
-      };
-    }
-    return {
-      connected: true,
-      size: "0 B",
-      ping: `${ping} ms`,
-      empty: true,
-      url: config.url.replace(/^libsql:\/\//, "")
-    };
-  } catch (err) {
-    return {
-      connected: false,
-      message: err.message
-    };
-  }
 }
 export default {
   name: "database",
@@ -61,14 +13,14 @@ export default {
   owner: true,
   async execute({ sock, ctx, msg }) {
     const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       const sub = (ctx.args?.[0] || "").toLowerCase();
       const targetParam = ctx.args?.[1];
       if (sub === "backup") {
         if (typeof ctx.react === "function") await ctx.react("⏳");
-        if (app.db) await db.write(app.db);
+        if (app.db) await db.flush();
         const jsonString = JSON.stringify(app.db || {}, null, 2);
         const buffer = Buffer.from(jsonString, "utf-8");
         const docCaption =
@@ -76,7 +28,7 @@ export default {
           `┌ ◦ *Size* : ${formatBytes(buffer.length)}\n` +
           `│ ◦ *Total Users* : ${Object.keys(app.db?.user || {}).length} Pengguna\n` +
           `│ ◦ *Total Groups* : ${Object.keys(app.db?.group || {}).length} Grup\n` +
-          `│ ◦ *Engine* : In-Memory Buffer (Zero Disk)\n` +
+          `│ ◦ *Engine* : ${db.status().mode === "off" ? "SQLite lokal" : "Turso"}\n` +
           `└ ◦ *Time* : ${new Date().toLocaleString("id-ID", {
             timeZone: "Asia/Jakarta"
           })} WIB\n\n` +
@@ -99,17 +51,17 @@ export default {
       }
       if (sub === "sync") {
         if (typeof ctx.react === "function") await ctx.react("⏳");
-        await db.write(app.db);
-        if (typeof ctx.react === "function") await ctx.react("✅");
+        const ok = await db.flush();
+        if (typeof ctx.react === "function") await ctx.react(ok ? "✅" : "❌");
+        const info = await db.info();
         const syncText =
           `– *D A T A B A S E  -  S Y N C*\n\n` +
-          `┌ ◦ *Status* : Sukses\n` +
-          `└ ◦ *Engine* : Turso Cloud SQLite\n\n` +
-          `_Seluruh data memori runtime telah disinkronkan ke cloud._\n\n` +
+          `┌ ◦ *Status* : ${ok ? "Sukses" : "Gagal"}\n` +
+          `│ ◦ *Engine* : ${info.engine}\n` +
+          `└ ◦ *Rows* : ${info.rows}\n\n` +
+          (ok ? `_Data sudah tersimpan._\n\n` : `_${info.error}. Data masih di memori dan dikirim otomatis saat Turso pulih._\n\n`) +
           `${footer}`;
-        return ctx.reply(syncText, {
-          quoted: msg
-        });
+        return ctx.reply(syncText, { quoted: msg });
       }
       if (sub === "resetlimit") {
         if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -159,7 +111,7 @@ export default {
           );
         }
         delete app.db.user[targetJid];
-        await db.write(app.db);
+        await db.flush();
         if (typeof ctx.react === "function") await ctx.react("🗑️");
         const delUserSuccess =
           `– *D E L E T E  U S E R*\n\n` +
@@ -191,7 +143,7 @@ export default {
           );
         }
         delete app.db.group[targetGroup];
-        await db.write(app.db);
+        await db.flush();
         if (typeof ctx.react === "function") await ctx.react("🗑️");
         const delGroupSuccess =
           `– *D E L E T E  G R O U P*\n\n` +
@@ -207,7 +159,7 @@ export default {
         app.db.cmd = {};
         app.db.stats = {};
         app.db.totalHits = 0;
-        await db.write(app.db);
+        await db.flush();
         if (typeof ctx.react === "function") await ctx.react("✅");
         const resetStatsText =
           `– *R E S E T  S T A T S*\n\n` +
@@ -220,7 +172,7 @@ export default {
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const tursoStats = await getTursoStats();
+      const info = await db.info();
       const totalUsers = Object.keys(app.db?.user || {}).length;
       const totalGroups = Object.keys(app.db?.group || {}).length;
       const registeredUsers = Object.values(app.db?.user || {}).filter(u => u.registered).length;
@@ -230,11 +182,14 @@ export default {
       const totalHits = app.db?.totalHits || 0;
       const bodyText =
         `– *D A T A B A S E*\n\n` +
-        `┌ ◦ *Status* : ${tursoStats.connected ? "Connected (Cloud)" : "Disconnected"}\n` +
-        `│ ◦ *Data Size* : ${tursoStats.size || "0 B"}\n` +
-        `│ ◦ *Latency* : ${tursoStats.ping || "Timeout"}\n` +
-        `│ ◦ *Endpoint* : ${tursoStats.url || "-"}\n` +
-        `└ ◦ *Storage* : In-Memory / Zero Disk\n\n` +
+        `┌ ◦ *Engine* : ${info.engine}\n` +
+        `│ ◦ *Status* : ${info.mode === "offline" ? "Error — memakai memori sementara" : "Normal"}\n` +
+        `│ ◦ *Rows* : ${info.rows}\n` +
+        `│ ◦ *Data Size* : ${formatBytes(info.bytes)}\n` +
+        `│ ◦ *Latency* : ${info.ping == null ? "-" : `${info.ping} ms`}\n` +
+        `└ ◦ *Endpoint* : ${info.url}\n` +
+        (info.error ? `_${info.error}_\n` : "") +
+        `\n` +
         `– *S T A T I S T I C*\n\n` +
         `┌ ◦ *Total Users* : ${totalUsers} Pengguna\n` +
         `│ ◦ *Registered* : ${registeredUsers} Pengguna\n` +
@@ -250,7 +205,7 @@ export default {
             {
               title: "Sinkronisasi Database",
               id: `${prefix}db sync`,
-              description: "Tuliskan seluruh data memori ke Turso Cloud"
+              description: "Simpan data ke database sekarang"
             },
             {
               title: "Download Backup File",

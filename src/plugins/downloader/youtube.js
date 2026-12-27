@@ -10,7 +10,7 @@ export default {
     const rawArgs = ctx.args || [];
     const url = rawArgs.find(arg => /https?:\/\/(www\.)?(youtube\.com|youtu\.be)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • YouTube Downloader`;
     if (!url) {
       return ctx.reply(`–  *Y O U T U B E*

@@ -561,7 +561,7 @@ async function handleOpenAction(sock, ctx, msg, sender, rawText) {
     }
   };
   if (typeof ctx.send.cta === "function")
-    return await ctx.send.cta(resultText, "Wudysoft • Crate Center", buttons, options);
+    return await ctx.send.cta(resultText, "bot-zapo • Crate Center", buttons, options);
   return await ctx.send.to(
     ctx.id,
     {
@@ -680,7 +680,7 @@ export default {
         }
       };
       if (typeof ctx.send.cta === "function")
-        return await ctx.send.cta(menuText, "Wudysoft • Crate Center", buttons, options);
+        return await ctx.send.cta(menuText, "bot-zapo • Crate Center", buttons, options);
       return await ctx.send.to(
         ctx.id,
         {

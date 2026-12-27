@@ -18,7 +18,7 @@ export default {
     "• Cari: .donghua Battle Through The Heavens\n• Detail: .donghua --id walking-the-way-all-alone\n• Streaming: .donghua --id walking-the-way-all-alone -e 1\n• Beranda Populer: .donghua --popular",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • Donghua Stream Engine`;
     const targetChat = ctx.chat || ctx.id;
     try {

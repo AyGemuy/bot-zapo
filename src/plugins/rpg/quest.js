@@ -409,7 +409,7 @@ async function sendQuestCTA(
   targetId,
   { text, footer, buttons = [], imageBuffer = null, mentions = [] }
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const finalFooter = footer || `${botName} • Adventurer's Guild`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;

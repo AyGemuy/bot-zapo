@@ -1,7 +1,7 @@
 {
-  "name": "wudysoft",
+  "name": "bot-zapo",
   "version": "2.1.0",
-  "description": "Wudysoft — WhatsApp bot berbasis zapo-js (protokol WhatsApp Web) dengan dashboard web",
+  "description": "bot-zapo — WhatsApp bot berbasis zapo-js (protokol WhatsApp Web) dengan dashboard web",
   "main": "index.js",
   "type": "module",
   "scripts": {

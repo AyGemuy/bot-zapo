@@ -14,7 +14,7 @@ export default {
     "• Reply gambar QR dengan .scanqr\n• Atau kirim link: .scanqr https://example.com/qr.png",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • Barcode & QR Reader`;
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;

@@ -166,7 +166,7 @@ Silakan pilih opsi dropdown di bawah untuk melihat riwayat gempa dirasakan lainn
           }
         ];
       }
-      const footerText = `${app.config?.name || "WudysoftBot"} • BMKG Indonesia`;
+      const footerText = `${app.config?.name || "bot-zapo"} • BMKG Indonesia`;
       const buttons = [
         {
           name: "single_select",

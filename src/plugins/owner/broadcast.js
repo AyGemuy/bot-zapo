@@ -80,7 +80,7 @@ export default {
   owner: true,
   example: ".bc gc <teks> | .bc pc <teks> | .bc all <teks>",
   async execute({ sock, ctx, msg }) {
-    const footerText = app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
+    const footerText = app.config?.footer || app.config?.watermark || "– bot-zapo • Multi-Device";
     const prefix = ctx.prefix || ".";
     const invoked = (ctx.command || "").toLowerCase();
     const inAppButtons = [

@@ -25,7 +25,7 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       if (!isMedia) {
         return ctx.reply(
           `📸 *SNAPPYIT AI IMAGE PROCESSOR*\n\n` +

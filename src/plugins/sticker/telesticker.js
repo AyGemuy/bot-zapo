@@ -159,7 +159,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Telegram Downloader`;
       const authorName = app.config?.author?.name || "Telegram Downloader";
       const userName = ctx.pushname || ctx.sender.split("@")[0];

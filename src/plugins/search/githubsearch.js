@@ -8,7 +8,7 @@ export default {
   example: "githubsearch zapo-js",
   async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       const query = (ctx.query || ctx.text || "").trim();

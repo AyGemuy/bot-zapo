@@ -7,7 +7,7 @@ export default {
   example: "webscrape https://example.com [--text]",
   async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       const rawText = (ctx.query || "").trim();

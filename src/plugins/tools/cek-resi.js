@@ -305,7 +305,7 @@ function generateResiCanvasHtml({ resi, courier, status, service, receiver, hist
     </div>
 
     <div class="footer">
-      <span>Wudysoft Logistics Engine</span>
+      <span>bot-zapo Logistics Engine</span>
       <span>Live Tracking Status</span>
     </div>
   </div>
@@ -323,7 +323,7 @@ export default {
     "resi 11004324915349 (Pilih kurir via tombol)\nresi anteraja 11004324915349\nresi --list (Daftar ekspedisi)",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
     try {

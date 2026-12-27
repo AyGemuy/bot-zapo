@@ -56,7 +56,7 @@ export default {
       const { flags, cleanPrompt: initialPrompt } = parseFlags(rawText);
       const query = initialPrompt || quotedText;
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       if (!query) {
         return ctx.reply(
           `📚 *WIKIPEDIA ENSIKLOPEDIA INDONESIA*\n\n` +

@@ -89,7 +89,7 @@ export default {
   description: "Pembuat Stiker dengan Filter Eksklusif via lib/exif Engine",
   category: "Tools",
   async execute({ sock, ctx, msg, args, prefix, query }) {
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const sessionKey = `${ctx.chat}_${ctx.senderNumber || ctx.sender}`;
     const rawEffectInput = (args[0] || query || "").trim();
@@ -189,7 +189,7 @@ export default {
     }
     try {
       const metadata = {
-        packname: app.config?.packname || "Wudysoft",
+        packname: app.config?.packname || "bot-zapo",
         author: app.config?.author || botName
       };
       const stickerBuffer = await writeExif(

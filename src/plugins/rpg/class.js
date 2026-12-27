@@ -211,7 +211,7 @@ export default {
         }
       };
       if (typeof ctx.send.cta === "function")
-        return await ctx.send.cta(text, "Wudysoft • Class System", buttons, options);
+        return await ctx.send.cta(text, "bot-zapo • Class System", buttons, options);
       return await ctx.send.to(
         ctx.id,
         {

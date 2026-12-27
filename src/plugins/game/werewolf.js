@@ -6,7 +6,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildWerewolfHtml(game, phaseText = "LOBBY", dayCount = 1, showRoles = false) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const players = game?.players || [];
   const isNight = phaseText.includes("NIGHT");
   const isDay = phaseText.includes("DAY");
@@ -234,7 +234,7 @@ async function sendNeoxrWw(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const defaultBanner =
     app.config?.media?.banner1 ||
     app.config?.media?.banner2 ||
@@ -816,7 +816,7 @@ export default {
   async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;

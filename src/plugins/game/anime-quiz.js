@@ -11,7 +11,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildAnimeQuizHtml(session, statusText = "GUESS THE CHARACTER") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const stats = session?.data?.stats || {};
   const quiz = session?.data?.quiz || {};
   const choices = quiz?.choices || [];
@@ -306,7 +306,7 @@ async function sendAnimeQuizMsg(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const botFooter = `${app.config?.footer || botName}`;
   const choices = session.data.quiz?.choices || [];
   const qNum = session.data.question_number || 1;

@@ -9,6 +9,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import axios from "axios";
 import * as ffmpeg from "@/media/ffmpeg.js";
+import { renderCard } from "@/media/card-ffmpeg.js";
 import { renderHtml } from "@/render/index.js";
 
 import { TtlMap } from "@/helper/ttlmap.js";
@@ -542,8 +543,19 @@ async function cropTo(buf, w, h) {
   }
 }
 
+/** kartu event/level: isi payload API → kartu ffmpeg lokal */
+const LOCAL = {
+  welcome: p => ({ title: p.title, username: p.username, message: p.message, group: p.group_name, footer: p.foot_end, avatar: p.avatar, background: p.group_avatar }),
+  grup: p => ({ title: `${p.title_l ?? p.header ?? ""} ${p.title_r ?? ""}`.trim() || "INFO", username: p.u_title || p.users, message: p.desc, group: p.sub_title, footer: `${p.version ?? ""} ${p.est ?? ""}`, avatar: p.avatar, background: p.background }),
+  levelup: p => ({ title: "LEVEL UP", username: p.username, message: `Level ${p.currentLevel ?? "-"} → ${p.nextLevel ?? "-"}`, avatar: p.avatar, background: p.background }),
+  rank: p => ({ title: `RANK #${p.rank ?? "-"}`, username: p.username, message: `Level ${p.level ?? "-"} · XP ${p.currentXp ?? 0}/${p.requiredXp ?? 0}`, avatar: p.avatar, background: p.background }),
+  security: p => ({ title: "VERIFIED", username: "Akun Aman", message: "Verifikasi keamanan berhasil.", avatar: p.avatar, background: p.background }),
+  id: p => ({ title: p.info_pre || p.header || "ID CARD", username: p.name, message: [p.role, p.badge_line].filter(Boolean).join(" · "), group: p.email, footer: p.phone, avatar: p.avatar })
+};
+
 /** Buat kartu: kembalikan { buffer, url, mime } atau lempar error. */
 async function makeCard(route, payload) {
+  if (LOCAL[route.kind]) return { buffer: await renderCard(LOCAL[route.kind](payload)), mime: "image/png" };
   if (route.make) return { buffer: await route.make(payload), mime: route.mime || "video/mp4" };
   const { w, h, html } = route.draw(payload);
   const { url, buffer } = await render(html, { extra: { width: w, height: h } });
@@ -561,7 +573,7 @@ async function fallback(cfg, why) {
     const res = await makeCard(route, payloadOf(cfg));
     stats.hits++;
     stats.last = { kind: route.kind, why, at: Date.now() };
-    console.log(`[ CARD ] ${route.kind}: ${why} → fallback html2img modern`);
+    console.log(`[ CARD ] ${route.kind}: ${why} → fallback lokal`);
     const data =
       route.out === "json"
         ? {
@@ -643,6 +655,11 @@ async function cardUrl(url) {
       stats.hits++;
       console.log(`[ CARD ] ${route.kind}: URL kartu gagal → fallback html2img modern`);
       return res.url;
+    }
+    if (res.buffer) {
+      stats.hits++;
+      console.log(`[ CARD ] ${route.kind}: API kartu gagal → kartu ffmpeg lokal`);
+      return res.buffer;
     }
   } catch {
     stats.fail++;

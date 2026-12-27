@@ -275,7 +275,7 @@ function formatLocal(
   up,
   {
     node = process.versions.node,
-    botName = "Wudysoft",
+    botName = "bot-zapo",
     botVersion = "",
     platform = `${process.platform}/${process.arch}`
   } = {}
@@ -336,7 +336,7 @@ export default {
       .filter(Boolean);
     const fresh = tokens.some(t => t === "--fresh" || t === "-f");
     const arg = tokens.find(t => !t.startsWith("-"));
-    const footer = `\n\n_${app.config?.footer || app.config?.name || "Wudysoft"}_`;
+    const footer = `\n\n_${app.config?.footer || app.config?.name || "bot-zapo"}_`;
     try {
       await ctx.react?.("⏳");
       // Tanpa argumen → info zapo-js yang sedang dipakai bot (+ status update dari npm bila terjangkau).
@@ -346,7 +346,7 @@ export default {
         const up = await fetchInfo("zapo-js", { noCache: fresh }).catch(() => null);
         await ctx.reply(
           formatLocal(l, up, {
-            botName: app.config?.name || "Wudysoft",
+            botName: app.config?.name || "bot-zapo",
             botVersion: app.config?.versions || app.config?.version || ""
           }) + footer
         );

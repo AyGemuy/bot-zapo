@@ -21,6 +21,7 @@ import { runWithStyle } from "@/ui/style.js";
 
 import { isDisabled as isFeatureDisabled } from "@/core/custom.js";
 import * as magic from "@/core/magic.js";
+import { applyLinkInput } from "@/core/link-input.js";
 import { app } from "@/core/state.js";
 import { LEVEL_GAIN, expNeeded } from "@/rpg/core.js";
 import { msgTypeLabel } from "@/helper/utils/util.js";
@@ -828,7 +829,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
       title: "–  A N T I - B O T",
       subtitle: "Aktivitas Bot Terdeteksi",
       body: antiBotNotice,
-      footer: app.config?.name || "Wudysoft",
+      footer: app.config?.name || "bot-zapo",
       buttons,
       mentions: [userPhoneJid]
     });
@@ -1204,6 +1205,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
   // supaya plugin lama seperti group-join.js yang baca `ctx.db.group` tidak rusak. Modul persist dipisah namanya.)
   ctx.app = app;
   applyInputFlags(ctx, command);
+  applyLinkInput(ctx, command); // ambil 1 tautan dari kalimat untuk plugin ber-masukan tautan
   noteDevice(ctx.key, ctx.chat, ctx.id);
   ctx.raw = msg; // pesan asli (kutipan: pakai `quoted: msg`, mode fake/random dari setquote diterapkan otomatis saat kirim)
   // Pesan standar bot (config.msg): ctx.msg("admin"), ctx.msg("banned", { reason })

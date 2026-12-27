@@ -84,12 +84,12 @@ export default {
         rest.packname ||
         (rest.wm ? String(rest.wm).split("|")[0] : "") ||
         app.config?.name ||
-        "Wudysoft Bot";
+        "bot-zapo";
       const customAuthor =
         rest.author ||
         (rest.wm ? String(rest.wm).split("|")[1] : "") ||
         app.config?.author?.name ||
-        "Wudysoft";
+        "bot-zapo";
       let imageUrl = rest.link || rest.url || rest.image || "";
       if (!imageUrl && !isMedia && !topText && !bottomText) {
         return ctx.reply(`–  *S M E M E*

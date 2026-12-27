@@ -105,7 +105,7 @@ export default {
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const cmd = (ctx.command || ctx.cmd || "register").toLowerCase();
       const user = app.db?.user?.[ctx.sender];
-      const botName = app.config?.name || "Wudysoft";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Multi-Device`;
       const channelUrl =
         app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";

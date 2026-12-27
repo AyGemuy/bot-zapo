@@ -52,7 +52,7 @@ export default {
     "totalfitur\ntotalfitur --top\ntotalfitur --error\ntotalfitur -p 2\ntotalfitur --search ai",
   async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • Command Analytics`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "User";
     try {

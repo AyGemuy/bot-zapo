@@ -8,7 +8,7 @@ export default {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Group Intelligence`;
       let targetJid = ctx.id;
       let inviteCode = "";

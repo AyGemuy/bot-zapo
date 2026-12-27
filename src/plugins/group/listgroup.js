@@ -48,7 +48,7 @@ export default {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Wudysoft";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Group Directory`;
       const groupList = await getFilteredGroupList(sock);
       if (groupList.length === 0) {

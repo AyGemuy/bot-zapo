@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/download/step-2-down (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"download/step-2-down","name":"step-2-down","params":["prompt","url"],"required":["prompt"],"primary":"prompt","image":null,"title":"Step 2 Down"};
+const API = {"id":"download/step-2-down","name":"step-2-down","params":["prompt","url"],"required":["prompt"],"primary":"url","image":null,"title":"Step 2 Down"};
 
 export default {
   name: "step-2-down",

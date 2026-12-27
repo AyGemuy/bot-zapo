@@ -50,7 +50,7 @@ export default {
   example: "myinstants bruh atau myinstants --trending atau myinstants --id tuturu_1",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";

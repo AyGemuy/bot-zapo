@@ -169,8 +169,8 @@ export default {
   async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Wudysoft";
-      const botFooter = app.config?.footer || "– Wudysoft • Multi-Device";
+      const botName = app.config?.name || "bot-zapo";
+      const botFooter = app.config?.footer || "– bot-zapo • Multi-Device";
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       const chatId = ctx.id || ctx.chat;

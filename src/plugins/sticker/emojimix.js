@@ -29,7 +29,7 @@ export default {
   async execute({ sock, ctx, msg, app }) {
     const bot = app.config || {};
     const prefix = ctx.prefix || ".";
-    const botName = bot.name || "WudysoftBot";
+    const botName = bot.name || "bot-zapo";
     const footer = app.config.footer || bot.footer || `_${botName}_`;
     const chatId = ctx.chat || ctx.id;
     const argsRaw = (ctx.query || (ctx.args ? ctx.args.join("") : "")).replaceAll("+", "").trim();

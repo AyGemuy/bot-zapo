@@ -273,7 +273,7 @@ function normalizeText(str = "") {
 }
 async function sendKahootQuestion(sock, ctx, chatId, session, quotedMsg) {
   const prefix = ctx?.prefix || ".";
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const botFooter = `${app.config?.footer || botName}`;
   const q = session.questions[session.currentIndex];
   const qIndex = session.currentIndex + 1;
@@ -602,7 +602,7 @@ _Ketik \`${prefix}kahootgame <topik>\` untuk tantangan kuis lainnya!_`;
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.pushName || ctx.sender.split("@")[0];
       const chatId = ctx.id;
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = `${app.config?.footer || botName}`;
       initDB();
       if (app.db.kahoot[chatId]) {

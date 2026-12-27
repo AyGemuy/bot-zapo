@@ -45,7 +45,7 @@ export default {
   example: ".fixbug (atau .fixbug --to=xxx@g.us --count=10)",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();

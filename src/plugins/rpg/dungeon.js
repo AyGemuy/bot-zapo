@@ -391,7 +391,7 @@ async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
     }
   };
   if (typeof ctx.send.cta === "function")
-    return await ctx.send.cta(text, "Wudysoft • Dungeon Raid", buttons, options);
+    return await ctx.send.cta(text, "bot-zapo • Dungeon Raid", buttons, options);
   return await ctx.send.to(
     ctx.id,
     {

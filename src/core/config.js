@@ -10,15 +10,15 @@ const API_DOMAIN = "wudysoft.my.id";
 
 app.config = {
   runtime: RT,
-  name: "wudysoft",
+  name: "bot-zapo",
   version: "2.0.0",
   versions: "2.0.0",
-  footer: "– wudysoft • multi-device",
-  watermark: "© wudysoft",
+  footer: "– bot-zapo • multi-device",
+  watermark: "© bot-zapo",
   link: "https://whatsapp.com/channel/0029VbBqh1fKwqSMQSoYZn2y",
   owner: ["6282195322106", "6283124694738"],
   author: {
-    name: "wudysoft",
+    name: "bot-zapo",
     number: "6282195322106",
     url: "https://wa.me/6282195322106"
   },
@@ -28,7 +28,9 @@ app.config = {
   turso: {
     url: "libsql://bot-aygemuy.aws-us-west-2.turso.io",
     token:
-      "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTczOTg5MDksImlkIjoiMDFhMjc4ZTAtOTcwMS03NGEzLTk1ZjQtODllNGQ5YTM2ZWVhIiwia2lkIjoielozRDc2NjBJb2dEMnFockswbWRIZ1ctdjBodVdwOUp5V0pJWEYxVkxyRSIsInJpZCI6IjY4YzY2ZjZlLWQ3MTEtNDZiNS05YzVkLTNjNzZiODBiMWIxYiJ9.QDkYeEy6DYkJenBI6iRKfFYkKQ97Oak85pE7-nSDUu_rJfBjRbUbS5jDO2Pv1ypuP6RIZs6yyMzRqg7iCigdBw"
+      "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTczOTg5MDksImlkIjoiMDFhMjc4ZTAtOTcwMS03NGEzLTk1ZjQtODllNGQ5YTM2ZWVhIiwia2lkIjoielozRDc2NjBJb2dEMnFockswbWRIZ1ctdjBodVdwOUp5V0pJWEYxVkxyRSIsInJpZCI6IjY4YzY2ZjZlLWQ3MTEtNDZiNS05YzVkLTNjNzZiODBiMWIxYiJ9.QDkYeEy6DYkJenBI6iRKfFYkKQ97Oak85pE7-nSDUu_rJfBjRbUbS5jDO2Pv1ypuP6RIZs6yyMzRqg7iCigdBw",
+    replica: true, // embedded replica: data/turso-replica.db untuk memuat data
+    syncInterval: 60 // detik
   },
   prefix: /^[°•π÷×¶∆£¢€¥®™+✓_=|/~!?@#%^&.©^]/i,
   noprefix: true,
@@ -171,24 +173,24 @@ app.config = {
       "https://server.wallpaperalchemy.com/storage/wallpapers/121/4k-anime-wallpaper-starry-night-adventure.jpg"
   },
   sticker: {
-    packname: "wudysoft",
+    packname: "bot-zapo",
     author: "wa.me/6282195322106"
   },
   utils: {
     source_urls: "https://www.youtube.com/@mts_store_real",
-    title: "– wudysoft • assistant",
+    title: "– bot-zapo • assistant",
     subtitle: "Bot Assistant",
     body: "Bot Assistant",
-    footer: "– wudysoft • multi-device",
+    footer: "– bot-zapo • multi-device",
     newsletterJid: "120363403434681236@newsletter",
-    newsletterName: "wudysoft channel",
+    newsletterName: "bot-zapo channel",
     interactiveButtons: [],
     contextInfo: {
       forwardingScore: 9999,
       isForwarded: true,
       forwardedNewsletterMessageInfo: {
         newsletterJid: "120363403434681236@newsletter",
-        newsletterName: "wudysoft channel",
+        newsletterName: "bot-zapo channel",
         serverMessageId: -1
       }
     }
@@ -197,7 +199,7 @@ app.config = {
   log: {
     // Banner sambutan. Tidak ada logo bawaan yang ditanam: teks dibentuk dari `text` (kosong = nama bot dari dashboard).
     //   style: "block" (huruf blok bergradien) | "line" (satu baris) · enabled:false = tanpa banner · info: tampilkan baris zapo-js/Node/pid
-    banner: { enabled: true, style: "block", text: "WUDYSOFT", info: true },
+    banner: { enabled: true, style: "block", text: "BOT-ZAPO", info: true },
     // Gaya baris log: "table" (waktu │ TAG pesan) | "tab" (kolom dipisah tab) | "flat" (rata kiri, kolom dipisah spasi)
     layout: "table",
     indent: 2, // indent baris lanjutan untuk layout flat/tab (spasi)

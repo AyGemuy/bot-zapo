@@ -37,7 +37,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildBuckHtml(game, statusText = "ROULETTE ACTIVE") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   function missingPlayer(label) {
     return {
       name: label,
@@ -400,7 +400,7 @@ async function sendNeoxrBuckshot(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const defaultBanner =
     app.config?.media?.banner1 ||
     app.config?.media?.banner2 ||
@@ -708,7 +708,7 @@ async function executeDealerTurn(sock, ctx, chatId, game, previousNotice, quoted
 
 async function sendBunkerBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
   const prefix = ctx?.prefix || ".";
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const currentTurnJid =
     game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid;
@@ -826,7 +826,7 @@ export default {
   },
   async execute({ sock, ctx, msg }) {
     try {
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";

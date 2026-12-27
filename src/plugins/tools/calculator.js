@@ -10,7 +10,7 @@ export default {
   async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx?.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footer = app.config.footer || `_${botName}_`;
       const textFromArgs = (ctx?.query || ctx?.args?.join(" ") || "").trim();
       const textFromQuoted = (
@@ -156,7 +156,7 @@ export default {
         `– *E R R O R*\n\n` +
           `┌ ◦ *Info* : ${errMsg}\n` +
           `└ ◦ *Command* : ${ctx.command || "math"}\n\n` +
-          `${app.config.footer || `_${app.config?.name || "WudysoftBot"}_`}`
+          `${app.config.footer || `_${app.config?.name || "bot-zapo"}_`}`
       );
     }
   }

@@ -112,7 +112,7 @@ export default {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Heist Syndicate`;
       const userName = ctx.pushname || senderJid.split("@")[0];
       const command = (ctx.command || "").toLowerCase();

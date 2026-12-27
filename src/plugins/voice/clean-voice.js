@@ -12,7 +12,7 @@ export default {
   example: "reply voice note/audio dengan .cleanvoice atau .cleanvoice <link_audio>",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || `_${botName}_`;
     try {
       let targetAudioUrl = (ctx.args?.[0] || "").trim();

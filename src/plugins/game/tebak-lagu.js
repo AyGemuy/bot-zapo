@@ -11,7 +11,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildTebakLaguHtml(options = {}, clue = "", status = "NOW PLAYING", answerTitle = "") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
   const statusColor = isCorrect ? "#10b981" : isTimeout ? "#ef4444" : "#ec4899";
@@ -426,7 +426,7 @@ _Ketik \`${ctx?.prefix || "."}tebaklagu\` untuk memainkan musik lainnya!_`;
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const chatId = ctx.id;
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = `${app.config?.footer || botName}`;
       const userName = ctx.pushname || ctx.pushName || ctx.sender.split("@")[0];
       initDB();

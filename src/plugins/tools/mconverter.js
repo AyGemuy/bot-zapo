@@ -17,7 +17,7 @@ export default {
   example: "reply media lalu ketik mconverter <target_extension> (contoh: mconverter webp)",
   async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       const targetExt = (ctx.args?.[0] || "").trim().toLowerCase().replace(".", "");

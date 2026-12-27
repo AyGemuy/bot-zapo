@@ -24,7 +24,7 @@ export default {
       buttons: [
         {
           name: "cta_url",
-          params: { display_text: "Source", url: `https://github.com/${app.config?.repo || "AyGemuy/bot-wudysoft"}`, merchant_url: "https://github.com" }
+          params: { display_text: "Source", url: `https://github.com/${app.config?.repo || "AyGemuy/bot-zapo"}`, merchant_url: "https://github.com" }
         }
       ],
       quoted: msg

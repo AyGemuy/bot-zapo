@@ -64,7 +64,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildTriviaHtml(topic, qIndex, totalQ, q, status = "QUESTION") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
   const statusColor = isCorrect ? "#10b981" : isTimeout ? "#ef4444" : "#8b5cf6";
@@ -320,7 +320,7 @@ Jawab kuis trivia pilihan ganda berikut bersama anggota grup.
 _Pilih opsi dari menu di bawah atau balas langsung dengan huruf (A / B / C / D)!_`;
 }
 async function sendTopicSelectionMenu(sock, ctx, chatId, quotedMsg, prefix = ".") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const botFooter = `${app.config?.footer || botName}`;
   const bannerImage =
     app.config?.media?.banner1 ||
@@ -397,7 +397,7 @@ async function sendTriviaCtaMsg(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const botFooter = `${app.config?.footer || botName}`;
   const q = session.questions[session.currentIndex];
   const qNum = session.currentIndex + 1;

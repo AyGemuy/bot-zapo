@@ -38,7 +38,7 @@ export default {
   example: "iloveimg upscale / balas gambar dengan .removebg",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx?.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const chatId = ctx.chat || ctx.id;
     const isMedia = Boolean(

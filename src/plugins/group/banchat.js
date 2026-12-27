@@ -50,7 +50,7 @@ Waktu hitung mundur telah habis, bot telah dinonaktifkan di grup ini sesuai jadw
   }
 }
 async function sendActionMessage(sock, ctx, chatId, textContent, buttons = [], quotedMsg = null) {
-  const botName = app.config?.name || "Wudysoft";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = app.config?.footer || `${botName} • Security & Moderation`;
   const options = {
     jid: chatId,

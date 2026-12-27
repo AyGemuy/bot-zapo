@@ -246,7 +246,7 @@ function ready() {
     [`${consoleTheme.dim("Tema")}`, `${th.name} ${consoleTheme.dim("(ganti di web)")}`]
   ];
   const rows = [
-    `${consoleTheme.chip("green", "ONLINE")} ${consoleTheme.bold(info.name || "Wudysoft")}${info.number ? " " + consoleTheme.dim("+" + info.number) : ""}`,
+    `${consoleTheme.chip("green", "ONLINE")} ${consoleTheme.bold(info.name || "bot-zapo")}${info.number ? " " + consoleTheme.dim("+" + info.number) : ""}`,
     ...facts.map(([k, v]) => `${k} ${v}`)
   ];
   const bn = banner();

@@ -6,7 +6,7 @@ export default {
   async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react("⏳");
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const rawOwners = [

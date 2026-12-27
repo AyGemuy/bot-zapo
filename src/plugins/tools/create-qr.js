@@ -108,7 +108,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • QR Engine`;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const quotedText = ctx.quoted?.text || ctx.quoted?.body || "";

@@ -12,7 +12,7 @@ export default {
       const mediaType = (ctx.mediaType || ctx.quoted?.mediaType || "").toLowerCase();
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia || /image|sticker/i.test(mime);
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • AI Image Tools`;
       if (!isMedia) {
         return ctx.reply(`–  *R E M O V E  B G*
@@ -40,8 +40,8 @@ Kirim atau balas (reply) gambar yang ingin dihapus latar belakangnya.
       const sendAsSticker = rawQuery.includes("--sticker") || rawQuery.includes("-s");
       if (sendAsSticker) {
         const exif = {
-          packname: app.config?.name || "Wudysoft Bot",
-          author: app.config?.author?.name || "Wudysoft",
+          packname: app.config?.name || "bot-zapo",
+          author: app.config?.author?.name || "bot-zapo",
           categories: ["✨"]
         };
         const stickerBuffer = await exifMod.writeExif(transparentBuffer, exif);

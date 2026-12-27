@@ -1,5 +1,7 @@
 import * as custom from "@/core/custom.js";
+import { comboRows, PARTS, parseCombo, getCombo, applyCombo, comboText } from "@/ui/compose.js";
 
+// Rakit sekaligus: .setmenu loc+offer+doc+list+footer (juga --header loc --offer on …) · .setmenu rakit
 // Atur template menu — sinkron dengan dashboard web (Tampilan › Template menu): keduanya menulis pengaturan yang sama.
 //   .setmenu                       → daftar pilihan (gaya & template)
 //   .setmenu <acak|kotak|pohon|bintang|teks|custom> → gaya menu
@@ -15,7 +17,7 @@ export default {
   category: "Owner",
   owner: true,
   example:
-    ".setmenu loc.list | .setmenu nested.list | .setmenu media document | .setmenu sub grouped 8",
+    ".setmenu loc+offer+doc+list+footer | .setmenu rakit | .setmenu loc.list | .setmenu nested.list | .setmenu media document | .setmenu sub grouped 8",
   async execute({ ctx, app }) {
     const args = (ctx.args || []).map(x => String(x));
     const [a = "status", b, c] = args.map(x => x.toLowerCase());
@@ -27,6 +29,54 @@ export default {
       );
     // pengaturan lanjutan otomatis memindahkan gaya ke "custom" supaya benar-benar terlihat
     const save = patch => done(custom.setMenu({ ...cur, style: "", variant: "custom", ...patch }));
+    const P = ctx.prefix || ".";
+    // daftar pilih per bagian; tiap ketuk mengubah satu bagian, lainnya tetap
+    const builder = combo =>
+      ctx.send.cta(
+        `*Rakit menu*\n\n${comboText(combo)}\n\nKetuk untuk mengubah, atau tulis sekaligus:\n${P}setmenu loc+offer+doc+list+footer\n\nCek hasil: ${P}menu`,
+        app.config?.footer || "",
+        [
+          {
+            name: "single_select",
+            params: {
+              title: "Ubah bagian",
+              sections: Object.entries(PARTS).map(([k, part]) => ({
+                title: part.label.slice(0, 24),
+                rows: Object.entries(part.options).map(([v, label]) => ({
+                  title: `${combo[k] === v ? "✓ " : ""}${label}`.slice(0, 24),
+                  description: part.label,
+                  id: `${P}setmenu set ${k === "textIn" ? "teks" : k === "mode" ? "tombol" : k}=${v}`
+                }))
+              }))
+            }
+          }
+        ]
+      );
+    if (a === "rakit") return builder(getCombo());
+    if (a === "combo") {
+      // langkah 1: pilih header · langkah 2: semua paduan media × tombol × offer × posisi teks
+      const header = parseCombo([b ?? ""])?.header;
+      if (!header)
+        return ctx.pickList(
+          "Pilih header",
+          Object.entries(PARTS.header.options).map(([k, v]) => ({ title: v.slice(0, 24), description: "Lihat semua kombinasinya", id: `${P}setmenu combo ${k}` })),
+          { body: "Langkah 1 dari 2: pilih header menu.", button: "Header" }
+        );
+      return ctx.send.cta(`*Kombinasi: ${PARTS.header.options[header]}*\n\nLangkah 2 dari 2: pilih satu paduan.`, app.config?.footer || "", [
+        { name: "single_select", params: { title: "Pilih kombinasi", sections: comboRows(header, P) } }
+      ]);
+    }
+    if (a === "set") {
+      const patch = parseCombo(args.slice(1));
+      return patch ? builder(applyCombo(patch)) : ctx.fail(`Pilihan tidak dikenal. Buka ${P}setmenu rakit`);
+    }
+    const raw = args.join(" ");
+    const single = ["mode", "header", "media", "sub", "subnav", "section"].includes(a) && !/[+=]|--/.test(raw);
+    if (!single && !(a in custom.MENU_PRESETS) && !(args.length === 1 && a in custom.MENU_VARIANTS) && (/[+]|--|=/.test(raw) || args.length > 1)) {
+      const patch = parseCombo(args);
+      if (!patch) return ctx.fail(`Ada kata yang tidak dikenal.\nContoh: ${P}setmenu loc+offer+doc+list+footer\nAtau pilih dari daftar: ${P}setmenu rakit`);
+      return ctx.ok(`Menu dirakit:\n${comboText(applyCombo(patch, { full: true }))}\n\nCek: ${P}menu`);
+    }
     if (a in custom.MENU_VARIANTS) {
       custom.setMenu({ ...cur, variant: a });
       return ctx.ok(`Gaya menu: *${custom.MENU_VARIANTS[a]}*\nCoba ketik ${ctx.prefix || "."}menu`);
@@ -39,6 +89,8 @@ export default {
           ...cur,
           ...p,
           variant: "custom",
+          compose: false,
+          textIn: "body",
           style: a,
           layout: p.layout || { enabled: false },
           sidecar: p.sidecar || { kind: "none" },
@@ -66,11 +118,11 @@ export default {
         }
       });
 
-    const P = ctx.prefix || ".";
     const row = (title, description, id) => ({ title: title.slice(0, 24), description, id: `${P}setmenu ${id}` });
     const groups = {};
     for (const [k, v] of Object.entries(custom.MENU_PRESETS)) (groups[v.group ?? "Lainnya"] ??= []).push(row(k, v.label, k));
     const sections = [
+      { title: "Rakit kombinasi", highlight_label: "Baru", rows: [row("Semua kombinasi", "pilih header, lalu paduan lengkap", "combo"), row("Rakit per bagian", "ubah satu-satu, termasuk gaya teks", "rakit")] },
       {
         title: "Gaya menu",
         highlight_label: "Rekomendasi",

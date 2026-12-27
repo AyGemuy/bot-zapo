@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const DEFAULT_REPO = "AyGemuy/bot-wudysoft";
+const DEFAULT_REPO = "AyGemuy/bot-zapo";
 const CACHE_MS = 10 * 60 * 1000;
 let cache = { at: 0, repo: "", data: null };
 
@@ -115,20 +115,19 @@ export default {
     try {
       let done = false;
       if (typeof sock.sendRichFromObject === "function") {
-        // rich penuh: judul + deskripsi, tabel info repo, kode, tombol salin, sumber, saran demo
+        // bentuk yang sama dengan .ping: tanpa tombol/sumber tambahan sehingga tidak muncul centang verifikasi
         try {
           await sock.sendRichFromObject(
             ctx.chat,
             {
               title: spec.title,
-              texts: [spec.text, `_${spec.tip}_`],
-              table: [["Info", "Nilai"], ...fields],
-              code: { language: "bash", code: quick },
-              copyText: clone,
-              copyLabel: "Salin perintah clone",
-              sources: [{ url: d?.html_url || url, title: "GitHub" }],
-              suggestPrompts: ["poll", "quiz", "rich", "widget"].map(k => `${P}sc ${k}`),
-              footer: spec.footer
+              parts: [
+                { type: "text", content: spec.text },
+                { type: "table", table: [["Info", "Nilai"], ...fields] },
+                { type: "code", language: "bash", content: quick },
+                { type: "text", content: `GitHub: ${d?.html_url || url}` },
+                { type: "tip", content: spec.tip }
+              ]
             },
             { quoted: msg }
           );

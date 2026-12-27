@@ -193,7 +193,7 @@ export default {
         }
       };
       if (typeof ctx.send.cta === "function")
-        return await ctx.send.cta(text, "Wudysoft • Commodity Exchange", buttons, options);
+        return await ctx.send.cta(text, "bot-zapo • Commodity Exchange", buttons, options);
       return await ctx.send.to(
         ctx.id,
         {

@@ -129,8 +129,8 @@ Waktu hitung mundur telah habis, sekarang hanya admin yang dapat mengirim pesan 
   }
 }
 async function sendGrpActionMsg(sock, ctx, chatId, textContent, buttons = [], quotedMsg = null) {
-  const botName = app.config?.name || "Wudysoft";
-  const footerText = app.config?.footer || "– Wudysoft • Multi-Device";
+  const botName = app.config?.name || "bot-zapo";
+  const footerText = app.config?.footer || "– bot-zapo • Multi-Device";
   const botContext = app.config?.utils?.contextInfo || {};
   const options = {
     jid: chatId,

@@ -424,7 +424,7 @@ async function sendForgeCTA(
   targetId,
   { text, footer, buttons = [], imageBuffer = null, mentions = [] }
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const finalFooter = footer || `${botName} • Blacksmith Workshop`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;

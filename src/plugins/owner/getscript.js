@@ -32,7 +32,7 @@ export default {
   async execute({ sock, ctx, msg }) {
     const root = process.cwd();
     const timestamp = Date.now();
-    const zipPath = path.join(TMP, `wudysoft-sc-${timestamp}.zip`);
+    const zipPath = path.join(TMP, `bot-zapo-sc-${timestamp}.zip`);
     try {
       await ctx.react("⏳");
       await ctx.reply("🧹 Merapikan source code (beautify)...");
@@ -61,10 +61,10 @@ export default {
         ctx.id,
         {
           document: Buffer.concat(chunks),
-          fileName: `wudysoft-sc-${timestamp}.zip`,
+          fileName: `bot-zapo-sc-${timestamp}.zip`,
           mimetype: "application/zip",
           caption:
-            `📜 *Wudysoft — Source Code*\n` +
+            `📜 *bot-zapo — Source Code*\n` +
             `${beautifyNote}\n` +
             `📦 Ukuran: ${sizeMB} MB (tanpa node_modules)\n` +
             `⏰ ${new Date(timestamp).toLocaleString("id-ID")}\n\n` +

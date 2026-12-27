@@ -38,7 +38,7 @@ export default {
   example: ".owner atau .owner -s 628xxx atau .owner -c atau .owner --help",
   async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config?.footer || `${botName} • Official Directory`;
     const targetChat = ctx.chat || ctx.id;
     try {

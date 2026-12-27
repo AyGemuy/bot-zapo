@@ -11,7 +11,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildCaklontong(soal, displayClueOrAnswer, status = "QUESTION", deskripsi = "") {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const isSolved = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
   const statusColor = isSolved ? "#22c55e" : isTimeout ? "#ef4444" : "#f59e0b";
@@ -247,7 +247,7 @@ async function sendNeoxrCaklontong(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const defaultBanner =
     app.config?.media?.banner1 ||

@@ -255,7 +255,7 @@ export default {
           }
         };
         if (typeof ctx.send.cta === "function")
-          return await ctx.send.cta(openText, "Wudysoft • Crate System", openButtons, options);
+          return await ctx.send.cta(openText, "bot-zapo • Crate System", openButtons, options);
         return await ctx.send.to(
           ctx.id,
           {
@@ -386,7 +386,7 @@ export default {
         }
       };
       if (typeof ctx.send.cta === "function")
-        return await ctx.send.cta(bodyText, "Wudysoft • Master Backpack", buttons, options);
+        return await ctx.send.cta(bodyText, "bot-zapo • Master Backpack", buttons, options);
       return await ctx.send.to(
         ctx.id,
         {

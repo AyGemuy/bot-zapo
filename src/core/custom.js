@@ -731,7 +731,7 @@ function fill(text, vars = {}) {
   const all = {
     date: now.toLocaleDateString("id-ID"),
     time: now.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta" }) + " WIB",
-    bot: app.config?.name || "Wudysoft",
+    bot: app.config?.name || "bot-zapo",
     ...vars
   };
   return String(text ?? "")
@@ -959,7 +959,7 @@ function menuTpl(th = activeTheme()) {
       ["Status", "{status}"]
     ],
     th
-  )}\n\n${heading("Note", th)}\n\n${lines(["Gunakan bot secara bijak & hindari spam.", "Ketik *{prefix}owner* jika menemukan kendala."], th)}\n\n${th.dash ? th.dash + "  " : ""}{footer}`;
+  )}\n\n${heading("Note", th)}\n\n${lines(["Jangan spam, ya.", "Kendala? *{prefix}owner*"], th)}`;
 }
 
 function pick(v, map, d) {
@@ -967,6 +967,8 @@ function pick(v, map, d) {
 }
 
 const MENU_VARIANTS = {
+  rapi: "Rapi — tanpa bingkai, baris pendek",
+  ringkas: "Ringkas — judul bergaris, tanpa bingkai",
   acak: "Acak — ganti gaya tiap kali",
   kotak: "Kotak — INFO BOT / USER / CATATAN",
   pohon: "Pohon — garis bercabang",
@@ -994,6 +996,8 @@ function cleanMenu(m = {}) {
     style: m.style in MENU_PRESETS ? m.style : "",
     mode: pick(m.mode, MENU_MODES, "list"),
     header,
+    compose: m.compose === true, // true = header/tombol/teks dari "Rakit menu"; gaya hanya mengatur teks
+    textIn: m.textIn === "footer" ? "footer" : "body",
     showBanner: m.showBanner !== false && header !== "none",
     bannerStyle: header === "a2ui" ? "a2ui" : "image",
     bannerUrl: str(m.bannerUrl, 500),
@@ -1055,7 +1059,7 @@ function getMenu() {
   if (!menu.variant) {
     // nilai lama: .menustyle / config.menuStyle ("dashboard" = kustom)
     const old = store().menuStyle || app.config?.menuStyle;
-    menu.variant = old === "dashboard" ? "custom" : old in MENU_VARIANTS ? old : "acak";
+    menu.variant = old === "dashboard" ? "custom" : old in MENU_VARIANTS ? old : "rapi";
   }
   return menu;
 }
@@ -1088,6 +1092,8 @@ function setProfileCfg({ name, footer }) {
 
 function applyProfile() {
   const p = store().profile;
+  // Nama/footer lama yang tersimpan di database ikut diganti ke nama baru.
+  for (const k of ["name", "footer"]) if (typeof p?.[k] === "string") p[k] = p[k].replace(/wudysoft/gi, "bot-zapo");
   if (!p || !app.config) return;
   if (p.name) app.config.name = p.name;
   if (p.footer) app.config.footer = p.footer;
@@ -1358,7 +1364,7 @@ function buildFakeQuote(f, orig, jid) {
     text: origText(orig).slice(0, 200),
     command: (origText(orig).trim().split(/\s+/)[0] ?? "").replace(/^[^\w]+/, "")
   };
-  const name = fill(f.name, vars) || "Wudysoft",
+  const name = fill(f.name, vars) || "bot-zapo",
     text = fill(f.text, vars);
   const pj = `${num}@s.whatsapp.net`;
   let message;

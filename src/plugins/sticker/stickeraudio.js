@@ -33,7 +33,7 @@ const VIDEO_LADDER = [
 
 const sessions = (globalThis.__saudioSessions ||= new Map());
 
-const BUILDER = Symbol.for("wudysoft.saudio.builder");
+const BUILDER = Symbol.for("bot-zapo.saudio.builder");
 
 const __test = { buildAudioStickerMessage, hasAudioStickerWireTags, installEncodeHook };
 
@@ -429,7 +429,7 @@ function parseWebpMeta(buffer, fallbackAnimated = false) {
 
 function injectWebpExifFallback(webpBuf, packname, author) {
   const json = {
-    "sticker-pack-id": `com.wudysoft.audiosticker.${randomBytes(4).toString("hex")}`,
+    "sticker-pack-id": `com.bot-zapo.audiosticker.${randomBytes(4).toString("hex")}`,
     "sticker-pack-name": packname,
     "sticker-pack-publisher": author,
     emojis: ["🔊"]
@@ -491,8 +491,8 @@ function injectWebpExifFallback(webpBuf, packname, author) {
 
 async function applyStickerExif(webpBuf, packname, author) {
   const exif = {
-    packname: packname || app.config?.name || global.stickpack || "Wudysoft Bot",
-    author: author || app.config?.author?.name || global.stickauth || "Wudysoft",
+    packname: packname || app.config?.name || global.stickpack || "bot-zapo",
+    author: author || app.config?.author?.name || global.stickauth || "bot-zapo",
     categories: ["🔊"]
   };
 

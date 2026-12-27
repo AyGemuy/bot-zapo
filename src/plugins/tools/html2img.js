@@ -9,7 +9,7 @@ export default {
   example: "html2img <h1>Halo Dunia</h1> [--v 5] [--width 800] [--height 600]",
   async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       let htmlCode = "";

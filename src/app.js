@@ -149,8 +149,8 @@ async function safeExit(signal) {
     try {
       jadibot.flushGroups();
     } catch {}
-    if (state.app.db && typeof db?.write === "function") {
-      await db.write(state.app.db);
+    if (state.app.db && typeof db?.flush === "function") {
+      await db.flush();
     }
     if (currentSock) {
       currentSock.reconnector?.cancel();
@@ -506,7 +506,7 @@ async function zipSession(sessionDir) {
   if (RT.pluginWatch) loader.watch();
   const total = Object.values(loader.getCommandsByCategory()).flat().length;
   console.log(
-    `[ BOOT ] ${state.app.config?.name || "Wudysoft"} v${state.app.config?.versions || "3.0.1"} · zapo-js · ${total} perintah · ${os.platform()}/${os.arch()} · Node ${process.versions.node}`
+    `[ BOOT ] ${state.app.config?.name || "bot-zapo"} v${state.app.config?.versions || "3.0.1"} · zapo-js · ${total} perintah · ${os.platform()}/${os.arch()} · Node ${process.versions.node}`
   );
   if (!process.stdout.isTTY) process.stdout.write(ui.banner() + "\n\n"); // banner sambutan juga di pm2/docker
   ui.step("web", "run", "menjalankan dashboard…");
@@ -681,7 +681,7 @@ async function zipSession(sessionDir) {
         const cleanNum = serialize.extractNum(cleanJid);
         const cleanLid = sock.user.lid ? serialize.decodeJid(sock.user.lid) : null;
         const botName =
-          sock.user.name || sock.authState?.creds?.me?.name || state.app.config?.name || "Wudysoft";
+          sock.user.name || sock.authState?.creds?.me?.name || state.app.config?.name || "bot-zapo";
         sock.user.id = rawId;
         sock.user.jid = cleanJid;
         sock.user.phoneJid = cleanJid;
@@ -1348,14 +1348,14 @@ async function zipSession(sessionDir) {
                     avatar: await getAvatar(sock, sock.user?.jid, defaultAvatar),
                     status: n.cardStatus,
                     title: n.canvasTitle,
-                    username: String(sock.user?.name || state.app.config?.name || "Wudysoft").slice(
+                    username: String(sock.user?.name || state.app.config?.name || "bot-zapo").slice(
                       0,
                       15
                     ),
                     message: n.canvasMessage || n.subtitle,
                     usertype: n.usertype || "Bot"
                   }),
-                  4e3
+                  14e3
                 ).catch(() => null)
               : null);
           return void (await groupNotif.ctaMsg(sock, cleanChatId, {
@@ -1448,7 +1448,7 @@ async function zipSession(sessionDir) {
                       message: p.notif.canvasMessage || p.notif.subtitle,
                       usertype: p.notif.usertype || "Member"
                     }),
-                    4e3
+                    14e3
                   ).catch(() => null)
                 : null);
             if (p.notif.mode === "text") {
@@ -1630,7 +1630,7 @@ async function zipSession(sessionDir) {
                 .slice(0, 35),
               usertype: "Notification"
             }),
-            4e3
+            14e3
           ).catch(() => null);
           await groupNotif.ctaMsg(sock, cleanChatId, {
             title,
@@ -1684,7 +1684,7 @@ async function zipSession(sessionDir) {
             username: String(userName).slice(0, 15),
             message: "Permintaan bergabung ke grup"
           }),
-          4e3
+          14e3
         ).catch(() => null);
         const body =
           `Permintaan bergabung baru ke dalam grup.\n\n` +
@@ -2044,7 +2044,7 @@ async function zipSession(sessionDir) {
           const uptime = formatRuntime(
             Math.floor((Date.now() - state.app.runtime.startTime) / 1e3)
           );
-          const bioText = `– ${state.app.config?.name || "Wudysoft"} • Online: ${uptime} | Prefix: [ ${state.app.config?.noprefix ? "None" : "."} ]`;
+          const bioText = `– ${state.app.config?.name || "bot-zapo"} • Online: ${uptime} | Prefix: [ ${state.app.config?.noprefix ? "None" : "."} ]`;
           await currentSock.updateProfileStatus(bioText).catch(() => {});
         }
       } catch {}

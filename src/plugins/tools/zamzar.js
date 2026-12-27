@@ -11,7 +11,7 @@ export default {
   example: "zamzar pdf / balas berkas / zamzar pdf https://site.com/file.docx",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx?.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const chatId = ctx.chat || ctx.id;
     const rawText = ctx?.text || ctx?.body || (ctx?.args || []).join(" ");

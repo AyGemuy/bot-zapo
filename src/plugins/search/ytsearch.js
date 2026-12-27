@@ -10,7 +10,7 @@ export default {
   example: "yts alan walker faded",
   async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       const query = (ctx.query || ctx.text || "").trim();

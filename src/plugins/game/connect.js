@@ -15,7 +15,7 @@ function renderHtmlToImage(html) {
 }
 
 function buildConnect4Html(game, statusText = "PLAYING", winCoords = []) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const board = game.board;
   let gridCells = "";
   for (let r = 0; r < ROWS; r++) {
@@ -370,7 +370,7 @@ async function sendNeoxrConnect4(
   imageBuffer = null,
   imageUrl = null
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const defaultBanner =
     app.config?.media?.banner1 ||
     app.config?.media?.banner2 ||
@@ -640,7 +640,7 @@ _Jangan menyerah! Coba lagi dengan mengetik \`.connect4 bot\`_`;
 
 async function sendCurrentBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
   const prefix = ctx?.prefix || ".";
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const footerText = `${app.config?.footer || botName}`;
   const currentTurnJid = game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
   const currentCoinColor = game.turn === 1 ? "🔴 Koin Merah" : "🟡 Koin Kuning";
@@ -727,7 +727,7 @@ export default {
   },
   async execute({ sock, ctx, msg }) {
     try {
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const senderJid = ctx.sender || msg?.key?.participant;

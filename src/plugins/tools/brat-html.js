@@ -408,7 +408,7 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
       } else {
         const exif = {
           packname: app.config?.name || "Brat HTML",
-          author: `${tplName.toUpperCase()} • ${app.config?.author?.name || "Wudysoft"}`,
+          author: `${tplName.toUpperCase()} • ${app.config?.author?.name || "bot-zapo"}`,
           categories: ["🤖"]
         };
         const stickerBuf = await writeExifVid(finalBuf, exif, {});

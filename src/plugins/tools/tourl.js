@@ -10,7 +10,7 @@ export default {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Media Uploader`;
       if (!isMedia) {
         return ctx.reply(`–  *T O  U R L*

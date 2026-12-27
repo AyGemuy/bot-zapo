@@ -84,7 +84,7 @@ export default {
       const alias = (ctx.cmd || ctx.command || "custommsg").toLowerCase();
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Custom Message`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       app.db.customMsg = app.db.customMsg || {};

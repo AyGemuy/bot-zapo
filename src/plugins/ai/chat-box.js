@@ -324,7 +324,7 @@ export default {
 
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "ChatBox";
-      const botFooter = app.config?.footer || `${botName} • Wudysoft Engine`;
+      const botFooter = app.config?.footer || `${botName} • bot-zapo Engine`;
 
       // 1. Tampilkan Daftar Filter
       if (

@@ -324,7 +324,7 @@ async function sendRaidCTA(
   targetId,
   { text, footer, buttons = [], imageBuffer = null, mentions = [] }
 ) {
-  const botName = app.config?.name || "WudysoftBot";
+  const botName = app.config?.name || "bot-zapo";
   const finalFooter = footer || `${botName} • World Boss Raid`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;

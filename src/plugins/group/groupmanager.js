@@ -10,7 +10,7 @@ export default {
       const prefix = ctx.prefix || ".";
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
-      const footer = app.config?.footer || "– Wudysoft • Multi-Device v3.0";
+      const footer = app.config?.footer || "– bot-zapo • Multi-Device v3.0";
       async function replyWithContext(text, options = {}) {
         return await ctx.send.to(
           ctx.id,

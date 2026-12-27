@@ -160,7 +160,7 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.command || ctx.cmd || "setgroup").toLowerCase();
-      const botName = app.config?.name || "Wudysoft";
+      const botName = app.config?.name || "bot-zapo";
       const footerText = `${botName} • Group Security & Automation`;
       const chatId = ctx.chat || ctx.id;
       if (typeof db.ensureGroup === "function") {

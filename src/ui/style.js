@@ -262,7 +262,7 @@ function styleText(text, { theme, font, tidy = true, structure = false, message 
 }
 
 function sample(fontId) {
-  return applyFont("Wudysoft Bot • Menu 2026", fontId);
+  return applyFont("bot-zapo • Menu 2026", fontId);
 }
 
 /** Jalankan `fn` hanya pada bagian teks di luar blok kode & URL (yang dilindungi diganti placeholder). */

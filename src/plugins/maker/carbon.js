@@ -98,7 +98,7 @@ export default {
   async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footer = app.config.footer || `_${botName}_`;
       const cmd = (ctx.command || ctx.cmd || "").toLowerCase();
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
@@ -333,7 +333,7 @@ export default {
         `– *E R R O R*\n\n` +
           `┌ ◦ *Info* : ${errorMessage}\n` +
           `└ ◦ *Command* : ${ctx.command || "carbon"}\n\n` +
-          `${app.config.footer || `_${app.config?.name || "WudysoftBot"}_`}`
+          `${app.config.footer || `_${app.config?.name || "bot-zapo"}_`}`
       );
     }
   }

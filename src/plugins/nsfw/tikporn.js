@@ -112,7 +112,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const { flags, cleanPrompt } = parseFlags(rawText);
       async function sendVideoResult(video) {
         const videoUrl = video.mp4_url || video.download_url;

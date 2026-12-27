@@ -63,7 +63,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const { flags, cleanPrompt, urlFromPrompt } = parseFlags(rawText);
       const clipUrl = flags.url || urlFromPrompt;
       const categoryName = flags.category || null;

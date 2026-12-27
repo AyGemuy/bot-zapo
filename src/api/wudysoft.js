@@ -144,9 +144,41 @@ export function errorOf(data) {
 /** Error HTTP (http.js sudah men-decode badan error) → pesan dari API bila ada, selain itu pesan bawaan. */
 function httpErrorMessage(e) {
   const d = e?.data;
+  if (typeof d === "string" && /^\s*<(!doctype|html)/i.test(d)) return htmlError(d);
   const fromApi = d && typeof d === "object" ? (errorOf(d) ?? d.message) : null;
   return fromApi ? `${fromApi}${e.status ? ` (HTTP ${e.status})` : ""}` : (e?.message ?? "request gagal");
 }
+
+const isHtml = (type, str) => /text\/html/i.test(type) || /^\s*<(!doctype html|html[\s>])/i.test(str);
+const unescapeHtml = s => String(s).replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+/** Halaman error HTML dari server → satu kalimat (deskripsi / judul halaman). */
+export function htmlError(str) {
+  const pick = re => re.exec(str)?.[1]?.trim();
+  const desc = pick(/<meta\s+name="description"\s+content="([^"]*)"/i);
+  const title = pick(/<title>([^<]*)<\/title>/i);
+  const code = /\b(4\d\d|5\d\d)\b/.exec(title ?? "")?.[1];
+  const msg = unescapeHtml(desc || title || "Server API membalas halaman web, bukan data");
+  return code ? `${msg} (HTTP ${code})` : msg;
+}
+/** Buang kegagalan yang dibungkus sebagai balasan sukses (HTML / {status:false}). */
+function checkResponse(res, f, needMedia) {
+  const type = String(res.headers?.["content-type"] ?? "");
+  if (/^(image|video|audio)\//.test(type)) return res;
+  const str = Buffer.from(res.data).toString("utf8");
+  if (isHtml(type, str) && !/html/i.test(f.id)) throw new Error(htmlError(str));
+  let data;
+  try {
+    data = JSON.parse(str);
+  } catch {
+    return res;
+  }
+  const bad = errorOf(data);
+  if (bad) throw new Error(bad);
+  if (needMedia && !harvest(data?.result ?? data?.data ?? data).urls.length) throw new Error("Versi ini tidak mengembalikan media");
+  return res;
+}
+/** Nama parameter yang diminta server, mis. "Parameter 'url' diperlukan". */
+const askedParam = msg => /param(?:eter)?\s*['"`]?(\w+)['"`]?\s*(?:is\s+)?(?:diperlukan|dibutuhkan|wajib|required|harus)/i.exec(msg)?.[1];
 
 async function present(ctx, res, f, raw) {
   const type = String(res.headers?.["content-type"] ?? "");
@@ -278,42 +310,66 @@ export async function callApi(ctx, f) {
   if (primary && !params[primary] && body)
     params[primary] = primary === imageParam ? (ctx.url() ?? body) : body;
   if (primary === "url" && !isUrl(params.url)) params.url = ctx.url() ?? params.url;
+  // tautan yang diketik selalu dikirim sebagai `url` bila endpoint menerimanya (mis. download/capcut)
+  const typedUrl = isUrl(body) ? body : ctx.url();
+  if (typedUrl && f.params.includes("url") && !params.url && primary !== imageParam) params.url = typedUrl;
   const missing = f.required.filter(r => params[r] == null || params[r] === "");
   if (missing.length)
     return ctx.usage(
       `Parameter wajib: ${missing.join(", ")}\n\n${usage(f, name, ctx.prefix ?? ".")}`
     );
   await ctx.wait(`Memproses ${f.title ?? name}…`);
-  const url = `${apiBase()}/api/${f.id}${version ? `/v${version}` : ""}`;
-  const asPost = flags.post || f.method === "post" || JSON.stringify(params).length > 1500;
-  try {
+  const download = f.id.startsWith("download/");
+  const explicit = /(^|\s)--(v|ver|version)\b/.test((ctx.args ?? []).join(" "));
+  // downloader tanpa --v: coba versi terbaru, lalu mundur (maks 4) sampai ada media
+  const queue = download && !explicit && f.versions?.length ? [...f.versions].reverse().slice(0, 4) : [version];
+  const call = async (ver, extra) => {
+    const sent = { ...params, ...extra };
+    const asPost = flags.post || f.method === "post" || JSON.stringify(sent).length > 1500;
     const res = await http.request({
-      url,
+      url: `${apiBase()}/api/${f.id}${ver ? `/v${ver}` : ""}`,
       method: asPost ? "POST" : "GET",
-      ...(asPost ? { data: params } : { params }),
+      ...(asPost ? { data: sent } : { params: sent }),
       responseType: "arraybuffer",
       timeout: 180e3,
       retries: asPost ? 0 : 1
     });
-    const out = await present(ctx, res, f, flags.raw);
-    await ctx.react(ctx._failedReply ? "❌" : "✅");
-    return out;
-  } catch (e) {
-    await ctx.react("❌");
-    if (f.versions?.length > 1) {
-      // gagal: tawarkan versi lain lewat daftar pilihan (satu pesan, bukan teks panjang)
-      const P = ctx.prefix ?? ".";
-      const q = String(flags._ ?? "").replace(/"/g, "");
-      return ctx.pickList(
-        `Coba versi lain`,
-        f.versions
-          .filter(v => v !== version)
-          .map(v => ({ title: `Versi ${v}`, description: `${P}${name} ${q} --v ${v}`.slice(0, 72), id: `${P}${name} ${q} --v ${v}`.trim() })),
-        { body: `⚠️ ${httpErrorMessage(e)}\n\nPilih versi API lain untuk dicoba.`, button: "Pilih versi", footer: `${f.title ?? name}` }
-      );
+    return flags.raw ? res : checkResponse(res, f, download);
+  };
+  let lastError;
+  for (const ver of queue) {
+    try {
+      let res;
+      try {
+        res = await call(ver);
+      } catch (e) {
+        // server menyebut parameter yang kurang → isi dengan masukan pengguna, coba sekali lagi
+        const need = askedParam(httpErrorMessage(e));
+        const value = typedUrl ?? body;
+        if (!need || !value || params[need]) throw e;
+        res = await call(ver, { [need]: value });
+      }
+      const out = await present(ctx, res, f, flags.raw);
+      await ctx.react(ctx._failedReply ? "❌" : "✅");
+      return out;
+    } catch (e) {
+      lastError = e;
     }
-    return ctx.fail(
-      `${httpErrorMessage(e)}${f.versions?.length ? `\nCoba versi lain: \`--v <nomor>\` (${fmtVersions(f)})` : ""}`
+  }
+  await ctx.react("❌");
+  const why = httpErrorMessage(lastError);
+  if (f.versions?.length > 1) {
+    // gagal: tawarkan versi lain lewat daftar pilihan (satu pesan, bukan teks panjang)
+    const P = ctx.prefix ?? ".";
+    const q = String(flags._ ?? "").replace(/"/g, "");
+    return ctx.pickList(
+      `Coba versi lain`,
+      f.versions
+        .filter(v => !queue.includes(v))
+        .concat(queue)
+        .map(v => ({ title: `Versi ${v}`, description: `${P}${name} ${q} --v ${v}`.slice(0, 72), id: `${P}${name} ${q} --v ${v}`.trim() })),
+      { body: `⚠️ ${why}\n\nPilih versi API lain untuk dicoba.`, button: "Pilih versi", footer: `${f.title ?? name}` }
     );
   }
+  return ctx.fail(why);
 }

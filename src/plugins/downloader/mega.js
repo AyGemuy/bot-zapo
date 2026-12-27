@@ -9,7 +9,7 @@ export default {
     const url =
       rawArgs.find(arg => /https?:\/\/(www\.)?mega\.nz\/(file|folder|#)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • Mega Downloader`;
     if (!url) {
       return ctx.reply(`–  *M E G A*

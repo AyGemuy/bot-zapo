@@ -14,8 +14,8 @@ export default {
       const sender = ctx.sender;
       const senderNum = sender.split("@")[0];
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
-      const botName = app.config?.name || "Wudysoft";
-      const botFooter = app.config?.footer || "Wudysoft • Multi-Device";
+      const botName = app.config?.name || "bot-zapo";
+      const botFooter = app.config?.footer || "bot-zapo • Multi-Device";
       const channelUrl =
         app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
       const quotedMsg = msg;

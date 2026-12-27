@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { PARTS as COMBO_PARTS, getCombo, applyCombo } from "@/ui/compose.js";
 import * as msglogSvc from "@/services/msglog.js";
 import os from "node:os";
 import path from "node:path";
@@ -36,6 +37,20 @@ const TOGGLES = {
   maintenance: "Mode maintenance",
   noprefix: "Perintah tanpa prefix",
   antiBot: "Anti bot"
+};
+
+const TOGGLE_HELP = {
+  anticall: "Panggilan masuk langsung ditolak.",
+  anticallBlock: "Penelepon juga diblokir. Berlaku jika tolak panggilan aktif.",
+  voipAutoAnswer: "Bot mengangkat panggilan pribadi.",
+  autoRead: "Pengirim melihat pesannya sudah dibaca.",
+  autoTyping: "Tampil “sedang mengetik…” sebelum membalas.",
+  autoBio: "Info/bio akun diperbarui berkala dengan lama bot aktif.",
+  logMessages: "Matikan jika log terlalu ramai.",
+  self: "Orang lain tidak dilayani.",
+  maintenance: "Pengguna diberi tahu bot sedang diperbaiki.",
+  noprefix: "Cukup ketik “menu” tanpa titik.",
+  antiBot: "Pesan dari bot lain diabaikan."
 };
 
 /* ---------- statistik (riwayat 5 menit @5 dtk) ---------- */
@@ -847,6 +862,15 @@ function userAction({ params, body }) {
   return { ...userRow(id, u), premiumInfo: premiumView(u), banReason: u.banReason ?? "" };
 }
 
+/* ---------- rakit menu ---------- */
+const comboAll = () => ({ parts: COMBO_PARTS, value: getCombo() });
+function comboSave({ body }) {
+  const patch = {};
+  for (const [k, part] of Object.entries(COMBO_PARTS)) if (Object.hasOwn(part.options, body?.[k])) patch[k] = body[k];
+  applyCombo(patch);
+  return comboAll();
+}
+
 /* ---------- settings ---------- */
 function settings() {
   const c = app.config ?? {};
@@ -854,6 +878,7 @@ function settings() {
     toggles: Object.entries(TOGGLES).map(([key, label]) => ({
       key,
       label,
+      help: TOGGLE_HELP[key] ?? "",
       value: key === "logMessages" ? c[key] !== false : Boolean(c[key])
     })),
     buttonText: {
@@ -1785,6 +1810,8 @@ export {
   userGet,
   userAction,
   settings,
+  comboAll,
+  comboSave,
   settingSet,
   sendContent,
   send,

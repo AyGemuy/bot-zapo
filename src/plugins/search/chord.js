@@ -130,7 +130,7 @@ function genChordCanvasHtml(title, singer, chordText) {
     <div class="chord-area">${cleanChord}</div>
 
     <div class="footer">
-      <span>Wudysoft Chord Canvas Engine</span>
+      <span>bot-zapo Chord Canvas Engine</span>
       <span>Music Archive & Sheet</span>
     </div>
   </div>
@@ -303,7 +303,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "WudysoftBot";
+      const botName = app.config?.name || "bot-zapo";
       const footer = app.config.footer || app.config?.footer || `_${botName}_`;
       if (
         rawText === "--reset" ||
@@ -530,7 +530,7 @@ ${footer}`;
       const errMsg =
         error.response?.data?.error || error.message || "Gagal memproses pencarian chord gitar.";
       ctx.reply(
-        `–  *E R R O R*\n\n┌  ◦  *Info* : ${errMsg}\n└  ◦  *Command* : ${ctx.command || "chord"}\n\n${app.config?.footer || `_${app.config?.name || "Wudysoft"}_`}`
+        `–  *E R R O R*\n\n┌  ◦  *Info* : ${errMsg}\n└  ◦  *Command* : ${ctx.command || "chord"}\n\n${app.config?.footer || `_${app.config?.name || "bot-zapo"}_`}`
       );
     }
   }

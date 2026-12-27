@@ -35,7 +35,7 @@ export default {
     "rekam Halo selamat pagi\nrekam --search female\nrekam I love you --voice af_heart --speed 1.2\nrekam --info\nrekam --reset",
   async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "WudysoftBot";
+    const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
     try {

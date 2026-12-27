@@ -133,7 +133,7 @@ export default {
   category: "Main",
   async execute({ sock, ctx, msg, app }) {
     try {
-      const botName = app.config?.name || "Wudysoft";
+      const botName = app.config?.name || "bot-zapo";
       const start = performance.now();
       await ctx.react("🏓");
       const latency = Math.round(performance.now() - start);

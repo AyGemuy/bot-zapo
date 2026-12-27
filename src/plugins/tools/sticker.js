@@ -234,8 +234,8 @@ Kirim atau balas (reply) media gambar/video dengan format berikut.
         finalPack = rawPack;
         finalAuthor = rawAuthor;
       } else {
-        finalPack = rawPack || app.config?.name || "Wudysoft Bot";
-        finalAuthor = rawAuthor || app.config?.author?.name || "Wudysoft";
+        finalPack = rawPack || app.config?.name || "bot-zapo";
+        finalAuthor = rawAuthor || app.config?.author?.name || "bot-zapo";
       }
       const exif = {
         packname: finalPack || "",
