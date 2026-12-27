@@ -1,5 +1,6 @@
 // Kustomisasi bot lewat dashboard web: tema pesan, template event grup, tampilan/mode menu, profil, saklar fitur.
 // Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
+import { FRAMES } from "@/ui/frame.js";
 import db from "@/db/index.js";
 import * as fakeThumb from "@/media/fake-thumb.js";
 import { applyBrand, BRAND_DEFAULTS, brandSettings } from "@/ui/brand.js";
@@ -30,6 +31,19 @@ import { app } from "@/core/state.js";
 /* ======================= TEMA ======================= */
 // titleStyle: spaced = "W E L C O M E" | bold = *Welcome* | plain = Welcome
 const BUILTIN_THEMES = {
+  sirkuit: {
+    id: "sirkuit",
+    name: "Sirkuit",
+    titleStyle: "spaced",
+    dash: "乂",
+    top: "╭┈",
+    mid: "│",
+    end: "╰┈",
+    bullet: "›",
+    quoteOpen: "",
+    quoteClose: "",
+    footer: ""
+  },
   classic: {
     id: "classic",
     name: "Klasik",
@@ -694,7 +708,7 @@ function textStyler(text, opts = {}) {
     return style.styleText(text, {
       message: s.themeOnPlugins
         ? {
-            style: ["pong", "plain", "modern", "card"].includes(tpl) ? tpl : "pong",
+            style: tpl in FRAMES ? tpl : "pong",
             name: app.config?.name || "Bot",
             footer: opts.footer === true,
             dash: th?.dash
@@ -964,6 +978,11 @@ const MENU_VARIANTS = {
   minimal: "Minimal — lega tanpa bingkai",
   kutip: "Kutip — baris bergaris samping",
   terminal: "Terminal — monospace sejajar",
+  welcome: "Welcome — 〔 bagian 〕 bergaris samping",
+  sirkuit: "Sirkuit — 乂 judul dengan ╭┈ ›",
+  daftar: "Daftar — ━━ bagian ━━ + keterangan",
+  cabang: "Cabang — pohon perintah ├─ ◇",
+  nexray: "Nexray — huruf kecil-kapital",
   teks: "Teks polos tanpa tombol",
   custom: "Kustom — pakai pengaturan lanjutan"
 };
@@ -1182,7 +1201,7 @@ function setRespond(input = {}) {
 }
 
 // ── Tombol: tipe bawaan, per kategori, per perintah (list | type | legacy) + horizontal / sheet ──
-const BUTTON_MODES = { list: "Satu daftar (single_select)", type: "Sesuai tipe plugin", legacy: "Legacy (buttonsMessage)" };
+const BUTTON_MODES = { list: "Satu daftar (single_select)", type: "Sesuai tipe plugin", legacy: "Legacy (buttonsMessage)", cta: "CTA (interactiveMessage)" };
 const slugOk = k => /^[a-z0-9_. -]{1,40}$/i.test(k);
 function getButtons() {
   const b = store().buttons || {};

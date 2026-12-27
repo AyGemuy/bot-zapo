@@ -1,3 +1,6 @@
+import { canRich, toRich } from "@/ui/rich-reply.js";
+import "@/ui/offer.js";
+import "@/ui/button-format.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -2554,7 +2557,7 @@ async function smsg(sock, msg) {
     const uniqueMentions = [...new Set(mentions.map(j => decodeJid(j)))];
     const rawQuoted = options.quoted ?? (msg?.key ? msg : undefined);
     const safeQuoted = cleanQuoted(rawQuoted, targetChat);
-    return sendSafe(
+    const plain = () => sendSafe(
       sock,
       targetChat,
       {
@@ -2567,7 +2570,17 @@ async function smsg(sock, msg) {
         mentions: uniqueMentions,
         ...options
       }
-    ).catch(err => {
+    );
+    const first =
+      typeof sock.sendRichFromObject === "function" && canRich(cleanText, options, uniqueMentions)
+        ? Promise.resolve()
+            .then(() => sock.sendRichFromObject(targetChat, toRich(cleanText), { quoted: safeQuoted }))
+            .catch(err => {
+              console.warn("[reply] AIRich gagal, kirim teks biasa:", err?.message || err);
+              return plain();
+            })
+        : plain();
+    return first.catch(err => {
       console.log(
         chalk.yellow("[reply] kirim dengan quote gagal, ulang tanpa quote:"),
         err?.message || err
@@ -3082,6 +3095,8 @@ async function smsg(sock, msg) {
       bcfg.plugins?.[cmdKey] ??
       bcfg.categories?.[cmdObj?.category];
     const bmode = ["list", "type", "legacy"].includes(explicitMode) ? explicitMode : undefined;
+    // pilihan per perintah mengalahkan format global (.tema tombol)
+    if (explicitMode === "cta" || explicitMode === "legacy") options = { ...options, buttonFormat: explicitMode };
     if (bmode) options = { ...options, buttonMode: bmode };
     if (bmode === "legacy") {
       const lb = buttonsMod.toLegacy(buttons);
@@ -3093,6 +3108,7 @@ async function smsg(sock, msg) {
           text: body,
           footer,
           ...(m ? { [kind]: m } : {}),
+          buttonFormat: "legacy",
           buttons: lb.map(x => ({ displayText: x.text, id: x.id })),
           quoted: options.quoted,
           contextInfo: options.contextInfo

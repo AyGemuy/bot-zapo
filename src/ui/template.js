@@ -5,7 +5,7 @@ import * as custom from "@/core/custom.js";
 
 import { app } from "@/core/state.js";
 import { autobind } from "@/helper/autobind.js";
-import { MARK, compose } from "@/ui/frame.js";
+import { MARK, FRAMES, compose } from "@/ui/frame.js";
 
 const KINDS = {
   ok: { icon: "✅", title: "Berhasil" },
@@ -16,12 +16,7 @@ const KINDS = {
   wait: { icon: "⏳", title: "Memproses" }
 };
 
-const STYLES = {
-  pong: "Pong — judul huruf kecil-kapital, spasi lega, footer © nama bot",
-  plain: "Polos — ikon + teks",
-  modern: "Modern — ikon + judul tebal, isi di baris bawah",
-  card: "Kartu — judul & isi mengikuti tema (garis / bullet)"
-};
+const STYLES = FRAMES;
 
 /** template: kumpulan fungsi modul ini dibungkus kelas (instance tunggal; fungsi bernama diekspor sebagai alias). */
 class TemplateService {

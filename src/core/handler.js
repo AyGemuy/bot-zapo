@@ -1,3 +1,4 @@
+import { sendSystem } from "@/ui/system-msg.js";
 import { runScoped } from "@/core/scope.js";
 import { applyInputFlags } from "@/core/input-flags.js";
 import { noteDevice } from "@/client/wa/rich-compat.js";
@@ -1000,12 +1001,10 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     }
   }
   if (command && app.config?.maintenance === true && !isOwner) {
-    return ctx.reply(brand.botMsg("maintenance"));
+    return sendSystem(ctx, "maintenance");
   }
   if (command && userData?.banned === true && !isOwner && !LOCK_EXEMPT.has(String(ctx.cmd))) {
-    return ctx.reply(
-      brand.botMsg("banned", { reason: userData?.banReason || "Melanggar aturan penggunaan bot." })
-    );
+    return sendSystem(ctx, "banned", { reason: userData?.banReason || "Melanggar aturan penggunaan bot." });
   }
   if (command && !isOwner && isFeatureDisabled(command)) {
     return ctx.reply(
@@ -1135,73 +1134,24 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
         ]
       })
   );
-  // Tombol penolakan: `inapp_signup` (native flow) tetap dipakai, ditambah tombol kontekstual per alasan.
-  const P = ctx.prefix || ".";
-  const again = `${P}${ctx.cmd}${ctx.query ? " " + ctx.query : ""}`.slice(0, 200);
-  const MENU = `📋 Menu|${P}menu`;
-  const SIGNUP = {
-    name: "inapp_signup",
-    buttonParamsJson: JSON.stringify({ display_text: "Daftar", id: `${P}register` })
-  };
-  const BTN = {
-    "OWNER ONLY": [MENU],
-    "PREMIUM ONLY": [`👤 Hubungi Owner|${P}owner`, MENU],
-    UNREGISTERED: [`📝 Daftar|${P}register`, MENU],
-    "GROUP ONLY": [MENU],
-    "PRIVATE ONLY": [MENU],
-    "ADMIN ONLY": [MENU],
-    "BOT NOT ADMIN": [`🔄 Cek Ulang|${again}`, MENU],
-    "NSFW RESTRICTION": [MENU],
-    "LIMIT EXCEEDED": [`📊 Cek Limit|${P}limit`, `👤 Hubungi Owner|${P}owner`]
-  };
-  async function replyInApp(text, title = "A C C E S S  D E N I E D") {
-    const footerText = brand.brandFooter();
-    try {
-      // judul sudah ada di badan pesan (ikut tema) → jangan dipasang lagi sebagai header tombol
-      return await ctx.reply(text, {
-        footer: footerText,
-        interactiveButtons: [SIGNUP, ...(BTN[title] || [MENU])],
-        mentions: [ctx.sender]
-      });
-    } catch {
-      const fallback = `–  *${title}*\n\n${text.replace(/^–\s+\*[^*]+\*\s*/, "").trim()}\n\n_${footerText}_`;
-      try {
-        return await serialize
-          .sendSafe(
-            sock,
-            ctx.chat || ctx.id,
-            {
-              text: fallback,
-              mentions: tidyMentions([ctx.sender])
-            },
-            {
-              quoted: msg
-            }
-          )
-          .catch(() => null);
-      } catch {
-        return null;
-      }
-    }
-  }
   if (command.owner && !isOwner) {
-    return await replyInApp(brand.botMsg("owner"), "OWNER ONLY");
+    return await sendSystem(ctx, "owner");
   }
   if (command.premium && !isPremium) {
-    return await replyInApp(brand.botMsg("premium", { prefix: P }), "PREMIUM ONLY");
+    return await sendSystem(ctx, "premium");
   }
   if (command.register && !isOwner) {
     const isRegistered =
       userData?.registered === true || (userData?.name && userData.name !== senderNumber);
     if (!isRegistered) {
-      return await replyInApp(brand.botMsg("unreg", { prefix: P }), "REGISTRATION");
+      return await sendSystem(ctx, "unreg");
     }
   }
   if (command.group && !isGroup) {
-    return await replyInApp(brand.botMsg("group"), "GROUP ONLY");
+    return await sendSystem(ctx, "group");
   }
   if (command.private && isGroup) {
-    return await replyInApp(brand.botMsg("private"), "PRIVATE ONLY");
+    return await sendSystem(ctx, "private");
   }
   // Data admin bisa basi (bot baru dijadikan admin) → sebelum menolak, ambil metadata grup segar satu kali (dibatasi 5 dtk/grup).
   if (
@@ -1211,24 +1161,24 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     await refreshAdmins(sock, ctx, chatId);
   }
   if (command.admin && !ctx.isAdmin && !isOwner) {
-    return await replyInApp(brand.botMsg("admin"), "ADMIN ONLY");
+    return await sendSystem(ctx, "admin");
   }
   if (command.botAdmin && !ctx.isBotAdmin) {
-    return await replyInApp(brand.botMsg("botAdmin"), "BOT NOT ADMIN");
+    return await sendSystem(ctx, "botAdmin");
   }
   if (command.nsfw && isGroup && groupData?.nsfw !== true && !isOwner) {
-    return await replyInApp(brand.botMsg("nsfw"), "NSFW RESTRICTION");
+    return await sendSystem(ctx, "nsfw");
   }
   magic.installMagic(ctx, { sock, app });
   {
     // opsi deklaratif `needs` / `args`: validasi otomatis sebelum execute (gagal validasi tidak memotong limit)
     const problem = magic.checkNeeds(ctx, command);
-    if (problem) return await replyInApp(`⚠️ ${problem}`, "USAGE");
+    if (problem) return await ctx.reply(`⚠️ ${problem}`);
   }
   if (command.limit && !isOwner && !isPremium) {
     const userLimit = userData?.limit ?? 0;
     if (userLimit <= 0) {
-      return await replyInApp(brand.botMsg("limit"), "LIMIT EXCEEDED");
+      return await sendSystem(ctx, "limit");
     }
     userData.limit = userLimit - 1;
     db.write(app.db).catch(() => {});
@@ -1257,7 +1207,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
   noteDevice(ctx.key, ctx.chat, ctx.id);
   ctx.raw = msg; // pesan asli (kutipan: pakai `quoted: msg`, mode fake/random dari setquote diterapkan otomatis saat kirim)
   // Pesan standar bot (config.msg): ctx.msg("admin"), ctx.msg("banned", { reason })
-  ctx.msg = (key, vars = {}) => brand.botMsg(key, { prefix: ctx.prefix || ".", ...vars });
+  ctx.msg = (key, vars = {}) => sendSystem(ctx, key, vars); // langsung TERKIRIM (teks + tombol in-app)
   ctx.dbModule = db;
   ctx.saveDb = () => db.write(app.db).catch(() => {});
   ctx.simpleQuoted = () => quotedMod.simpleQuoted(ctx) || msg;

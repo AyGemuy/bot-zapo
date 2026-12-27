@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { MARK, frame } from "@/ui/frame.js";
+import { MARK, RAILS, frame } from "@/ui/frame.js";
 
 // Penata gaya teks terpusat: SEMUA balasan plugin (teks/caption) disesuaikan dengan tema aktif + gaya font dari dashboard,
 // tanpa perlu mengubah 400+ plugin. Dipasang sekali di lapisan kirim (core/wa/send.js → setTextStyler).
@@ -258,7 +258,7 @@ function styleText(text, { theme, font, tidy = true, structure = false, message 
     t = structText(t);
     if (message) t = frame(t, message);
   }
-  return applyFont(applyTheme(t, theme), font);
+  return applyFont(t.includes(RAILS) ? t : applyTheme(t, theme), font);
 }
 
 function sample(fontId) {

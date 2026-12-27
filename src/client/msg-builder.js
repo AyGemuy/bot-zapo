@@ -603,6 +603,33 @@ class BaseBuilder {
     return this;
   }
 }
+let offerProvider = null;
+/** dipasang ui/offer.js: label offer untuk semua pesan bertombol (bila diaktifkan) */
+export function registerOffer(fn) {
+  offerProvider = typeof fn === "function" ? fn : null;
+}
+
+let formatProvider = null;
+/** dipasang ui/button-format.js: format tombol global (auto | cta | legacy) */
+export function registerButtonFormat(fn) {
+  formatProvider = typeof fn === "function" ? fn : null;
+}
+function formatOf(override) {
+  if (override) return override;
+  try {
+    return formatProvider?.() ?? "auto";
+  } catch {
+    return "auto";
+  }
+}
+const parseParams = s => {
+  try {
+    return typeof s === "string" ? JSON.parse(s || "{}") : (s ?? {});
+  } catch {
+    return {};
+  }
+};
+
 class Button extends BaseBuilder {
   constructor(client) {
     super();
@@ -1245,6 +1272,15 @@ class Button extends BaseBuilder {
       buttonIndex: "number"
     }
   };
+  _withOffer() {
+    const params = this._params ?? {};
+    if (params.limited_time_offer || !this._buttons.length) return params;
+    let offer = null;
+    try {
+      offer = offerProvider?.();
+    } catch {}
+    return offer ? { ...params, limited_time_offer: offer } : params;
+  }
   async toCard() {
     // bodi & judul ikut tema/font/rapikan-sintaks dashboard (footer = merek, dibiarkan polos); { noStyle:true } melewati
     const sty = t => (this._noStyle ? t : styleOutgoing(t));
@@ -1280,7 +1316,7 @@ class Button extends BaseBuilder {
         ...media
       },
       nativeFlowMessage: {
-        messageParamsJson: JSON.stringify(this._params),
+        messageParamsJson: JSON.stringify(this._withOffer()),
         buttons: this._buttons
       }
     };
@@ -1311,7 +1347,57 @@ class Button extends BaseBuilder {
       }
     );
   }
-  async send(jid, { noStyle, ...options } = {}) {
+  /** versi buttonsMessage; null bila ada isi yang tidak didukung format legacy */
+  _asLegacy() {
+    if (this._bloksWidget || this._data?.productMessage || !this._buttons.length) return null;
+    const buttons = [];
+    let replies = 0;
+    for (const [i, b] of this._buttons.entries()) {
+      const p = parseParams(b.buttonParamsJson);
+      if (b.name === "quick_reply") {
+        replies++;
+        buttons.push({
+          buttonId: String(p.id ?? p.display_text ?? i),
+          buttonText: { displayText: String(p.display_text ?? "") },
+          type: 1
+        });
+      } else if (b.name === "single_select" && p.sections?.length) {
+        buttons.push({
+          buttonId: `list_${i}`,
+          buttonText: { displayText: String(p.title || "Pilih") },
+          type: 2,
+          nativeFlowInfo: { name: "single_select", paramsJson: b.buttonParamsJson }
+        });
+      } else return null;
+    }
+    if (replies > 3 || buttons.length > 4) return null;
+    const v2 = new ButtonV2(this._client);
+    v2._body = this._body;
+    v2._footer = this._footer;
+    v2._contextInfo = this._contextInfo;
+    v2._extraPayload = this._extraPayload;
+    v2._noStyle = this._noStyle;
+    const d = this._data;
+    if (d?.locationMessage) {
+      v2._title = d.locationMessage.name;
+      v2._subtitle = d.locationMessage.address;
+      v2._rawThumb = v2._image = d.locationMessage.jpegThumbnail || undefined;
+    } else if (d) {
+      const kind = Object.keys(HEADER_TYPE).find(k => d[`${k}Message`]);
+      v2._data = kind ? { headerType: HEADER_TYPE[kind], ...d } : d;
+      if (this._title) v2._body = `*${this._title}*\n\n${this._body ?? ""}`;
+    } else {
+      v2._data = this._title ? { headerType: 2, text: this._title } : { headerType: 1 };
+    }
+    for (const b of buttons) v2.addRawButton(b);
+    return v2;
+  }
+  async send(jid, { noStyle, buttonFormat, ...options } = {}) {
+    if (noStyle !== undefined) this._noStyle = Boolean(noStyle);
+    if (formatOf(buttonFormat) === "legacy") {
+      const v2 = this._asLegacy();
+      if (v2) return v2.send(jid, { ...options, buttonFormat: "legacy" });
+    }
     const msg = await this.build(jid, { ...options, noStyle });
     const relayOpts = {
       additionalNodes: [
@@ -1552,8 +1638,41 @@ class ButtonV2 extends BaseBuilder {
     );
     return msg;
   }
-  async send(jid, { ...options } = {}) {
+  /** versi interactiveMessage (CTA) dari buttonsMessage ini */
+  async _asInteractive() {
+    const card = new Button(this._client);
+    card._body = this._body;
+    card._footer = this._footer;
+    card._contextInfo = this._contextInfo;
+    card._extraPayload = this._extraPayload;
+    card._noStyle = this._noStyle;
+    const d = this._data;
+    const hasMedia = d && Object.keys(HEADER_TYPE).some(k => d[k] != null || d[`${k}Message`]);
+    if (hasMedia) {
+      const { headerType: _h, ...media } = d;
+      card._data = media;
+    } else if (d?.text) {
+      card._title = d.text;
+    } else if (!d) {
+      await card.setLocation(this._rawThumb ?? this._image, this._title ?? "", this._subtitle ?? "");
+    }
+    for (const b of this._buttons) {
+      if (b.nativeFlowInfo)
+        card.addButton(b.nativeFlowInfo.name, parseParams(b.nativeFlowInfo.paramsJson));
+      else
+        card.addButton("quick_reply", {
+          display_text: b.buttonText?.displayText ?? "",
+          id: b.buttonId
+        });
+    }
+    return card;
+  }
+  async send(jid, { buttonFormat, ...options } = {}) {
     if (this._buttons.length < 1) throw new Error("ButtonV2 requires at least one button");
+    if (formatOf(buttonFormat) === "cta") {
+      const card = await this._asInteractive();
+      return card.send(jid, { ...options, buttonFormat: "cta" });
+    }
     const msg = await this.build(jid, options);
     await this._client.relayMessage(msg.key.remoteJid, msg.message, {
       messageId: msg.key.id,

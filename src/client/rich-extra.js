@@ -456,7 +456,11 @@ export function attachRichExtras(S) {
 /* ───────────────── Button: alias gaya acuan + parameter pesan ───────────────── */
 const B = Button.prototype;
 const setParam = (b, k, v) => b.setParams({ ...(b._params ?? {}), [k]: v });
-B.setLimitedTimeOffer = function (exp) { return setParam(this, "limited_time_offer", { expiration_time_ms: exp }); };
+B.setLimitedTimeOffer = function (exp) {
+  // terima detik atau milidetik; yang dikirim detik
+  const sec = Math.floor(exp > 1e11 ? exp / 1000 : exp);
+  return setParam(this, "limited_time_offer", { ...(this._params?.limited_time_offer ?? {}), expiration_time: sec });
+};
 B.setBottomSheet = function (o = {}) { return setParam(this, "bottom_sheet", o); };
 B.setTapTargetConfiguration = function (o = {}) { return setParam(this, "tap_target_configuration", o); };
 B.reply = B.reply ?? function (t, id) { return this.addReply(t, id); };

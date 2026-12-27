@@ -47,13 +47,120 @@ function parse(text) {
   return null;
 }
 
+/** penanda kedua: bingkai punya garis sendiri → tema garis tidak boleh mengubahnya */
+const RAILS = "\u2064";
+
+/** daftar bentuk pesan (dipakai .tema, .settemplate) */
+const FRAMES = {
+  pong: "Judul huruf kecil-kapital + footer",
+  plain: "Polos: ikon + teks",
+  modern: "Judul tebal, isi rapat",
+  card: "Ikut garis & judul tema",
+  welcome: "╭─〔 judul 〕 bergaris samping",
+  yz: "乂 J U D U L dengan ╭┈ ›",
+  daftar: "━━ JUDUL ━━",
+  tree: "◇ pohon bercabang ├─",
+  nexray: "Semua huruf kecil-kapital",
+  kotak: "╭┈┈⬡「 judul 」",
+  elegan: "╔═══ ≪ JUDUL ≫",
+  neon: "▛▀▀ ⚡ JUDUL",
+  sakura: "❀ ── judul ── ❀",
+  bulat: "╭─❍ JUDUL",
+  bintang: "✦━━『 judul 』━━✦",
+  kutip: "Judul tebal + garis kutipan",
+  terminal: "Monospace ala terminal"
+};
+
+const spacedUp = t => String(t).toUpperCase().split(/\s+/).map(w => [...w].join(" ")).join("  ");
+const fancy = (up, low) => t =>
+  Array.from(String(t), c => {
+    const n = c.charCodeAt(0);
+    if (n >= 65 && n <= 90) return String.fromCodePoint(up + n - 65);
+    if (n >= 97 && n <= 122) return String.fromCodePoint(low + n - 97);
+    return c;
+  }).join("");
+const bold = fancy(0x1d5d4, 0x1d5ee);
+const mono = fancy(0x1d670, 0x1d68a);
+
+/** bagian yang tidak boleh diubah huruf: kode, URL, mention, perintah, placeholder */
+const KEEP = /```[\s\S]*?```|`[^`\n]+`|https?:\/\/\S+|@\d+|\S+@\S+|(?<![\w])[.!#\/][a-zA-Z][\w-]*|\{\w+\}/g;
+function capsKeep(text) {
+  let out = "", last = 0;
+  for (const m of text.matchAll(KEEP)) {
+    out += smallCaps(text.slice(last, m.index)) + m[0];
+    last = m.index + m[0].length;
+  }
+  return out + smallCaps(text.slice(last));
+}
+
+const ITEM = /^\s*(?:[┌│└├╭╰]┈?\s*(?:[◦›•➤]\s*)?|[•◦]\s+)/;
+
+/** isi → baris; "┌ ◦ x" bawaan plugin jadi butir bergaya, blok kode dibiarkan utuh */
+function rows(content, bullet) {
+  let code = false;
+  return content.split("\n").map(line => {
+    const fence = (line.match(/```/g) || []).length;
+    const inside = code || fence > 0;
+    if (fence % 2) code = !code;
+    if (inside) return { raw: line };
+    const t = line.trim();
+    if (!t) return { blank: true };
+    if (ITEM.test(line)) {
+      const v = line.replace(ITEM, "").trim();
+      return v ? { text: (bullet ? bullet + " " : "") + v, item: true } : { blank: true };
+    }
+    return { text: line };
+  });
+}
+
+/** head + isi ber-prefix + penutup */
+function railed(head, content, { rail, bullet, end, blank = rail.trimEnd() }) {
+  const body = rows(content, bullet).map(r => (r.raw !== undefined ? r.raw : r.blank ? blank : rail + r.text));
+  return [head, ...body, end].filter(x => x !== undefined && x !== null && x !== false).join("\n");
+}
+
+const LAYOUTS = {
+  welcome: (i, t, c) =>
+    railed(`╭─〔 ${i} *${t.toUpperCase()}* 〕`, c, { rail: "┊  ", bullet: "◆", end: "╰──────────────" }),
+  yz: (i, t, c) => {
+    const list = rows(c, "›");
+    const items = list.filter(r => r.item);
+    let n = 0;
+    const body = list.map(r => {
+      if (r.raw !== undefined) return r.raw;
+      if (r.blank) return "";
+      if (!r.item) return r.text;
+      const mark = items.length === 1 || n === items.length - 1 ? "╰┈" : n === 0 ? "╭┈" : "┊ ";
+      n++;
+      return `${mark}  ${r.text}`;
+    });
+    return `乂  *${spacedUp(t)}*\n\n${body.join("\n")}`;
+  },
+  daftar: (i, t, c) =>
+    `━━ *${t.toUpperCase()}* ━━\n${rows(c, "▸").map(r => r.raw ?? (r.blank ? "" : r.text)).join("\n")}\n━━━━━━━━━━━━━━`,
+  tree: (i, t, c) =>
+    railed(`┊ 〔 ${i} *${t}* 〕`, c, { rail: "┊  ├─ ", bullet: "◇", end: "┊", blank: "┊" }),
+  nexray: (i, t, c) => `${i} ${smallCaps(t)}\n\n${capsKeep(c)}`,
+  kotak: (i, t, c) => railed(`╭┈┈⬡「 ${i} ${smallCaps(t)} 」`, c, { rail: "┃ ", bullet: "✧", end: "╰┈┈┈┈┈┈┈┈┈⬡" }),
+  elegan: (i, t, c) => railed(`╔═══ ≪ ${i} ${bold(t.toUpperCase())} ≫`, c, { rail: "║ ", bullet: "◈", end: "╚═════════════" }),
+  neon: (i, t, c) => railed(`▛▀▀ ${i} ${mono(t.toUpperCase())}`, c, { rail: "▌ ", bullet: "▸", end: "▙▄▄▄▄▄▄▄▄▄▄" }),
+  sakura: (i, t, c) => railed(`❀ ───── ${i} *${smallCaps(t)}* ───── ❀`, c, { rail: "  ", bullet: "✿", end: "❀ ─────────────── ❀", blank: "" }),
+  bulat: (i, t, c) => railed(`╭─❍ ${i} *${bold(t.toUpperCase())}*`, c, { rail: "┊ ", bullet: "○", end: "╰────────────❍" }),
+  bintang: (i, t, c) => railed(`✦━━『 ${i} *${smallCaps(t)}* 』━━✦`, c, { rail: "  ", bullet: "➤", end: "✦━━━━━━━━━━━━━━✦", blank: "" }),
+  kutip: (i, t, c) => railed(`${i} *${bold(t.toUpperCase())}*`, c, { rail: "> ", bullet: "•", end: null, blank: "" }),
+  terminal: (i, t, c) =>
+    c.includes("```") || /(?<![\w])[.][a-z]\w/i.test(c)
+      ? `\`$ ${t.toLowerCase()}\`\n${rows(c, "-").map(r => r.raw ?? (r.blank ? "" : r.text)).join("\n")}`
+      : "```\n$ " + t.toLowerCase() + "\n" + rows(c.replace(/[*_]/g, ""), "-").map(r => (r.blank ? "" : "  " + r.text)).join("\n") + "\n```"
+};
+
 /**
- * Susun pesan menurut gaya. style: pong | plain | modern | card
- * card = biarkan bentuk "–  *J U D U L*" (diatur tema garis).
+ * Susun pesan menurut gaya (lihat FRAMES). card = biarkan "–  *J U D U L*" (diatur tema garis).
  */
 function compose(style, { icon, title, body, status }, { name = "Bot", footer = false, dash = "–" } = {}) {
   const content = String(body ?? "").trim();
   const mark = icon || dash || "•";
+  if (LAYOUTS[style]) return LAYOUTS[style](mark, title, content) + RAILS;
   if (style === "plain")
     return status ? `${icon} ${content}` : `${icon ? icon + " " : ""}*${title}*\n\n${content}`.trim();
   if (style === "modern") return `${mark} *${title}*\n${content}`.trim();
@@ -69,4 +176,4 @@ function frame(text, { style, name, footer, dash } = {}) {
   return compose(style, p, { name, footer, dash }) + MARK;
 }
 
-export { MARK, smallCaps, plainTitle, parse, compose, frame };
+export { MARK, RAILS, FRAMES, smallCaps, plainTitle, parse, compose, frame };

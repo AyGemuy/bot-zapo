@@ -19,7 +19,37 @@ const bold = fancy(0x1d5d4, 0x1d5ee, 0x1d7ec); // 𝗕𝗼𝗹𝗱
 const mono = fancy(0x1d670, 0x1d68a, 0x1d7f6); // 𝙼𝚘𝚗𝚘
 const wide = t => sc(t).split("").join(" ");
 
+const spacedUp = t => String(t).toUpperCase().split("").join(" ");
+
 const VARIANTS = {
+  welcome: {
+    bolt: true,
+    kv: (k, v) => `${k[0].toUpperCase()}${k.slice(1)}  › ${v}`,
+    block: (title, rows, i) =>
+      [`${i ? "├" : "╭"}─〔 ✧ *${title.toUpperCase()}* 〕`, "┊", ...rows.map(r => `┊  ◆ ${r}`), "┊"].join("\n"),
+    join: blocks => blocks.join("\n") + "\n╰──────────────"
+  },
+  sirkuit: {
+    block: (title, rows) =>
+      [
+        `乂  *${spacedUp(title)}*`,
+        "",
+        ...rows.map((r, i) => `${rows.length === 1 || i === rows.length - 1 ? "╰┈" : i ? "┊ " : "╭┈"}  › ${r}`)
+      ].join("\n")
+  },
+  daftar: {
+    desc: true,
+    block: (title, rows) => [`━━ *${title.toUpperCase()}* ━━`, ...rows].join("\n")
+  },
+  cabang: {
+    bolt: true,
+    block: (title, rows) =>
+      [`┊ 〔 ✦ *${title.toUpperCase()}* 〕`, "┊", ...rows.map(r => `┊  ├─ ◇ ${r}`), "┊"].join("\n")
+  },
+  nexray: {
+    caps: true,
+    block: (title, rows) => [`*${sc(title)}*`, ...rows].join("\n")
+  },
   elegan: {
     block: (title, rows) =>
       [`╔═══ ≪ ${bold(title.toUpperCase())} ≫`, ...rows.map(r => `║ ◈ ${r}`), "╚═════════════"].join("\n")
@@ -96,55 +126,64 @@ function uptime(sec) {
 }
 
 function variantText(name, { vars, user, bot, total, prefix }) {
-  const { block, mono: isMono } = VARIANTS[name];
+  const { block, mono: isMono, kv, caps, join = b => b.join("\n\n") } = VARIANTS[name];
   // gaya terminal memakai blok monospace sehingga titik dua bisa sejajar
-  const row = (k, v) => (isMono ? `${k.padEnd(8)}: ${v}` : `${sc(k)} : ${v}`);
+  const row = (k, v) => (kv ? kv(k, v) : isMono ? `${k.padEnd(8)}: ${v}` : `${sc(k)} : ${v}`);
   const now = new Date().toLocaleString("id-ID", {
     dateStyle: "full",
     timeStyle: "short",
     timeZone: app.config?.timezone || "Asia/Jakarta"
   });
-  return [
-    `⌥ Halo @${user.num}, ${vars.greeting.toLowerCase()} di *${bot.name}*, asisten pintar WhatsApp kamu. Siap membantu kapan saja dengan fitur yang cepat, simpel & lengkap.`,
-    block("info bot", [
-      row("nama", bot.name),
-      row("versi", `v${bot.version}`),
-      row("fitur", total),
-      row("mode", isMono ? (app.config?.self ? "self" : "public") : sc(app.config?.self ? "self" : "public")),
-      row("prefix", `[ ${prefix} ]`),
-      row("runtime", uptime(process.uptime()))
-    ]),
-    block("info user", [
-      row("nama", user.name),
-      row("akses", isMono ? user.status : sc(user.status)),
-      row("waktu", `${now} WIB`)
-    ]),
-    block("catatan", [
-      ...["Ⓟ = khusus premium", "Ⓛ = pakai limit", "Ⓞ = khusus owner"].map(x => (isMono ? x : sc(x)))
-    ])
-  ].join("\n\n");
+  const hello = `⌥ Halo @${user.num}, ${vars.greeting.toLowerCase()} di *${bot.name}*, asisten pintar WhatsApp kamu. Siap membantu kapan saja dengan fitur yang cepat, simpel & lengkap.`;
+  const blocks = [
+    [
+      "info bot",
+      [
+        row("nama", bot.name),
+        row("versi", `v${bot.version}`),
+        row("fitur", total),
+        row("mode", isMono ? (app.config?.self ? "self" : "public") : sc(app.config?.self ? "self" : "public")),
+        row("prefix", `[ ${prefix} ]`),
+        row("runtime", uptime(process.uptime()))
+      ]
+    ],
+    [
+      "info user",
+      [row("nama", user.name), row("akses", isMono ? user.status : sc(user.status)), row("waktu", `${now} WIB`)]
+    ],
+    ["catatan", ["Ⓟ = khusus premium", "Ⓛ = pakai limit", "Ⓞ = khusus owner"].map(x => (isMono ? x : sc(x)))]
+  ].map(([title, rows], i) => block(title, rows, i));
+  // nexray: sapaan ikut huruf kecil-kapital (mention @nomor tetap utuh)
+  const intro = caps ? hello.split(/(@\d+)/).map((x, i) => (i % 2 ? x : sc(x))).join("") : hello;
+  return `${intro}\n\n${join(blocks)}`;
 }
 
 /** Daftar perintah (allmenu / per kategori) dengan bingkai yang sama. */
 function variantList(name, { cats, cat, prefix }) {
-  const { block } = VARIANTS[name];
+  const { block, desc, join = b => b.join("\n\n") } = VARIANTS[name];
   const entries = cat
     ? [[cat, cats[cat] ?? []]]
     : Object.entries(cats).filter(([, c]) => c?.length).sort(([a], [b]) => a.localeCompare(b));
-  return entries
-    .map(([title, cmds]) =>
+  return join(
+    entries.map(([title, cmds], i) =>
       block(
         title,
-        [...cmds].sort((a, b) => String(a.name ?? a).localeCompare(String(b.name ?? b))).map(c => {
-          const badge = [c.limit && "Ⓛ", c.owner && "Ⓞ", c.premium && "Ⓟ"].filter(Boolean).join("");
-          return `${prefix}${c.name ?? c}${badge ? ` ${badge}` : ""}`;
-        })
+        [...cmds]
+          .sort((a, b) => String(a.name ?? a).localeCompare(String(b.name ?? b)))
+          .map(c => {
+            const badge = [c.limit && "Ⓛ", c.owner && "Ⓞ", c.premium && "Ⓟ"].filter(Boolean).join("");
+            const about = desc && c.description ? ` - ${String(c.description).split("\n")[0].slice(0, 48)}` : "";
+            return `${prefix}${c.name ?? c}${badge ? ` ${badge}` : ""}${about}`;
+          }),
+        i
       )
     )
-    .join("\n\n");
+  );
 }
 
-function variantButtons({ cats, shown, total, prefix }) {
+function variantButtons({ cats, shown, total, prefix, variant }) {
+  const bolt = Boolean(VARIANTS[variant]?.bolt);
+  const cap = t => String(t)[0].toUpperCase() + String(t).slice(1);
   const row = (title, description, id) => ({ title, description, id });
   const sections = [
     {
@@ -164,10 +203,11 @@ function variantButtons({ cats, shown, total, prefix }) {
     },
     {
       title: sc("kategori menu"),
+      ...(bolt ? { highlight_label: "MENU CATEGORIES" } : {}),
       rows: shown.map(c =>
         row(
-          sc(`${c} menu`),
-          `⌥ ${cats[c]?.length ?? 0} fitur • ${DESCRIPTIONS[c.toLowerCase()] || `Fitur ${c}`}`,
+          bolt ? `⌁ ${cap(c)}` : sc(`${c} menu`),
+          bolt ? `» ${sc("buka menu")} ${c.toLowerCase()}` : `⌥ ${cats[c]?.length ?? 0} fitur • ${DESCRIPTIONS[c.toLowerCase()] || `Fitur ${c}`}`,
           `${prefix}allmenu ${c}`
         )
       )
@@ -177,8 +217,14 @@ function variantButtons({ cats, shown, total, prefix }) {
     { name: "", params: {} }, // membuat dua tombol tampil berjajar
     { name: "single_select", params: { title: "Pilih Menu", sections, icon: "DEFAULT" } }
   ];
+  out.push({ name: "quick_reply", params: { display_text: "↩ all menu", id: `${prefix}allmenu` } });
   const link = app.config?.link;
   if (link) out.push({ name: "cta_url", params: { display_text: "⌕ saluran", url: link, merchant_url: link } });
+  const owner = String([app.config?.owner].flat()[0] ?? "").replace(/\D/g, "");
+  if (owner) {
+    const url = `https://wa.me/${owner}`;
+    out.push({ name: "cta_url", params: { display_text: "☏ chat owner", url, merchant_url: url } });
+  }
   return out;
 }
 

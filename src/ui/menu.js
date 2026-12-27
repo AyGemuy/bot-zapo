@@ -6,6 +6,9 @@ import * as quotedMod from "@/media/quoted.js";
 import { apiBase } from "@/render/api-base.js";
 import { cardUrl } from "@/render/fallback.js";
 import * as style from "@/ui/style.js";
+import { getOffer, offerParams } from "@/ui/offer.js";
+import { getFormat } from "@/ui/button-format.js";
+import { Button } from "@/client/msg-builder.js";
 import { pickVariant, variantText, variantList, variantButtons } from "@/ui/menu-variants.js";
 
 const NUL = "\0"; // judul tombol kosong: WhatsApp memakai ikon bawaan
@@ -545,7 +548,7 @@ function composeMenu({
       : variant === "teks"
         ? []
         : k === "main"
-          ? variantButtons({ cats, shown, total, prefix })
+          ? variantButtons({ cats, shown, total, prefix, variant })
           : buttons,
     theme: th.id,
     font,
@@ -624,6 +627,29 @@ async function sendLocationMenu(ctx, { mc, img, prefix, cats, contextInfo, quote
     locationButtons({ cats, shown: mc.shown, total: mc.total, prefix }),
     { contextInfo, quoted, keepThumb: true, noStyle: true }
   );
+}
+
+/** menu lokasi versi interactiveMessage: dipakai untuk format CTA atau saat offer aktif (offer tidak ada di buttonsMessage) */
+async function sendCtaMenu(sock, ctx, { mc, img, prefix, cats, contextInfo, quoted }) {
+  const media = app.config?.media ?? {};
+  const card = new Button(sock);
+  await card.setLocation(media.banner1 || media.thumb || img, mc.bot.name, clock());
+  card
+    .setBody(mc.text)
+    .setFooter(mc.footerSmall)
+    .setContextInfo(contextInfo)
+    .setParams({
+      ...(getOffer().on ? { limited_time_offer: offerParams() } : {}),
+      bottom_sheet: {
+        in_thread_buttons_limit: 1,
+        divider_indices: [1],
+        list_title: `${mc.bot.name} • Main Menu`,
+        button_title: "Menu"
+      }
+    });
+  for (const b of variantButtons({ cats, shown: mc.shown, total: mc.total, prefix, variant: mc.variant }))
+    if (b.name) card.addButton(b.name, b.params);
+  return card.send(ctx.chat, { quoted, noStyle: true, buttonFormat: "cta" });
 }
 
 /* ---------- pengiriman ---------- */
@@ -822,10 +848,19 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
       opts.image = img; // image: teks panjang di body, ringkas di footer
       if (music) opts.mediaOpts = { annotations: music };
   }
+  const format = getFormat();
   const locationMenu =
     mc.kind === "main" &&
-    (mc.variant ? mc.variant !== "teks" : mc.header === "legacy") &&
+    (format !== "auto" || (mc.variant ? mc.variant !== "teks" : mc.header === "legacy")) &&
     typeof ctx.sendButtonLocation === "function";
+  if (locationMenu && format !== "legacy" && (format === "cta" || getOffer().on)) {
+    try {
+      return await sendCtaMenu(sock, ctx, { mc, img, prefix, cats, contextInfo, quoted: opts.quoted });
+    } catch (e) {
+      console.warn("[menu] menu CTA gagal, pakai buttonsMessage:", e.message);
+    }
+  }
+  if (getOffer().on) opts.params.limited_time_offer ||= offerParams();
   if (locationMenu) {
     try {
       return await sendLocationMenu(ctx, { mc, img, prefix, cats, contextInfo, quoted: opts.quoted });

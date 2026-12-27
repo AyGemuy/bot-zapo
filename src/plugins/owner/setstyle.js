@@ -1,10 +1,15 @@
 import * as custom from "@/core/custom.js";
 import * as template from "@/ui/template.js";
+import { isRich, setRich } from "@/ui/rich-reply.js";
+import { getOffer, setOffer } from "@/ui/offer.js";
+import { FORMATS, getFormat, setFormat } from "@/ui/button-format.js";
 
 // .tema — SATU daftar pilihan untuk tampilan seluruh bot (juga bisa dari dashboard › Tampilan)
 //   .tema                         → daftar pilihan
 //   .tema paket <id>              → sekali pilih: garis + bentuk pesan + menu + huruf
 //   .tema garis|pesan|menu|font <id>   → ubah satu bagian saja
+//   .tema rich on|off
+//   .tema offer on|off|menu|semua  ·  .tema offer teks|kode|url|hari <isi>
 const PACKS = {
   pong: ["Pong (bawaan)", "classic", "pong", "kotak", "normal"],
   minimal: ["Minimal", "minimal", "plain", "minimal", "normal"],
@@ -14,7 +19,20 @@ const PACKS = {
   arrow: ["Arrow", "arrow", "card", "pohon", "normal"],
   royal: ["Royal", "royal", "pong", "elegan", "smallcaps"],
   tech: ["Tech", "tech", "card", "terminal", "normal"],
-  sakura: ["Sakura", "sakura", "pong", "sakura", "normal"]
+  sakura: ["Sakura", "sakura", "sakura", "sakura", "normal"],
+  welcome: ["Welcome", "modern", "welcome", "welcome", "normal"],
+  sirkuit: ["Sirkuit (乂)", "sirkuit", "yz", "sirkuit", "normal"],
+  daftar: ["Daftar ━━", "tech", "daftar", "daftar", "normal"],
+  cabang: ["Cabang ◇", "modern", "tree", "cabang", "normal"],
+  nexray: ["Nexray", "classic", "nexray", "nexray", "normal"],
+  kotak: ["Kotak ⬡", "classic", "kotak", "kotak", "normal"],
+  elegan: ["Elegan", "royal", "elegan", "elegan", "normal"],
+  neonblok: ["Neon Blok", "neon", "neon", "neon", "normal"],
+  bulat: ["Bulat", "modern", "bulat", "bulat", "normal"],
+  bintang: ["Bintang", "stellar", "bintang", "bintang", "normal"],
+  kutip: ["Kutip", "minimal", "kutip", "kutip", "normal"],
+  terminal: ["Terminal", "terminal", "terminal", "terminal", "normal"],
+  airich: ["AIRich penuh", "classic", "pong", "welcome", "normal", true]
 };
 
 const themeIds = () => custom.listThemes().map(t => t.id);
@@ -59,7 +77,8 @@ export default {
       if (key === "paket" && value) {
         const pack = PACKS[value];
         if (!pack) return ctx.fail(`Paket tidak dikenal. Ketik ${P}tema untuk melihat daftar.`);
-        const [label, garis, pesan, menu, font] = pack;
+        const [label, garis, pesan, menu, font, rich = false] = pack;
+        setRich(rich);
         for (const [k, v] of Object.entries({ garis, pesan, menu, font }))
           if (SET[k].ok(v)) SET[k].apply(v);
         return ctx.ok(`Paket *${label}* aktif.\nSemua pesan bot mengikuti gaya ini.\nCek menu: ${P}menu`);
@@ -68,6 +87,34 @@ export default {
         if (!custom.THEME_IDS().some(t => t.id === value)) return ctx.fail("Tema konsol tidak dikenal.");
         custom.setStyle({ ...custom.getStyle(), consoleTheme: value });
         return ctx.ok(`Tema konsol: *${value}*`);
+      }
+      if (key === "rich" && ["on", "off"].includes(value)) {
+        setRich(value === "on");
+        return ctx.ok(`AIRich penuh: *${value}*`);
+      }
+      if (key === "tombol" && value) {
+        if (!setFormat(value)) return ctx.fail(`Pilih: ${P}tema tombol auto · cta · legacy`);
+        const note = {
+          auto: "Mengikuti tulisan tiap plugin.",
+          cta: "Semua tombol dikirim sebagai interactiveMessage.",
+          legacy: "Tombol balasan (maks 3) dan daftar dikirim sebagai buttonsMessage.\nTombol URL/salin tetap CTA. Label offer tidak tampil di pesan legacy."
+        }[value];
+        return ctx.ok(`Tipe tombol: *${FORMATS[value]}*\n${note}`);
+      }
+      if (key === "offer" && value) {
+        const rest = (ctx.args || []).slice(2).join(" ").trim();
+        const field = { teks: "text", kode: "code", url: "url", hari: "days" }[value];
+        if (value === "on" || value === "off") setOffer({ on: value === "on" });
+        else if (value === "menu" || value === "semua") setOffer({ on: true, scope: value });
+        else if (field && rest) {
+          if (field === "url" && !/^https?:\/\//i.test(rest)) return ctx.fail("URL harus diawali http:// atau https://");
+          if (field === "days" && !/^\d+$/.test(rest)) return ctx.fail("Hari harus angka (0 = tanpa batas).");
+          setOffer({ [field]: field === "days" ? Number(rest) : rest.slice(0, field === "url" ? 300 : 60) });
+        } else return ctx.fail(`Contoh: ${P}tema offer on · ${P}tema offer teks Promo Akhir Tahun`);
+        const o = getOffer();
+        return ctx.ok(
+          `Offer: *${o.on ? "on" : "off"}* (${o.scope})\nTeks: ${o.text}\nKode: ${o.code}\nBerakhir: ${o.days ? o.days + " hari" : "tanpa batas"}`
+        );
       }
       if (SET[key] && value) {
         if (!SET[key].ok(value))
@@ -93,6 +140,29 @@ export default {
         )
       },
       {
+        title: "Tipe tombol",
+        rows: [
+          row("Otomatis", "tombol auto", "sesuai tulisan plugin"),
+          row("CTA", "tombol cta", "interactiveMessage: balasan, URL, salin, daftar"),
+          row("Legacy", "tombol legacy", "buttonsMessage: balasan (maks 3) dan daftar")
+        ]
+      },
+      {
+        title: "Label Offer",
+        rows: [
+          row("Offer ON (menu)", "offer menu", "label penawaran di menu"),
+          row("Offer ON (semua)", "offer semua", "di menu & semua pesan bertombol"),
+          row("Offer OFF", "offer off", "tanpa label penawaran")
+        ]
+      },
+      {
+        title: "AIRich",
+        rows: [
+          row("AIRich penuh: ON", "rich on", "balasan teks jadi pesan AIRich"),
+          row("AIRich penuh: OFF", "rich off", "balasan teks biasa")
+        ]
+      },
+      {
         title: "Bentuk pesan",
         rows: Object.entries(template.STYLES).map(([id, desc]) => row(id, `pesan ${id}`, desc))
       },
@@ -110,7 +180,7 @@ export default {
       }
     ];
     return ctx.reply(
-      `–  *T E M A  B O T*\n\n┌ ◦ *Garis* : ${custom.activeThemeId()}\n│ ◦ *Pesan* : ${template.getTemplate().style}\n│ ◦ *Menu* : ${custom.getMenu().variant || "kustom"}\n└ ◦ *Huruf* : ${custom.getStyle().font}\n\nPilih lewat daftar di bawah.`,
+      `–  *T E M A  B O T*\n\n┌ ◦ *Garis* : ${custom.activeThemeId()}\n│ ◦ *Pesan* : ${template.getTemplate().style}\n│ ◦ *Menu* : ${custom.getMenu().variant || "kustom"}\n│ ◦ *Huruf* : ${custom.getStyle().font}\n│ ◦ *AIRich* : ${isRich() ? "on" : "off"}\n│ ◦ *Offer* : ${getOffer().on ? getOffer().scope : "off"}\n└ ◦ *Tombol* : ${getFormat()}\n\nPilih lewat daftar di bawah.`,
       { interactiveButtons: [{ list: { title: "Pilih Tema", sections } }] }
     );
   }

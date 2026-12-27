@@ -17,6 +17,10 @@
 - Bila sesi di-logout dari HP, login lama dibersihkan otomatis; jalankan ulang bot untuk pairing.
 - Jalankan satu instance saja per nomor, dan jangan menyalin folder `session/` ke server lain.
 - Tema seluruh bot: `.tema` (satu daftar: paket siap pakai, bentuk pesan, garis, menu, huruf). Semua pesan sistem dan balasan plugin yang diawali judul `–  *...*` atau emoji status mengikuti bentuk pesan aktif.
+- Label offer: `.tema offer on|off|menu|semua`, isi diubah dengan `.tema offer teks|kode|url|hari <isi>`. Bawaan off.
+- Tipe tombol: `.tema tombol auto|cta|legacy` (atau per perintah `.btntype <list|type|legacy|cta> <perintah>`). Legacy hanya memuat tombol balasan (maks 3) dan daftar; tombol URL/salin tetap dikirim sebagai CTA, dan label offer tidak tampil.
+- AIRich penuh: `.tema rich on|off` — balasan teks tanpa mention/tombol/media dikirim sebagai pesan AIRich (cek tampilan PC dengan `.setrich tes`).
+- Pesan sistem (`ctx.msg("admin")` dll.) langsung terkirim dengan tombol in-app; diubah lewat `config.msg`.
 - Gaya menu: `.setmenu` (daftar pilihan) atau dashboard web › Tampilan › Gaya menu; keduanya menulis pengaturan yang sama. Template lanjutan berlaku pada gaya `custom`.
 - Rich: `.setrich` (format umum/unified/lama, mode edit susulan, salinan teks untuk WhatsApp Web/Desktop, tes tiap mode).
 - Fitur: `.chattheme`, `.swmusik` (reply audio), `.steps`.
