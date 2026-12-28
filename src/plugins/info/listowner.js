@@ -138,7 +138,7 @@ export default {
         likes_count: 9999,
         comments_count: 777,
         shares_count: 555,
-        is_verified: true
+        is_verified: false
       });
       const tableRows = [["No", "Nama / Alias", "Role", "Kontak WhatsApp"]];
       uniqueOwners.forEach((num, idx) => {

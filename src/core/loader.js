@@ -197,6 +197,7 @@ class CommandLoader {
           hidden: Boolean(cmd.hidden), // tetap bisa dipakai, tapi tidak dicantumkan di menu
           command: cmd.command ?? null,
           before: beforeFn,
+          fallback: Boolean(cmd.fallback),
           execute: executeFn,
           obj: isObjStyle(executeFn), // gaya baru: execute({ sock, ctx, msg, ... })
           _raw: cmd,
@@ -223,7 +224,8 @@ class CommandLoader {
         if (typeof cmd.before === "function") {
           this.beforeHandlers.push({
             filePath,
-            fn: cmd.before
+            fn: cmd.before,
+            fallback: Boolean(cmd.fallback) // dijalankan hanya bila tak ada hook lain yang menangani
           });
         }
         if (cmd.name && typeof cmd.execute === "function") {

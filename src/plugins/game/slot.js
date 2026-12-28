@@ -1,18 +1,29 @@
-// @generated wudysoft-api — /api/game/slot
-import { callApi } from "@/api/wudysoft.js";
+// Mesin slot: .slot [taruhan] — tiga sama = 5×, dua sama = 2×.
+import { gainMoney } from "@/rpg/core.js";
+import { saveDB } from "@/helper/utils/util.js";
 
-const API = {"id":"game/slot","name":"slot","versions":[1],"params":[],"required":[],"primary":null,"image":null,"title":"Slot","kind":"image","resp":["success","highScore","image","theme","size","counts","data","error"]};
+const ICONS = ["🍒", "🍋", "🍇", "🔔", "⭐", "💎"];
+const spin = () => ICONS[Math.floor(Math.random() * ICONS.length)];
 
 export default {
   name: "slot",
   aliases: [],
-  description: "Slot (API game) · 1 versi",
-  example: "slot --v 1",
+  description: "Mesin slot dengan taruhan uang RPG",
+  example: "slot 500",
   category: "Game",
-  limit: false,
-  nsfw: false,
   cooldown: 5,
   async execute({ ctx }) {
-    return callApi(ctx, API);
+    const user = app.db?.user?.[ctx.sender];
+    const bet = Math.floor(Number(ctx.args?.[0] ?? 100));
+    if (!(bet >= 10)) return ctx.usage(`${ctx.prefix || "."}slot <taruhan minimal 10>`);
+    const have = Number(user?.money ?? 0);
+    if (!user || have < bet) return ctx.fail(`Uangmu tidak cukup (punya ${have}).`);
+    const r = [spin(), spin(), spin()];
+    const kind = new Set(r).size;
+    const delta = kind === 1 ? bet * 4 : kind === 2 ? bet : -bet;
+    if (delta > 0) gainMoney(user, delta);
+    else user.money = have + delta;
+    saveDB();
+    return ctx.reply(`🎰  ${r.join("  |  ")}\n\n${delta > 0 ? `Menang +${delta}` : `Kalah ${delta}`} · saldo ${user.money}`);
   }
 };

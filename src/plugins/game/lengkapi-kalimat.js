@@ -338,23 +338,7 @@ async function sendNeoxrLengkapi(
         {
           ...mediaPayload,
           caption: textContent,
-          footer: footerText,
-          viewOnceMessage: {
-            message: {
-              interactiveMessage: {
-                body: {
-                  text: textContent
-                },
-                footer: {
-                  text: footerText
-                },
-                nativeFlowMessage: {
-                  buttons
-                },
-                contextInfo: options.contextInfo
-              }
-            }
-          }
+          footer: footerText
         },
         {
           quoted: quotedMsg

@@ -4,6 +4,7 @@
 import * as custom from "@/core/custom.js";
 import { getOffer, setOffer } from "@/ui/offer.js";
 import { getFormat, setFormat } from "@/ui/button-format.js";
+import { LAYOUTS, LABELS, getLook, setLook } from "@/ui/button-look.js";
 
 const PARTS = {
   header: { label: "Header", options: { location: "Lokasi", legacy: "Lokasi legacy (buttonsMessage)", image: "Gambar", document: "Dokumen", video: "Video / GIF", a2ui: "Kartu A2UI", none: "Tanpa header" } },
@@ -11,13 +12,16 @@ const PARTS = {
   mode: { label: "Tombol", options: { list: "Single list", button: "Tombol cepat", poll: "Poll", text: "Teks saja" } },
   offer: { label: "Offer", options: { off: "Mati", on: "Aktif" } },
   textIn: { label: "Isi menu di", options: { body: "Body", footer: "Footer" } },
+  susunan: { label: "Susunan tombol", options: LAYOUTS },
+  ikon: { label: "Teks tombol", options: LABELS },
+  tema: { label: "Tema (garis & judul)", get options() { return Object.fromEntries(custom.listThemes().map(t => [t.id, t.name])); } },
   format: { label: "Jenis tombol", options: { auto: "Otomatis", cta: "CTA", legacy: "Legacy" } },
   gaya: { label: "Gaya teks", options: Object.fromEntries(Object.entries(custom.MENU_VARIANTS).filter(([k]) => k !== "teks").map(([k, v]) => [k, k === "custom" ? "Ikut tema aktif" : v.split(" — ")[0]])) }
 };
 
 const MEDIA = { loc: "location", lokasi: "location", location: "location", legacy: "legacy", img: "image", image: "image", gambar: "image", doc: "document", dokumen: "document", document: "document", video: "video", gif: "video", a2ui: "a2ui", none: "none", noheader: "none", tanpa: "none" };
 const MODE = { list: "list", singlelist: "list", single: "list", select: "list", button: "button", tombol: "button", quick: "button", poll: "poll", text: "text", teks: "text" };
-const KEYS = { header: "header", media: "media", sidecar: "media", offer: "offer", tombol: "mode", mode: "mode", teks: "textIn", textin: "textIn", isi: "textIn", format: "format", btn: "format", gaya: "gaya", style: "gaya" };
+const KEYS = { header: "header", media: "media", sidecar: "media", offer: "offer", tombol: "mode", mode: "mode", teks: "textIn", textin: "textIn", isi: "textIn", format: "format", btn: "format", gaya: "gaya", style: "gaya", susunan: "susunan", layout: "susunan", ikon: "ikon", label: "ikon", tema: "tema", theme: "tema" };
 
 /** "loc+offer+doc+list+footer" / "--header loc --offer on" / "media=doc" → { header, media, offer, … }; null bila ada kata tak dikenal. */
 function parseCombo(args) {
@@ -43,6 +47,7 @@ function parseCombo(args) {
     } else if (w in PARTS.gaya.options) out.gaya = w;
     else if (MEDIA[w]) media.push(MEDIA[w]);
     else if (MODE[w]) out.mode = MODE[w];
+    else if (w === "horizontal" || w === "vertical") out.susunan = w;
     else if (w === "nooffer") out.offer = "off";
     else if (w === "body" || w === "footer") out.textIn = w;
     else if (w === "cta" || w === "auto") out.format = w;
@@ -70,6 +75,9 @@ function getCombo() {
     offer: getOffer().on ? "on" : "off",
     textIn: m.textIn ?? "body",
     format: getFormat(),
+    susunan: getLook().layout,
+    ikon: getLook().labels,
+    tema: custom.activeThemeId(),
     gaya: m.variant in PARTS.gaya.options ? m.variant : "rapi"
   };
 }
@@ -84,6 +92,7 @@ function applyCombo(patch, { full = false } = {}) {
     compose: true,
     variant: next.gaya,
     style: "",
+    theme: "",
     header: next.header,
     showBanner: next.header !== "none",
     mode: next.mode,
@@ -91,8 +100,12 @@ function applyCombo(patch, { full = false } = {}) {
     sidecar: { ...cur.sidecar, kind: next.media },
     layout: { ...cur.layout, enabled: false }
   });
+  custom.store().pack = "";
   setOffer({ on: next.offer === "on" });
   setFormat(next.format);
+  setLook({ layout: next.susunan, labels: next.ikon });
+  custom.setButtons({ ...custom.getButtons(), horizontal: next.susunan === "horizontal" });
+  if (next.tema !== custom.activeThemeId()) custom.setActiveTheme(next.tema);
   return next;
 }
 

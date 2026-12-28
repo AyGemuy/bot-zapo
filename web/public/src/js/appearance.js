@@ -83,30 +83,6 @@ function themeCard() {
   });
 }
 
-// ── Galeri template menu: kartu preset per grup; klik = isi form + pratinjau, "Pakai" = simpan (sinkron dengan .setmenu di bot) ──
-let tplGroup = "";
-function templateCard() {
-  const m = D.menu,
-    entries = Object.entries(m.presets),
-    groups = [...new Set(entries.map(([, v]) => v.group))];
-  const tiles = entries
-    .filter(([, v]) => !tplGroup || v.group === tplGroup)
-    .map(
-      ([k, v]) =>
-        `<button type="button" class="tcard ${m.style === k ? "on" : ""}" data-tpl="${esc(k)}"><b>${esc(v.label)}</b><span class="mut small">${esc(v.desc)}</span><span class="mut small"><code>.setmenu ${esc(k)}</code> · ${esc(v.group)}</span></button>`
-    )
-    .join("");
-  return kc({
-    i: "list",
-    t: "Template menu",
-    s: "Pilih gaya siap pakai (lokasi, dokumen, A2UI, select, bertingkat, tombol klik) — sama dengan .setmenu di bot",
-    id: "tplCard",
-    body: `<div class="tabs" id="tplGroups" style="margin-bottom:10px"><label class="chip ${tplGroup ? "" : "on"}" data-g="">Semua</label>${groups.map(g => `<label class="chip ${tplGroup === g ? "on" : ""}" data-g="${esc(g)}">${esc(g)}</label>`).join("")}</div>
-      <div class="tgrid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${tiles}</div>
-      <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="tplUse" disabled>Pakai template terpilih</button><span class="mut small" id="tplNote">Klik kartu untuk melihat pratinjau di bawah, lalu “Pakai”.</span></div>`
-  });
-}
-
 function menuCard() {
   const m = D.menu;
   return kc({
@@ -223,38 +199,6 @@ function previewTheme() {
     )}\n\n${qt("Patuhi tata tertib yang berlaku.", th)}`
   ).replace(/\n/g, "<br>");
 }
-// ── Gaya menu: pilihan utama, sama dengan .setmenu di bot ──
-function variantCard() {
-  const tiles = Object.entries(D.menuVariants)
-    .map(
-      ([k, label]) =>
-        `<button type="button" class="tcard ${D.menu.variant === k ? "on" : ""}" data-var="${esc(k)}"><b>${esc(label)}</b><span class="mut small"><code>.setmenu ${esc(k)}</code></span></button>`
-    )
-    .join("");
-  return kc({
-    i: "list",
-    t: "Gaya menu",
-    s: "Klik untuk langsung dipakai. Template & pengaturan lanjutan di bawah hanya berlaku pada “Kustom”.",
-    id: "varCard",
-    body: `<div class="tgrid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${tiles}</div>`
-  });
-}
-function bindVariant() {
-  $$("#varCard [data-var]").forEach(
-    b =>
-      (b.onclick = async () => {
-        const r = await run(
-          () => api("/api/custom/menu", { method: "POST", body: { ...readMenu(), variant: b.dataset.var } }),
-          "Gaya menu dipakai"
-        );
-        if (r) {
-          D = r;
-          draw();
-        }
-      })
-  );
-}
-
 const readMenu = () => ({
   variant: D.menu.variant,
   compose: D.menu.compose,
@@ -328,7 +272,7 @@ function previewMenu() {
       method: "POST",
       body: {
         // saat mengedit pengaturan lanjutan, pratinjau menampilkan hasil "Kustom"
-        menu: { ...readMenu(), variant: previewCustom ? "custom" : D.menu.variant },
+        menu: { ...readMenu(), variant: previewCustom && ($("#m_tpl").value.trim() || $("#m_layoutOn").checked) ? "custom" : D.menu.variant },
         kind: view === "main" ? "main" : "all",
         cat: view === "cat" ? "Group" : "",
         theme: $("#t_id") ? readTheme() : undefined // tema yang sedang diedit ikut tampil langsung
@@ -355,9 +299,8 @@ function previewMenu() {
 
 function bind() {
   previewCustom = false;
-  bindVariant();
   for (const ev of ["input", "change", "click"])
-    $$("#menuCard, #tplCard").forEach(c => c.addEventListener(ev, e => e.target.closest("#mView") || (previewCustom = true), true));
+    $$("#menuCard").forEach(c => c.addEventListener(ev, e => e.target.closest("#mView") || (previewCustom = true), true));
   $$("#themeCard .tcard").forEach(
     b =>
       (b.onclick = () => {
@@ -495,37 +438,6 @@ function bind() {
     previewMenu();
   };
   $("#m_presetApply").onclick = () => applyPreset($("#m_preset").value);
-  let tplPick = "";
-  $$("#tplGroups .chip").forEach(
-    c =>
-      (c.onclick = () => {
-        tplGroup = c.dataset.g;
-        draw();
-      })
-  );
-  $$("#tplCard [data-tpl]").forEach(
-    b =>
-      (b.onclick = () => {
-        tplPick = b.dataset.tpl;
-        $$("#tplCard [data-tpl]").forEach(x => x.classList.toggle("edit", x === b));
-        $("#tplUse").disabled = false;
-        $("#tplNote").textContent =
-          `Terpilih: ${D.menu.presets[tplPick].label} — pratinjau ada di kartu “Tampilan & mode menu”.`;
-        applyPreset(tplPick);
-      })
-  );
-  $("#tplUse").onclick = async () => {
-    if (!tplPick) return;
-    const body = { ...readMenu(), style: tplPick, variant: "custom", compose: false, textIn: "body" };
-    const r = await run(
-      () => api("/api/custom/menu", { method: "POST", body }),
-      "Template menu dipakai"
-    );
-    if (r) {
-      D = r;
-      draw();
-    }
-  };
   $("#m_layoutOn").addEventListener("change", previewMenu);
   $("#tplDefault").onclick = () => {
     $("#m_tpl").value = D.menu.defTpl;
@@ -536,7 +448,9 @@ function bind() {
     previewMenu();
   };
   $("#saveMenu").onclick = async () => {
-    const body = { ...readMenu(), variant: "custom" };
+    const cur = readMenu();
+    // gaya template dipertahankan; hanya teks menu / layout buatan sendiri yang butuh gaya "Kustom"
+    const body = cur.template.trim() || cur.layout?.enabled ? { ...cur, variant: "custom", compose: false } : cur;
     const r = await run(() => api("/api/custom/menu", { method: "POST", body }), "Menu disimpan");
     if (r) {
       D = r;
@@ -1088,9 +1002,11 @@ function bindBrand() {
     );
   $("#brReset").onclick = () => send({ reset: true }, "Dikembalikan ke bawaan");
 }
+let advOpen = false;
 function draw() {
+  advOpen = $("#advBox")?.open ?? advOpen;
   $("#root").innerHTML =
-    `<div class="stack" style="gap:18px">${variantCard()}${themeCard()}${templateCard()}${menuCard()}${quoteCard()}${respondCard()}${buttonsCard()}${connectionCard()}${reactionCard()}${brandCard()}${styleCard()}</div>`;
+    `<details class="adv" id="advBox" ${advOpen ? "open" : ""}><summary>Pengaturan lanjutan (tema, detail menu, tombol, font)</summary><div class="stack" style="gap:18px">${themeCard()}${menuCard()}${buttonsCard()}${styleCard()}${brandCard()}</div></details><div class="stack" style="gap:18px;margin-top:18px">${quoteCard()}${respondCard()}${reactionCard()}${connectionCard()}</div>`;
   hydrateIcons($("#root"));
   bind();
   bindQuote();

@@ -80,22 +80,6 @@ async function sendPrimbonCta(sock, ctx, targetJid, bodyText, footerText, button
     return await ctx.send.to(
       targetJid,
       {
-        viewOnceMessage: {
-          message: {
-            interactiveMessage: {
-              body: {
-                text: bodyText
-              },
-              footer: {
-                text: footerText
-              },
-              nativeFlowMessage: {
-                buttons: nativeButtons
-              },
-              contextInfo: options.contextInfo
-            }
-          }
-        }
       },
       {
         quoted

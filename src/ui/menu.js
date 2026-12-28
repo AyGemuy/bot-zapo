@@ -11,6 +11,8 @@ import { getFormat } from "@/ui/button-format.js";
 import { Button } from "@/client/msg-builder.js";
 import { pickVariant, variantText, variantList, variantButtons } from "@/ui/menu-variants.js";
 
+import { cleanLabel } from "@/ui/button-look.js";
+
 const NUL = "\0"; // judul tombol kosong: WhatsApp memakai ikon bawaan
 
 const SAMPLE_CATS = {
@@ -925,7 +927,7 @@ function previewMenu(draft = {}, { kind = "main", cat = "", theme = null } = {})
       headerLabel: `📍 ${mc.bot.name} · jam sekarang`,
       text: mc.text,
       footer: mc.footerSmall,
-      buttons: [{ label: "menu", name: "single_select" }, ...(app.config?.link ? [{ label: "⌕ saluran", name: "quick_reply" }] : [])],
+      buttons: [{ label: "menu", name: "single_select" }, ...(app.config?.link ? [{ label: cleanLabel("⌕ saluran"), name: "quick_reply" }] : [])],
       sidecar: "",
       theme: mc.theme,
       font: mc.font,
@@ -967,7 +969,8 @@ function previewMenu(draft = {}, { kind = "main", cat = "", theme = null } = {})
           "",
         name: b.name
       }))
-      .filter(b => b.label && b.label !== NUL),
+      .filter(b => b.label && b.label !== NUL)
+      .map(b => ({ ...b, label: cleanLabel(b.label) })),
     sidecar: cfg.sidecar?.kind !== "none" ? cfg.sidecar.kind : "",
     theme: mc.theme,
     font: mc.font,

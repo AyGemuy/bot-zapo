@@ -102,30 +102,6 @@ export default {
         await ctx.send.to(
           ctx.id,
           {
-            viewOnceMessage: {
-              message: {
-                interactiveMessage: {
-                  body: {
-                    text: output
-                  },
-                  footer: {
-                    text: `${botName} • Math Calculator`
-                  },
-                  nativeFlowMessage: {
-                    buttons: [
-                      {
-                        name: "cta_copy",
-                        buttonParamsJson: JSON.stringify({
-                          display_text: "Salin Hasil",
-                          copy_code: stringResult
-                        })
-                      }
-                    ]
-                  },
-                  contextInfo: options.contextInfo
-                }
-              }
-            }
           },
           {
             quoted: msg

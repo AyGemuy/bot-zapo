@@ -612,6 +612,10 @@ export function registerOffer(fn) {
 
 let formatProvider = null;
 /** dipasang ui/button-format.js: format tombol global (auto | cta | legacy) */
+export function registerButtonLook(provider) {
+  lookProvider = provider;
+}
+let lookProvider = null;
 export function registerButtonFormat(fn) {
   formatProvider = typeof fn === "function" ? fn : null;
 }
@@ -1318,7 +1322,7 @@ class Button extends BaseBuilder {
       },
       nativeFlowMessage: {
         messageParamsJson: JSON.stringify(this._withOffer()),
-        buttons: this._buttons
+        buttons: lookProvider ? lookProvider.buttons(this._buttons) : this._buttons
       }
     };
   }
@@ -1354,18 +1358,19 @@ class Button extends BaseBuilder {
     const buttons = [];
     let replies = 0;
     for (const [i, b] of this._buttons.entries()) {
+      if (!b.name) continue; // penanda mendatar tidak ada di buttonsMessage
       const p = parseParams(b.buttonParamsJson);
       if (b.name === "quick_reply") {
         replies++;
         buttons.push({
           buttonId: String(p.id ?? p.display_text ?? i),
-          buttonText: { displayText: String(p.display_text ?? "") },
+          buttonText: { displayText: lookProvider ? lookProvider.label(p.display_text ?? "") : String(p.display_text ?? "") },
           type: 1
         });
       } else if (b.name === "single_select" && p.sections?.length) {
         buttons.push({
           buttonId: `list_${i}`,
-          buttonText: { displayText: String(p.title || "Pilih") },
+          buttonText: { displayText: lookProvider ? lookProvider.label(p.title || "Pilih") : String(p.title || "Pilih") },
           type: 2,
           nativeFlowInfo: { name: "single_select", paramsJson: b.buttonParamsJson }
         });
@@ -1839,17 +1844,6 @@ class Carousel extends BaseBuilder {
 }
 /** Pembantu layout/tabel/kode untuk pesan rich (instance, tanpa static) — dipakai AIRich & serialize. */
 class RichLayout {
-  /** metadata verifikasi respons bot (porting AIRich 4.7): bukti tanda tangan + rantai sertifikat berbentuk bot-asli. */
-  generateVerificationMetadata() {
-    const sigHead = Buffer.from(`BOT.MessageBuilderV${MESSAGE_BUILDER_VERSION}-VerificationSignature.Metadata`);
-    const certHead = Buffer.from(`BOT.MessageBuilderV${MESSAGE_BUILDER_VERSION}-CertificateChain.Metadata`);
-    const fill = (head, n) => Buffer.concat([head, crypto.randomBytes(n - head.length)]).toString("base64");
-    return {
-      proofs: [
-        { version: 1, useCase: 1, signature: fill(sigHead, 64), certificateChain: [fill(certHead, 684), fill(certHead, 892)] }
-      ]
-    };
-  }
   newLayout(name, data, extra = {}) {
     return {
       ...extra,
@@ -3623,8 +3617,9 @@ class AIRich extends BaseBuilder {
       this.refreshResponseId();
       this.refreshBotResponseId();
     }
-    if (native && !sectionsHaveHtml(sections) && !this._needsUnified) {
-      // NATIVE: submessages saja (persis relayMessage acuan) — tanpa unifiedResponse/botMetadata/edit.
+    if (native && !this._needsUnified) {
+      // NATIVE (.ping/.sc): tanpa botMetadata, signature, dan edit. HTML tetap butuh unifiedResponse sebagai wadahnya.
+      const html = sectionsHaveHtml(sections);
       const subs = await awaitAll(this._submessages);
       const out = [];
       if (this._title) out.push({ messageType: 2, messageText: `**${this._title}**` });
@@ -3634,11 +3629,7 @@ class AIRich extends BaseBuilder {
       return {
         messageContextInfo: {
           deviceListMetadata: {},
-          deviceListMetadataVersion: 2,
-          botMetadata: {
-            verificationMetadata: richKit.generateVerificationMetadata(),
-            botResponseId: this._botResponseId
-          }
+          deviceListMetadataVersion: 2
         },
         ...this._extraPayload,
         botForwardedMessage: {
@@ -3646,6 +3637,7 @@ class AIRich extends BaseBuilder {
             richResponseMessage: {
               messageType: 1,
               submessages: out,
+              ...(html ? { unifiedResponse: { data: Buffer.from(Toolkit.stringifyEscaped({ response_id: this._responseId, sections })).toString("base64") } } : {}),
               contextInfo: { ...forward, ...qObj, ...this._contextInfo }
             }
           }
@@ -3659,7 +3651,6 @@ class AIRich extends BaseBuilder {
           deviceListMetadataVersion: 2,
           botMetadata: {
             messageDisclaimerText: this._title,
-            verificationMetadata: richKit.generateVerificationMetadata(),
             botResponseId: this._botResponseId,
             richResponseSourcesMetadata: {
               sources: this._botSources?.length ? this._botSources : richResponseSources

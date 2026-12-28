@@ -207,21 +207,6 @@ async function sendAbsenCtaHelper(
     return await ctx.send.to(
       chatId,
       {
-        viewOnceMessage: {
-          message: {
-            interactiveMessage: {
-              body: {
-                text: textContent
-              },
-              footer: {
-                text: footerText
-              },
-              nativeFlowMessage: {
-                buttons
-              }
-            }
-          }
-        }
       },
       {
         quoted: quotedMsg

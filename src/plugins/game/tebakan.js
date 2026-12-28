@@ -325,23 +325,7 @@ async function sendNeoxrTebak(
       {
         ...mediaPayload,
         caption: textContent,
-        footer: footerText,
-        viewOnceMessage: {
-          message: {
-            interactiveMessage: {
-              body: {
-                text: textContent
-              },
-              footer: {
-                text: footerText
-              },
-              nativeFlowMessage: {
-                buttons: nativeButtons
-              },
-              contextInfo: options.contextInfo
-            }
-          }
-        }
+        footer: footerText
       },
       {
         quoted: quotedMsg

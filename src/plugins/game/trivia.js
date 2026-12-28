@@ -501,23 +501,7 @@ async function sendTriviaCtaMsg(
         {
           ...mediaPayload,
           caption: bodyText,
-          footer: botFooter,
-          viewOnceMessage: {
-            message: {
-              interactiveMessage: {
-                body: {
-                  text: bodyText
-                },
-                footer: {
-                  text: botFooter
-                },
-                nativeFlowMessage: {
-                  buttons
-                },
-                contextInfo: options.contextInfo
-              }
-            }
-          }
+          footer: botFooter
         },
         {
           quoted: quotedMsg

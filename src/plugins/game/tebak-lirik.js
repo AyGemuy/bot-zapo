@@ -1,19 +1,3 @@
-// @generated wudysoft-api — /api/game/tebak-lirik (bentuk hasil belum dikenali: dirender otomatis)
-import { callApi } from "@/api/wudysoft.js";
+import { quizGame } from "@/game/quiz.js";
 
-const API = {"id":"game/tebak-lirik","name":"tebak-lirik","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Tebak Lirik"};
-
-export default {
-  name: "tebak-lirik",
-  aliases: ["tebaklirik"],
-  description: "Tebak Lirik (API game)",
-  example: "tebak-lirik",
-  category: "Game",
-  limit: false,
-  nsfw: false,
-  cooldown: 5,
-  hidden: true,
-  async execute({ ctx }) {
-    return callApi(ctx, API);
-  }
-};
+export default quizGame({ name: "tebak-lirik", aliases: ["tebaklirik"], title: "Tebak Lirik", api: "game/tebak-lirik" });

@@ -90,22 +90,6 @@ async function sendActionMessage(sock, ctx, chatId, textContent, buttons = [], q
       sentMsg = await ctx.send.to(
         chatId,
         {
-          viewOnceMessage: {
-            message: {
-              interactiveMessage: {
-                body: {
-                  text: textContent
-                },
-                footer: {
-                  text: footerText
-                },
-                nativeFlowMessage: {
-                  buttons: nativeButtons
-                },
-                contextInfo: options.contextInfo
-              }
-            }
-          }
         },
         {
           quoted: quotedMsg

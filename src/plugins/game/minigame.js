@@ -88,6 +88,11 @@ export default {
           return ctx.fail("Data file game tidak valid atau rusak.");
         }
         await ctx.react("🎮");
+        if (flags.file) {
+          // berkas .html biasa: dibuka di peramban, tanpa bubble rich sama sekali
+          const fileName = `${String(gameItem.title || "game").replaceAll(/[^\p{L}\p{N} _-]/gu, "").trim() || "game"}.html`;
+          return ctx.send.to(targetJid, { document: Buffer.from(gameItem.html), fileName, mimetype: "text/html", caption: `🎮 ${gameItem.title}` }, { quoted: msg });
+        }
         if (typeof ctx.send.html === "function") {
           return await ctx.send.html({
             title: `🎮 ${gameItem.title || "Mini Game"}`,
@@ -168,17 +173,23 @@ export default {
           rows: navRows
         }
       ];
-      const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
-      const bodyText = `Hi ${userName}!
-Berikut daftar game HTML5 yang siap dimainkan secara realtime.
-
-–  *M I N I  G A M E S*
-
-┌  ◦  *Total Game* : ${sortedGames.length} Game (A-Z)
-│  ◦  *Halaman* : ${page} / ${totalPages}
-${searchQuery ? `│  ◦  *Search* : "${searchQuery}"\n` : ""}└  ◦  *Status* : Ready to Play
-
-Pilih game dari tombol menu di bawah atau ketik langsung nomor index-nya.`;
+      const bodyText = `Halaman ${page}/${totalPages} · ${displayList.length} game. Pilih di bawah, atau ketik ${prefix}minigame <nomor>.\nTambah --file bila ingin berkas .html.`;
+      try {
+        await sock.sendRichFromObject(
+          targetJid,
+          {
+            title: "🎮 Mini Games",
+            parts: [
+              { type: "table", table: [["No", "Judul"], ...currentItems.map(g => [String(g.index), g.title || "Untitled"])] },
+              { type: "tip", content: searchQuery ? `Pencarian: ${searchQuery} · ${userName}` : botName }
+            ]
+          },
+          { quoted: msg, native: true }
+        );
+      } catch (e) {
+        console.warn("[minigame] rich gagal:", e?.message || e);
+        await ctx.reply(currentItems.map(g => `${g.index}. ${g.title}`).join("\n"), { noButtons: true });
+      }
       const buttons = [
         {
           name: "single_select",
@@ -223,25 +234,7 @@ Pilih game dari tombol menu di bawah atau ketik langsung nomor index-nya.`;
         },
         quoted: msg
       };
-      if (typeof ctx.send.cta === "function") {
-        await ctx.send.cta(bodyText, botFooter, buttons, options);
-      } else {
-        let fallback = `${bodyText}\n\n`;
-        fallback += gameRows.map(r => `┌  ◦  *${r.title}*\n└  ◦  Ketik: \`${r.id}\``).join("\n\n");
-        fallback += `\n\n_${botFooter}_`;
-        await ctx.send.to(
-          targetJid,
-          {
-            image: {
-              url: bannerImage
-            },
-            caption: fallback
-          },
-          {
-            quoted: msg
-          }
-        );
-      }
+      await ctx.send.cta(bodyText, botFooter, buttons, options);
       await ctx.react("✅");
     } catch (error) {
       console.error("[Minigame Error]:", error?.message || error);

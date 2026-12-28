@@ -460,11 +460,6 @@ async function sendCTA(
     return await ctx.send.to(
       targetId,
       {
-        viewOnceMessage: {
-          message: {
-            interactiveMessage
-          }
-        }
       },
       {
         quoted: options.quoted

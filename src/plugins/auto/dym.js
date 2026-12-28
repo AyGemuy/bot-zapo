@@ -14,6 +14,7 @@ export default {
   description:
     "Mendeteksi salah ketik perintah satu kata dengan rekomendasi hingga 5 pilihan (Full DB)",
   category: "Auto",
+  fallback: true,
   async execute() {},
   async before({ msg, sock, ctx, cmd }) {
     try {
@@ -43,6 +44,8 @@ export default {
           hasPrefix = true;
         }
       }
+      // balasan tanpa prefix (mis. jawaban game yang me-reply soal) bukan perintah salah ketik
+      if (!hasPrefix && ctx.quoted) return;
       const textToParse = hasPrefix ? rawText.slice(usedPrefix.length).trim() : rawText;
       const parts = textToParse.split(/\s+/).filter(Boolean);
       if (parts.length !== 1) return;

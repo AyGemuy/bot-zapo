@@ -3483,10 +3483,7 @@ async function smsg(sock, msg) {
     }
     try {
       const rawPayloadText = (html || title).trim();
-      const trusted =
-        Array.isArray(trustedSources) && trustedSources.length > 0
-          ? trustedSources
-          : ["shanks.dev"];
+      const trusted = options.trustedSources ?? [];
       const displayMessageText =
         buttonTitle || (title ? `\n✨ *${title}*\n` : "\n✨ *Interactive View*\n");
       const rich = new AIRich(sock);

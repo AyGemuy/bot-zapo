@@ -37,7 +37,8 @@ const GROUP_BIZ = {
 function toCommonFormat(jid, message, nodes) {
   const rich = message?.botForwardedMessage?.message?.richResponseMessage;
   if (!rich) return nodes;
-  const unified = Boolean(rich.unifiedResponse?.data?.length);
+  // rich native (tanpa botMetadata) diperlakukan sama seperti .ping walau memuat HTML
+  const unified = Boolean(rich.unifiedResponse?.data?.length && message.messageContextInfo?.botMetadata);
   const info = rich.contextInfo;
   rich.contextInfo = {
     ...(info && typeof info.toJSON === "function" ? { ...info } : (info ?? {})),

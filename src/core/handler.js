@@ -1020,8 +1020,9 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
   }
   const beforeHandlers = cmd?.getBeforeHandlers?.() ?? [];
   if (beforeHandlers.length) {
-    const results = await Promise.all(
-      beforeHandlers.map(({ fn }) => {
+    const runHooks = list =>
+      Promise.all(
+        list.map(({ fn }) => {
         const hookCtx = {
           sock,
           ctx,
@@ -1044,8 +1045,9 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
               return false;
             })
           : Promise.resolve(false);
-      })
-    );
+      }));
+    let results = await runHooks(beforeHandlers.filter(h => !h.fallback));
+    if (!results.some(Boolean)) results = await runHooks(beforeHandlers.filter(h => h.fallback));
     if (results.some(Boolean)) return;
   }
   if (!ctx.cmd || !command) return;

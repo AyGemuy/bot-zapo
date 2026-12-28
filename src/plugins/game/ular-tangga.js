@@ -226,23 +226,7 @@ async function sendCTA(
             }
           : {}),
         caption: text,
-        footer: finalFooter,
-        viewOnceMessage: {
-          message: {
-            interactiveMessage: {
-              body: {
-                text
-              },
-              footer: {
-                text: finalFooter
-              },
-              nativeFlowMessage: {
-                buttons: formattedButtons
-              },
-              contextInfo: options.contextInfo
-            }
-          }
-        }
+        footer: finalFooter
       },
       {
         quoted: quoted || undefined

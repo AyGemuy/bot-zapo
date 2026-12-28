@@ -16,7 +16,7 @@ const hasRichPayload = m =>
     m?.viewOnceMessage?.message?.interactiveMessage?.bloksWidget
   );
 // tanda tangan (signature) hanya untuk richResponseMessage, bukan bloks
-const needsSignature = m => hasUnified(m);
+const needsSignature = m => hasUnified(m) && Boolean(m?.messageContextInfo?.botMetadata);
 
 const newMsgId = (sock, jid) =>
   typeof wa.newId === "function"

@@ -211,23 +211,7 @@ async function sendNeoxrGlassBridge(
       {
         ...mediaPayload,
         caption: bodyText,
-        footer: footerText,
-        viewOnceMessage: {
-          message: {
-            interactiveMessage: {
-              body: {
-                text: bodyText
-              },
-              footer: {
-                text: footerText
-              },
-              nativeFlowMessage: {
-                buttons: nativeButtons
-              },
-              contextInfo: options.contextInfo
-            }
-          }
-        }
+        footer: footerText
       },
       {
         quoted

@@ -1,13 +1,12 @@
 export default {
   name: "owner",
   aliases: ["creator", "developer", "dev"],
-  description: "Menampilkan kartu kontak resmi dan tombol interaktif Owner / Developer Bot",
+  description: "Kirim kontak owner beserta pesan rich (tanpa tombol)",
   category: "Main",
   async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react("⏳");
       const botName = app.config?.name || "bot-zapo";
-      const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const rawOwners = [
         ...(Array.isArray(app.config?.owner)
@@ -30,95 +29,32 @@ export default {
       await ctx.send.contact(contactsData, {
         quoted: msg
       });
-      const bodyText = `Hi ${userName}!
-Berikut adalah informasi kontak resmi dari pengembang sistem *${botName}*.
-
-–  *C O N T A C T*
-
-┌  ◦  *Name* : ${ownerNameTag}
-│  ◦  *Number* : +${mainOwnerNum}
-│  ◦  *Total Dev* : ${uniqueOwners.length} Pengelola
-│  ◦  *Active Hour* : 08.00 - 22.00 WIB
-└  ◦  *Status* : Online / Available
-
-Jika ada keperluan sewa bot, laporan bug/error, atau upgrade premium, silakan gunakan tombol di bawah.
-_Dilarang melakukan spam atau panggilan suara/video tanpa izin._`;
-      const footerText = `${app.config?.footer || botName}`;
-      const buttons = [
-        {
-          name: "cta_url",
-          display_text: "💬 Chat WhatsApp",
-          url: `https://wa.me/${mainOwnerNum}?text=${encodeURIComponent(`Halo ${ownerNameTag}, saya ingin bertanya seputar bot.`)}`
-        },
-        {
-          name: "cta_copy",
-          display_text: `📋 Salin Nomor`,
-          copy_code: `+${mainOwnerNum}`
-        },
-        {
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "⚡ PILIHAN MENU LAINNYA",
-            sections: [
-              {
-                title: `${botName} • QUICK ACCESS`,
-                rows: [
-                  {
-                    title: "👑 Daftar Semua Owner",
-                    description: "Lihat daftar lengkap seluruh co-owner & dev",
-                    id: `${prefix}listowner`
-                  },
-                  {
-                    title: "🏠 Menu Utama",
-                    description: "Buka menu utama dan daftar fitur lengkap",
-                    id: `${prefix}menu`
-                  },
-                  {
-                    title: "⚡ Server Ping & Status",
-                    description: "Cek latensi dan kecepatan respon bot",
-                    id: `${prefix}ping`
-                  }
-                ]
-              }
-            ]
-          })
-        }
+      const link = `https://wa.me/${mainOwnerNum}`;
+      const photo = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const rows = [
+        ["Nama", ownerNameTag],
+        ["Nomor", `+${mainOwnerNum}`],
+        ["Total Dev", `${uniqueOwners.length} pengelola`]
       ];
-      if (app.config?.utils?.source_urls) {
-        buttons.push({
-          name: "cta_url",
-          display_text: "🌐 Saluran Komunitas",
-          url: app.config.utils.source_urls
-        });
-      }
-      const bannerMedia =
-        app.config?.media?.banner1 ||
-        app.config?.media?.banner2 ||
-        "https://files.catbox.moe/g2e6i5.jpg";
-      const options = {
-        image: bannerMedia,
-        title: `✦ ${botName} • Official Developer ✦`,
-        params: {
-          bottom_sheet: {
-            in_thread_buttons_limit: 2,
-            divider_indices: [2],
-            list_title: `${botName} • Kontak Developer`,
-            button_title: "Hubungi Developer"
-          }
-        },
-        contextInfo: {
-          mentionedJid: [ctx.sender],
-          forwardingScore: 999,
-          isForwarded: true
-        },
-        quoted: msg
-      };
-      if (typeof ctx.send.cta === "function") {
-        await ctx.send.cta(bodyText, footerText, buttons, options);
-      } else {
-        await ctx.reply(bodyText, {
-          quoted: msg
-        });
+      try {
+        // bentuk yang sama dengan .ping: rich native tanpa tombol dan tanpa metadata verifikasi
+        await sock.sendRichFromObject(
+          ctx.chat || ctx.id,
+          {
+            title: `👑 Owner ${botName}`,
+            parts: [
+              { type: "image", url: photo },
+              { type: "text", content: `Hai ${userName}, ini kontak resmi pengembang *${botName}*.` },
+              { type: "table", table: [["Info", "Keterangan"], ...rows] },
+              { type: "text", content: `Chat: ${link}` },
+              { type: "tip", content: "Dilarang spam atau menelepon tanpa izin." }
+            ]
+          },
+          { quoted: msg, native: true }
+        );
+      } catch (e) {
+        console.warn("[OWNER] rich gagal, pakai teks:", e?.message || e);
+        await ctx.reply(`👑 Owner ${botName}\n\n${rows.map(([k, v]) => `• ${k}: ${v}`).join("\n")}\n\nChat: ${link}`, { noButtons: true });
       }
       await ctx.react("✅");
     } catch (e) {
