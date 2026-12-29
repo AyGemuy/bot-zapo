@@ -7,6 +7,7 @@ import { app } from "@/core/state.js";
 // ← SATU-SATUNYA tempat mengatur domain API (Netlify / domain kustom). Contoh: "wudysoft.my.id" atau "api-wudysoft.netlify.app".
 //   Dipakai render html2img, menu, game, dan seluruh plugin lewat app.config.api.wudysoft. Bisa ditimpa env WUDYSOFT_API.
 const API_DOMAIN = "wudysoft.my.id";
+const API_FALLBACK = "wudysoft.dpdns.org"; // dipakai otomatis bila API_DOMAIN rusak ("" = tanpa cadangan)
 
 app.config = {
   runtime: RT,
@@ -23,7 +24,8 @@ app.config = {
     url: "https://wa.me/6282195322106"
   },
   api: {
-    wudysoft: normalizeBase(API_DOMAIN)
+    wudysoft: normalizeBase(API_DOMAIN),
+    wudysoftFallback: API_FALLBACK
   },
   turso: {
     url: "libsql://bot-aygemuy.aws-us-west-2.turso.io",

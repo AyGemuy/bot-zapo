@@ -2,7 +2,8 @@
 // error dinormalisasi jadi HttpError { status, data, url } supaya pemanggil tak perlu membongkar AxiosError.
 import axios from "axios";
 
-const UA = "Mozilla/5.0 (WhatsApp-Bot)";
+// JANGAN memuat "whatsapp"/"telegrambot"/dll: server API menganggapnya crawler preview dan membalas HTML
+const UA = "Mozilla/5.0 (compatible; ZapoClient/1.0)";
 
 export class HttpError extends Error {
   constructor(message, { status = 0, data = null, url = "", cause } = {}) {

@@ -11,7 +11,7 @@ export default {
       await ctx.react("⏳");
       await sendMenu(sock, ctx, msg, {
         kind: "all",
-        cat: (ctx.args?.[0] || ctx.query || "").trim()
+        cat: String(ctx.query || "").trim() // nama kategori boleh lebih dari satu kata
       });
       await ctx.react("✅");
     } catch (e) {

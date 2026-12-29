@@ -94,7 +94,7 @@ async function http(
   for (const [k, v] of Object.entries(query ?? {})) if (v != null) u.searchParams.set(k, v);
   const init = {
     method,
-    headers: { "User-Agent": "Mozilla/5.0 (WhatsApp-Bot)", ...headers },
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; ZapoClient/1.0)", ...headers },
     body
   };
   if (json !== undefined) {

@@ -1,267 +1,105 @@
-import axios from "axios";
-
+import http from "@/core/http.js";
+import { apiBase } from "@/render/api-base.js";
 import { saveDB } from "@/helper/utils/util.js";
 
-const FALLBACK = {
-  Subuh: "04:39",
-  Dzuhur: "11:54",
-  Ashar: "14:56",
-  Maghrib: "17:58",
-  Isya: "19:06"
-};
-let reminderTimeout = null;
+// Pengingat sholat: SATU pesan per chat per waktu sholat. Tidak ada pengulangan/hitung mundur.
+//   .jadwalsholat            lihat jadwal
+//   .jadwalsholat off | on   matikan / nyalakan pengingat di chat ini (grup: admin)
+const TZ = "Asia/Makassar";
+const RETRY_MS = 10 * 60e3;
+const FALLBACK = { Subuh: "04:39", Dzuhur: "11:54", Ashar: "14:56", Maghrib: "17:58", Isya: "19:06" }; // Makassar
+const cache = new Map(); // "kota|tanggal" -> { list, until }
 
-function initDB(chatId = null) {
-  if (!app.db) app.db = {};
-  if (!app.db.sholat) {
-    app.db.sholat = {
-      settings: {
-        city: "Makassar",
-        enabled: true
-      },
-      cache: {
-        date: "",
-        list: FALLBACK
-      },
-      sentLocks: {},
-      activeReminder: {
-        status: false,
-        name: "",
-        endTime: 0
-      },
-      chats: {}
-    };
-  }
-  if (chatId && !app.db.sholat.chats[chatId]) {
-    app.db.sholat.chats[chatId] = {
-      enabled: true,
-      city: "Makassar"
-    };
-  }
+function store() {
+  app.db ||= {};
+  const s = (app.db.sholat ||= {});
+  s.settings ||= { city: "Makassar" };
+  s.sentLocks ||= {};
+  s.chats ||= {};
+  delete s.activeReminder; // sisa versi lama (penyebab spam 5 detik)
+  return s;
 }
 
-function stopActiveReminder() {
-  initDB();
-  app.db.sholat.activeReminder = {
-    status: false,
-    name: "",
-    endTime: 0
-  };
-  saveDB();
-  if (reminderTimeout) {
-    clearTimeout(reminderTimeout);
-    reminderTimeout = null;
-  }
+function clock() {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date())
+      .map(x => [x.type, x.value])
+  );
+  return { today: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
 
 function to24(t = "") {
-  const m = t.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-  if (!m) return t.trim();
-  const [_, h, min, mer] = m;
-  let hour = parseInt(h, 10);
-  if (mer.toUpperCase() === "PM" && hour < 12) hour += 12;
-  if (mer.toUpperCase() === "AM" && hour === 12) hour = 0;
-  return `${String(hour).padStart(2, "0")}:${min}`;
+  const m = String(t).trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if (!m) return "";
+  let h = Number(m[1]);
+  if (/pm/i.test(m[3] ?? "") && h < 12) h += 12;
+  if (/am/i.test(m[3] ?? "") && h === 12) h = 0;
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
 }
-async function getSchedule(city = "Makassar") {
-  initDB();
-  const now = new Date(
-    new Date().toLocaleString("en-US", {
-      timeZone: "Asia/Makassar"
-    })
-  );
-  const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-  if (app.db.sholat.cache?.date === today && app.db.sholat.cache?.list) {
-    return app.db.sholat.cache.list;
-  }
+
+async function getSchedule(city) {
+  const key = `${city.toLowerCase()}|${clock().today}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() < hit.until) return hit.list;
+  let list = null;
   try {
-    const baseApi = (app.config?.api?.wudysoft || "").replace(/\/+$/, "");
-    const res = await axios.get(
-      `${baseApi}/api/info/jadwal-sholat/v3?city=${encodeURIComponent(city)}`,
-      {
-        timeout: 8e3
-      }
-    );
-    const pt = res.data?.prayerTimes;
-    if (pt) {
-      app.db.sholat.cache = {
-        date: today,
-        list: {
-          Subuh: to24(pt.fajr),
-          Dzuhur: to24(pt.dhuhr),
-          Ashar: to24(pt.asr),
-          Maghrib: to24(pt.maghrib),
-          Isya: to24(pt.isha)
-        }
-      };
-      saveDB();
-      return app.db.sholat.cache.list;
-    }
-  } catch {
-    app.db.sholat.cache = {
-      date: today,
-      list: FALLBACK
-    };
-    saveDB();
-  }
-  return app.db.sholat.cache.list;
+    const data = (await http.request({ url: `${apiBase()}/api/info/jadwal-sholat/v3`, params: { city }, timeout: 8e3 })).data;
+    const pt = data?.prayerTimes;
+    if (pt) list = { Subuh: to24(pt.fajr), Dzuhur: to24(pt.dhuhr), Ashar: to24(pt.asr), Maghrib: to24(pt.maghrib), Isya: to24(pt.isha) };
+  } catch {}
+  // gagal: jadwal cadangan hanya untuk Makassar, lalu dicoba lagi nanti
+  const ok = Boolean(list);
+  list ||= city.toLowerCase() === "makassar" ? FALLBACK : {};
+  cache.set(key, { list, until: ok ? Infinity : Date.now() + RETRY_MS });
+  return list;
 }
+
 export default {
   name: "autoshlat",
   aliases: ["sholatime", "jadwalsholat"],
-  description: "Pengingat sholat otomatis sesuai jadwal dengan sistem Full DB",
+  description: "Jadwal sholat + pengingat sekali per waktu (.jadwalsholat on/off)",
   category: "Auto",
-  async before({ msg, sock, ctx }) {
-    if (!ctx) return;
-    const targetChat = ctx.chat || ctx.id;
-    const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";
-    const userNumber = ctx.senderNumber || senderJid.split("@")[0];
-    const raw = (ctx.selectedId || ctx.selectedButtonId || ctx.text || "").trim();
-    initDB(targetChat);
-    if (raw === "matikan_reminder" || raw === "🔕 Matikan Reminder") {
-      stopActiveReminder();
-      await ctx.react("🔕").catch(() => {});
-      return ctx.reply(
-        `Pengingat sholat telah dimatikan oleh @${userNumber}. Menunggu jadwal berikutnya.`,
-        {
-          mentions: [senderJid]
-        }
-      );
-    }
-    if (raw === "ibadah_siap" || raw === "🤲 Siap Laksanakan") {
-      stopActiveReminder();
-      await ctx.react("🤲").catch(() => {});
-      return ctx.reply(
-        `Masya Allah, terima kasih @${userNumber}!
-Semoga Allah SWT menerima amal ibadahmu dan mempermudah segala urusanmu hari ini.
-
-Aamiin ya Rabbal 'Alamin 🤲✨`,
-        {
-          mentions: [senderJid]
-        }
-      );
-    }
-    const activeReminder = app.db.sholat.activeReminder;
-    if (activeReminder?.status && Date.now() < activeReminder.endTime) {
-      const sisaDetik = Math.max(1, Math.ceil((activeReminder.endTime - Date.now()) / 1e3));
-      const reminderNotice = `–  *P R A Y E R  A L E R T*
-
-Halo @${userNumber}!
-Waktu sholat *${activeReminder.name}* sedang berlangsung!
-Sisa peringatan: *${sisaDetik} detik lagi*.
-
-Silakan tekan tombol di bawah untuk mematikan atau konfirmasi.`;
-      const buttons = [
-        {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤲 Siap Laksanakan",
-            id: "ibadah_siap"
-          })
-        },
-        {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🔕 Matikan Reminder",
-            id: "matikan_reminder"
-          })
-        }
-      ];
-      if (typeof ctx.send.cta === "function") {
-        await ctx.send.cta(reminderNotice, app.config?.footer || "Auto Sholat", buttons, {
-          quoted: msg,
-          mentions: [senderJid]
-        });
-      } else {
-        await ctx.reply(reminderNotice, {
-          mentions: [senderJid]
-        });
-      }
-      return;
-    }
+  async before({ ctx }) {
+    if (!ctx || ctx.fromMe || ctx.isBot) return;
+    const chat = ctx.id ?? ctx.chat;
+    const s = store();
+    if (s.chats[chat]?.enabled === false) return;
+    const city = s.chats[chat]?.city || s.settings.city;
     try {
-      const date = new Date(
-        new Date().toLocaleString("en-US", {
-          timeZone: "Asia/Makassar"
-        })
-      );
-      const timeNow = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-      const today = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
-      if (timeNow === "00:01" && Object.keys(app.db.sholat.sentLocks || {}).length > 0) {
-        app.db.sholat.sentLocks = {};
-        saveDB();
-      }
-      const city =
-        app.db.sholat.chats[targetChat]?.city || app.db.sholat.settings?.city || "Makassar";
       const schedule = await getSchedule(city);
-      for (const [waktu, jam] of Object.entries(schedule)) {
-        if (timeNow === jam) {
-          const lockKey = `${today}_${waktu}_${targetChat}`;
-          if (app.db.sholat.sentLocks[lockKey]) continue;
-          app.db.sholat.sentLocks[lockKey] = true;
-          app.db.sholat.activeReminder = {
-            status: true,
-            name: waktu,
-            endTime: Date.now() + 5e3
-          };
-          saveDB();
-          const bodyText = `–  *P R A Y E R  T I M E*
-
-Waktu *Sholat ${waktu}* telah tiba untuk wilayah ${city} dan sekitarnya.
-Ambillah air wudhu dan segeralah mendirikan sholat.
-
-┌  ◦  *Waktu* : ${waktu}
-│  ◦  *Pukul* : ${jam} WITA
-└  ◦  *Wilayah* : ${city}
-
-_(Pemberitahuan aktif selama 5 detik, klik tombol untuk mematikan)_`;
-          const buttons = [
-            {
-              name: "quick_reply",
-              buttonParamsJson: JSON.stringify({
-                display_text: "🤲 Siap Laksanakan",
-                id: "ibadah_siap"
-              })
-            },
-            {
-              name: "quick_reply",
-              buttonParamsJson: JSON.stringify({
-                display_text: "🔕 Matikan Reminder",
-                id: "matikan_reminder"
-              })
-            }
-          ];
-          if (typeof ctx.send.cta === "function") {
-            await ctx.send.cta(bodyText, app.config?.footer || "Auto Sholat", buttons, {
-              quoted: msg
-            });
-          } else {
-            await ctx.reply(bodyText, {
-              quoted: msg
-            });
-          }
-          if (reminderTimeout) clearTimeout(reminderTimeout);
-          reminderTimeout = setTimeout(() => {
-            stopActiveReminder();
-          }, 5e3);
-          break;
-        }
-      }
+      const { today, time } = clock();
+      const waktu = Object.keys(schedule).find(k => schedule[k] === time);
+      if (!waktu) return;
+      const lock = `${today}_${waktu}_${chat}`;
+      if (s.sentLocks[lock]) return;
+      // kunci dipasang SEBELUM mengirim, dan kunci hari lain dibuang
+      for (const k of Object.keys(s.sentLocks)) if (!k.startsWith(today)) delete s.sentLocks[k];
+      s.sentLocks[lock] = true;
+      saveDB();
+      await ctx.reply(
+        `–  *P R A Y E R  T I M E*\n\nWaktu *Sholat ${waktu}* telah tiba untuk wilayah ${city} dan sekitarnya.\n\n` +
+          `┌  ◦  *Pukul* : ${time} WITA\n└  ◦  *Wilayah* : ${city}\n\n_Matikan pengingat di chat ini: ${ctx.prefix || "."}jadwalsholat off_`
+      );
     } catch {}
   },
-  async execute({ sock, ctx, msg }) {
-    initDB(ctx.chat);
-    const targetChat = ctx.chat || ctx.id;
-    const prefix = ctx.prefix || ".";
-    const city = app.db.sholat.chats[targetChat]?.city || "Makassar";
-    const schedule = await getSchedule(city);
-    let text = `–  *J A D W A L  S H O L A T*\n\n`;
-    text += `Wilayah : *${city}*\n\n`;
-    for (const [waktu, jam] of Object.entries(schedule)) {
-      text += `┌  ◦  *${waktu}* : ${jam} WITA\n`;
+  async execute({ ctx, isOwner }) {
+    const chat = ctx.id ?? ctx.chat;
+    const s = store();
+    const arg = String(ctx.args?.[0] ?? "").toLowerCase().replace(/^--/, "");
+    if (arg === "on" || arg === "off") {
+      if (ctx.isGroup && !ctx.isAdmin && !isOwner && !ctx.isOwner) return ctx.msg("admin");
+      (s.chats[chat] ||= {}).enabled = arg === "on";
+      saveDB();
+      return ctx.reply(`Pengingat sholat di chat ini: *${arg === "on" ? "aktif" : "nonaktif"}*.`);
     }
-    text += `└  ◦  *Status Auto* : ${app.db.sholat.chats[targetChat]?.enabled ? "Aktif" : "Nonaktif"}\n\n`;
-    text += `_Pengingat otomatis aktif 5 detik tepat saat adzan tiba._`;
-    return ctx.reply(text);
+    const city = s.chats[chat]?.city || s.settings.city;
+    const rows = Object.entries(await getSchedule(city));
+    if (!rows.length) return ctx.fail(`Jadwal sholat ${city} belum bisa diambil. Coba lagi nanti.`);
+    return ctx.reply(
+      `–  *J A D W A L  S H O L A T*\n\nWilayah : *${city}*\n\n` +
+        rows.map(([w, j], i) => `${i === rows.length - 1 ? "└" : "┌"}  ◦  *${w}* : ${j} WITA`).join("\n") +
+        `\n\nPengingat : *${s.chats[chat]?.enabled === false ? "nonaktif" : "aktif"}* (${ctx.prefix || "."}jadwalsholat on/off)`
+    );
   }
 };

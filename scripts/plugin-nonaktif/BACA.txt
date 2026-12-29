@@ -1,0 +1,9 @@
+Plugin yang dinonaktifkan karena API-nya error saat dites (29 Des 2026).
+Untuk mengaktifkan lagi, pindahkan berkasnya kembali ke src/plugins/game/.
+
+- quizz         : server 500 "(intermediate value).map is not a function"
+- tebak-anime   : server 500 "Failed to fetch data" (sumber: api.jikan.moe)
+- tebak-jkt48   : server 500 "Failed to fetch data" (sumber: api.crstlnz.my.id)
+- tebak-bendera : "Gagal memuat data dari API Negara."
+- tebak-dana    : sumber membalas 403
+- tebak-hero-ff : sumber membalas 403

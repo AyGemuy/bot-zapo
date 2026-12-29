@@ -4,6 +4,7 @@
 // Data API dibaca longgar (bentuk respons tiap endpoint berbeda). Bila jawaban tak bisa dikenali, soal TIDAK
 // dikirim supaya kunci jawaban tidak pernah bocor.
 import http from "@/core/http.js";
+import { errorOf } from "@/api/wudysoft.js";
 import { apiBase } from "@/render/api-base.js";
 import { gainExp, gainMoney } from "@/rpg/core.js";
 import { saveDB } from "@/helper/utils/util.js";
@@ -44,9 +45,9 @@ function parseQuiz(data) {
   if (!o) return null;
   const pick = (keys, test) => keys.map(k => o[k]).find(test);
   const raw = pick(KEYS.answer, v => isText(v) || (Array.isArray(v) && v.some(isText)));
-  const answers = [raw].flat().filter(isText).map(x => String(x).trim());
+  const answers = [raw].flat().filter(isText).map(x => unescapeHtml(String(x).trim()));
   const media = keys => pick(keys, isUrl) ?? keys.map(k => o[k]?.url).find(isUrl) ?? null;
-  const question = String(pick(KEYS.question, isText) ?? "").trim();
+  const question = unescapeHtml(String(pick(KEYS.question, isText) ?? "").trim());
   const image = media(KEYS.image);
   const audio = media(KEYS.audio);
   if (!answers.length || (!question && !image && !audio)) return null;
@@ -58,12 +59,16 @@ function parseQuiz(data) {
     image,
     audio,
     hint: hint ? String(hint) : "",
-    options: options ? options.map(x => String(x?.text ?? x)).sort(() => Math.random() - 0.5) : null
+    options: options ? options.map(x => unescapeHtml(String(x?.text ?? x))).sort(() => Math.random() - 0.5) : null
   };
 }
 
 const norm = s => String(s ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-const mask = s => String(s).replace(/(?<=\S)[\p{L}\p{N}]/gu, "_");
+// jawaban sangat pendek (mis. lambang unsur "Y") disamarkan seluruhnya agar petunjuk tidak membocorkannya
+const mask = s => String(s).replace(String(s).length <= 2 ? /[\p{L}\p{N}]/gu : /(?<=\S)[\p{L}\p{N}]/gu, "_");
+const ENTITIES = { quot: '"', amp: "&", lt: "<", gt: ">", apos: "'", eacute: "é" };
+const unescapeHtml = s =>
+  s.replace(/&(#\d+|\w+);/g, (m, e) => (e[0] === "#" ? String.fromCodePoint(Number(e.slice(1))) : (ENTITIES[e] ?? m)));
 
 function end(chat) {
   clearTimeout(sessions.get(chat)?.timer);
@@ -106,7 +111,7 @@ const nextButtons = (P, name) => [
   { name: "quick_reply", params: { display_text: "Papan skor", id: `${P}${name} --skor` } }
 ];
 
-function quizGame({ name, aliases = [], title, api, prompt = "Tebak jawabannya!" }) {
+function quizGame({ name, aliases = [], title, api, map, prompt = "Tebak jawabannya!" }) {
   const note = (s, id) => id && s.ids.add(id);
   const clue = (ctx, s) => {
     s.hinted = true; // poin dipotong bila petunjuk diminta
@@ -138,7 +143,9 @@ function quizGame({ name, aliases = [], title, api, prompt = "Tebak jawabannya!"
       sessions.set(chat, s); // dipesan dulu agar tidak dobel
       try {
         const res = await http.request({ url: `${apiBase()}/api/${api}`, method: "GET", timeout: 30e3 });
-        const quiz = parseQuiz(res.data);
+        const failed = errorOf(res.data); // sebagian endpoint membalas HTTP 200 berisi pesan error
+        if (failed) throw new Error(`API: ${failed}`);
+        const quiz = parseQuiz(map ? map(res.data) : res.data);
         if (!quiz) throw new Error("format soal dari API tidak dikenali");
         Object.assign(s, quiz);
         const P = ctx.prefix || ".";

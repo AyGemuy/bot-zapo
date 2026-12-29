@@ -4,6 +4,7 @@ import path from "node:path";
 import util from "node:util";
 
 import Database from "@/db/sqlite.js";
+import { startApiFailover } from "@/core/api-failover.js";
 import chalk from "chalk";
 import { ConsoleLogger, createNoopLogger, createPinoLogger } from "zapo-js";
 
@@ -500,6 +501,7 @@ async function zipSession(sessionDir) {
     }
   });
   state.app.runtime.loader = loader;
+  await startApiFailover(); // pilih domain API sehat sebelum plugin membaca alamatnya
   await loader.loadAll();
   // sampah kompilasi 1700+ plugin dibuang sekarang agar RSS awal tidak membengkak
   global.gc?.();

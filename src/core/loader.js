@@ -7,7 +7,7 @@ import chalk from "chalk";
 
 import { ui } from "@/ui/ui.js";
 
-import { detectCategory } from "@/core/categories.js";
+import { detectCategory, groupByCategory } from "@/core/categories.js";
 import { app } from "@/core/state.js";
 import { PLUGINS } from "@/core/paths.js";
 
@@ -73,16 +73,7 @@ class CommandLoader {
           aliases: helpNames.slice(1).map(a => String(a).toLowerCase()),
           description: fn.description ?? "",
           example: fn.example ?? "",
-          category: detectCategory({
-            declared: fn.tags?.[0] || fn.category,
-            dir: folderName,
-            owner: fn.owner || fn.rowner,
-            group: fn.group,
-            admin: fn.admin,
-            nsfw: fn.nsfw,
-            name: primaryName,
-            description: fn.description
-          }),
+          category: detectCategory(fn.tags?.[0] || fn.category),
           tags: fn.tags ?? [],
           help: helpNames,
           cooldown: Number(fn.cooldown) || 0,
@@ -147,16 +138,7 @@ class CommandLoader {
     if (typeof exported === "object" && !Array.isArray(exported)) {
       const cmd = exported;
       const folderName = path.basename(path.dirname(filePath));
-      const category = detectCategory({
-        declared: cmd.category,
-        dir: folderName,
-        owner: cmd.owner || cmd.rowner,
-        group: cmd.group,
-        admin: cmd.admin,
-        nsfw: cmd.nsfw,
-        name: cmd.name || path.basename(filePath, ".js"),
-        description: cmd.description
-      });
+      const category = detectCategory(cmd.category || cmd.tags?.[0]);
       const isOwnerCmd = Boolean(cmd.owner || cmd.rowner);
       const executeFn =
         typeof cmd.execute === "function"
@@ -453,15 +435,14 @@ class CommandLoader {
     return [...new Set(this.commandMap.keys())];
   }
   getCommandsByCategory() {
-    const cats = {};
+    const list = [];
     const seen = new Set();
     for (const [, cmd] of this.commandMap) {
       if (!cmd.name || cmd.hidden || seen.has(cmd.name)) continue;
       seen.add(cmd.name);
-      const cat = cmd.category || "Main";
-      cats[cat] ||= [];
-      cats[cat].push({
+      list.push({
         name: cmd.name,
+        category: cmd.category,
         aliases: cmd.aliases ?? [],
         description: cmd.description,
         example: cmd.example,
@@ -469,7 +450,7 @@ class CommandLoader {
         limit: cmd.limit
       });
     }
-    return cats;
+    return groupByCategory(list);
   }
   getBeforeHandlers() {
     return this.beforeHandlers;

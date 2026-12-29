@@ -179,7 +179,6 @@ function allText({ vars, cats, cat, cfg, th, prefix, user, bot }) {
     "",
     Object.entries(cats)
       .filter(([, c]) => c?.length)
-      .sort(([a], [b]) => a.localeCompare(b))
       .map(([n, c]) => catBlock(n, c, { prefix, cfg, th }))
       .join("\n\n"),
     "",
@@ -486,7 +485,7 @@ function composeMenu({
   const { th, font, sty } = resolveStyle(cfg);
   const user = ctxLike.user,
     bot = botInfo();
-  const names = Object.keys(cats).sort();
+  const names = Object.keys(cats); // sudah diurutkan loader ("Tidak Diketahui" terakhir)
   const shown = names.filter(c => !cfg.hiddenCategories.includes(c));
   const total = Object.values(cats).flat().length;
   const vars = {

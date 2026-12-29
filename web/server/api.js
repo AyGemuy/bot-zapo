@@ -7,7 +7,6 @@ import path from "node:path";
 import { Jimp } from "jimp";
 import QRCode from "qrcode";
 import * as jadibot from "@/client/jadibot.js";
-import { CATEGORIES } from "@/core/categories.js";
 import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
 import * as tools from "@/helper/utils/tools.js";
@@ -1186,7 +1185,7 @@ function customAll() {
     style: {
       ...custom.getStyle(),
       fonts: custom.FONT_LIST(),
-      categories: CATEGORIES,
+      categories: categoryList().map(c => c.name),
       consoleThemes: custom.THEME_IDS()
     },
     menu: custom.getMenu(),

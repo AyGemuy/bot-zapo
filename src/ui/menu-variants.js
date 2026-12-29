@@ -180,7 +180,7 @@ function variantList(name, { cats, cat, prefix }) {
   const { block, desc, join = b => b.join("\n\n") } = VARIANTS[name];
   const entries = cat
     ? [[cat, cats[cat] ?? []]]
-    : Object.entries(cats).filter(([, c]) => c?.length).sort(([a], [b]) => a.localeCompare(b));
+    : Object.entries(cats).filter(([, c]) => c?.length);
   return join(
     entries.map(([title, cmds], i) =>
       block(

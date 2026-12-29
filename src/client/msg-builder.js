@@ -34,6 +34,7 @@ try {
 
 function saveCache() {
   try {
+    fs.mkdirSync(TEMPORARY, { recursive: true });
     fs.writeFileSync(CACHE_PATH, JSON.stringify([...latexCache.entries()]), "utf-8");
   } catch {}
 }
