@@ -1,82 +1,58 @@
-import { payloadOfMsg } from "@/client/serialize.js";
+// .hidetag / .tagall / .totag — tag semua anggota dengan jenis pesan apa pun.
+// Pesan yang direply (atau dikirim bersama perintah) disalin proto-nya apa adanya lalu diberi mentionedJid,
+// sehingga media, dokumen, stiker, VN, kontak, lokasi, dsb. tidak perlu diunduh/unggah ulang.
+import { buildMsg } from "@/client/wa/index.js";
+import { findContent, retext, taggable } from "@/client/wa/reuse.js";
+
 export default {
   name: "hidetag",
   aliases: ["ht", "h", "totag", "tagall"],
-  description: "Mention / Tag seluruh member grup (Support Teks, Foto, Video, VN, Stiker, Dokumen)",
+  description: "Tag seluruh anggota grup (teks, foto, video, VN, stiker, dokumen, polling, dll.)",
   category: "Group",
-  example: ".hidetag Pengumuman | Reply media/chat dengan .hidetag",
-  async execute({ sock, ctx, msg }) {
-    try {
-      if (!ctx.isGroup) {
-        return ctx.msg("group");
-      }
-      await ctx.react("⏳");
-      const participantJids = (ctx.participants || [])
-        .map(p => p.jid || p.phoneNumber || p.id)
-        .filter(Boolean);
-      if (!participantJids.length) {
-        await ctx.react("❌");
-        return ctx.fail("Gagal membaca daftar peserta grup.");
-      }
-      const target = ctx.quoted || ctx;
-      const rawMsgObj = target.message || target.msg || target;
-      const { mtype, msg: innerMsg } = payloadOfMsg(rawMsgObj);
-      const cleanType = String(mtype || "")
-        .replace(/Message$/i, "")
-        .toLowerCase();
-      const inputCaption = (ctx.query || ctx.args?.join(" ") || "").trim();
-      const extractedText =
-        inputCaption ||
-        target.text ||
-        innerMsg?.text ||
-        innerMsg?.conversation ||
-        innerMsg?.caption ||
-        (typeof innerMsg === "string" ? innerMsg : "");
-      const mediaTypes = ["image", "video", "audio", "sticker", "document", "ptv"];
-      const isMedia =
-        mediaTypes.includes(cleanType) ||
-        target.isMedia ||
-        /image|video|audio|ogg|webp/i.test(target.mimetype || "");
-      let payload = null;
-      if (isMedia && typeof target.download === "function") {
-        const buffer = await target.download().catch(() => null);
-        if (buffer && Buffer.isBuffer(buffer)) {
-          const mediaKey = mediaTypes.includes(cleanType)
-            ? cleanType === "ptv"
-              ? "video"
-              : cleanType
-            : "image";
-          payload = {
-            [mediaKey]: buffer,
-            mentions: participantJids
-          };
-          if (["image", "video", "document"].includes(mediaKey) && extractedText) {
-            payload.caption = extractedText;
-          }
-          if (mediaKey === "audio") {
-            payload.mimetype = target.mimetype || innerMsg?.mimetype || "audio/mp4";
-            payload.ptt = Boolean(innerMsg?.ptt ?? target.ptt ?? true);
-          }
-          if (mediaKey === "document") {
-            payload.mimetype = target.mimetype || innerMsg?.mimetype || "application/octet-stream";
-            payload.fileName = target.fileName || innerMsg?.fileName || "file";
-          }
-        }
-      }
-      if (!payload) {
-        payload = {
-          text: extractedText || "📢 *PENGUMUMAN GRUP*",
-          mentions: participantJids
-        };
-      }
-      await ctx.send.to(ctx.id, payload, {
-        quoted: msg
+  example: ".hidetag Pengumuman  |  reply pesan apa pun + .totag  |  .tagall Kumpul",
+  async execute({ sock, ctx, msg, isOwner }) {
+    if (!ctx.isGroup) return ctx.msg("group");
+    if (!ctx.isAdmin && !isOwner && !ctx.isOwner) return ctx.msg("admin");
+    const members = (ctx.participants || []).map(p => p.jid || p.phoneNumber || p.id).filter(Boolean);
+    if (!members.length) return ctx.fail("Gagal membaca daftar peserta grup.");
+    const text = String(ctx.query ?? "").trim();
+    const all = ctx.cmd === "tagall";
+    const list = all ? members.map((j, i) => `${i + 1}. @${j.split("@")[0]}`).join("\n") : "";
+    await ctx.react("⏳");
+
+    const quoted = ctx.quoted ? findContent(ctx.quoted.rawMessage ?? ctx.quoted.message) : null;
+    const own = ctx.hasOwnMedia ? findContent(msg.message) : null;
+    const source = quoted ?? own;
+    const send = async content => {
+      const full = buildMsg(ctx.id, content, { userJid: sock.user?.id });
+      await sock.relayMessage(ctx.id, full.message, { messageId: full.key.id });
+    };
+    const caption = extra => [extra, list].filter(Boolean).join("\n\n");
+
+    if (source?.type.startsWith("pollCreationMessage")) {
+      const poll = source.node;
+      await sock.sendMessage(ctx.id, {
+        poll: {
+          name: text || poll.name,
+          values: (poll.options ?? []).map(o => o.optionName),
+          selectableCount: poll.selectableOptionsCount || 1
+        },
+        mentions: members
       });
-      await ctx.react("✅");
-    } catch (e) {
-      console.error("[HIDETAG ERROR]", e);
-      await ctx.react("❌");
-      ctx.fail(`Gagal mengirim hidetag: ${e.message}`);
+      if (all) await send(taggable("conversation", caption(""), members));
+    } else if (source) {
+      // teks perintah menggantikan caption/isi; tanpa teks, isi asli dipertahankan
+      const original = retext(source.type, source.node);
+      // media yang dikirim bersama perintah: captionnya adalah perintah itu sendiri, jadi selalu diganti
+      const next = !quoted || text ? caption(text) : all ? caption(original.text) : null;
+      const applied = next == null ? original : retext(source.type, source.node, next);
+      // jenis tanpa caption (stiker, VN, kontak, …): daftar/teks dikirim sebagai pesan kedua
+      await send(taggable(source.type, applied.node, members));
+      if (!applied.editable && (all || text)) await send(taggable("conversation", caption(text), members));
+    } else {
+      const body = caption(text || ctx.quoted?.text || "📢 Pengumuman");
+      await send(taggable("conversation", body, members));
     }
+    await ctx.react("✅");
   }
 };

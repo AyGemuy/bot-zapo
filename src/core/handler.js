@@ -1018,7 +1018,11 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
       }
     );
   }
-  const beforeHandlers = cmd?.getBeforeHandlers?.() ?? [];
+  // Perintah selalu menang atas hook penelan pesan bila berawalan, atau termasuk perintah pengelolaan.
+  // Kata tanpa awalan selain itu (mis. jawaban game yang kebetulan nama perintah) tetap boleh ditangkap game/AI.
+  const commandWins =
+    Boolean(command) && (Boolean(ctx.prefix) || /^(group|owner|main|tools)$/i.test(command.category ?? ""));
+  const beforeHandlers = (cmd?.getBeforeHandlers?.() ?? []).filter(h => !(commandWins && h.intercept));
   if (beforeHandlers.length) {
     const runHooks = list =>
       Promise.all(

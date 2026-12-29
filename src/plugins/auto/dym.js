@@ -16,9 +16,9 @@ export default {
   category: "Auto",
   fallback: true,
   async execute() {},
-  async before({ msg, sock, ctx, cmd }) {
+  async before({ msg, sock, ctx, cmd, command }) {
     try {
-      if (!ctx || ctx.isFromMe || ctx.isBot) return;
+      if (!ctx || command || ctx.isFromMe || ctx.isBot) return; // sudah dikenali sebagai perintah
       const rawText = (ctx.text || ctx.body || "").trim();
       if (!rawText) return;
       const prefixConfig = app.config?.prefix || ["!", ".", "/", "#"];
@@ -44,8 +44,9 @@ export default {
           hasPrefix = true;
         }
       }
-      // balasan tanpa prefix (mis. jawaban game yang me-reply soal) bukan perintah salah ketik
-      if (!hasPrefix && ctx.quoted) return;
+      // balasan tanpa prefix (mis. jawaban game yang me-reply soal) bukan perintah salah ketik;
+      // di grup, obrolan satu kata tanpa prefix juga tidak ditanggapi
+      if (!hasPrefix && (ctx.quoted || ctx.isGroup)) return;
       const textToParse = hasPrefix ? rawText.slice(usedPrefix.length).trim() : rawText;
       const parts = textToParse.split(/\s+/).filter(Boolean);
       if (parts.length !== 1) return;
@@ -92,6 +93,8 @@ export default {
           }
         }
       }
+      // perintah tersembunyi tidak masuk daftar menu, tetapi tetap terdaftar
+      if (loaderObj.getCommand?.(inputCmd) ?? loaderObj.commands?.get?.(inputCmd)) return;
       if (commandMap.has(inputCmd) || commandMap.has(cleanInput)) return;
       const allTargets = [...commandMap.keys()];
       if (allTargets.length === 0) return;

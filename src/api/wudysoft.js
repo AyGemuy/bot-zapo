@@ -3,6 +3,9 @@
 //   .<nama> <teks/url> [--v 12] [--param nilai] [--action x] [--raw]      mis.  .nano-banana kucing lucu --v 56
 //   .<nama> --v list                                                       daftar versi + param
 // Versi API dipilih lewat flag --v (ctx.flags); param lain lewat --nama nilai.
+import { readFileSync } from "node:fs";
+
+import * as chat from "@/api/ai-session.js";
 import { apiBase } from "@/render/api-base.js";
 import http from "@/core/http.js";
 import { upload } from "@/media/upload.js";
@@ -26,7 +29,7 @@ const TEXT_PARAMS = [
   "content"
 ];
 const IMAGE_PARAMS = ["imageUrl", "image", "img", "photo", "images"];
-const RESERVED = ["v", "ver", "version", "post", "raw", "list"];
+const RESERVED = ["v", "ver", "version", "post", "raw", "list", "baru"];
 const MEDIA_KEYS =
   /(video|mp4|image|img|photo|picture|thumbnail|poster|audio|mp3|music|sound|download|file|url|link|result|output|src)/i;
 const EXT = {
@@ -34,6 +37,62 @@ const EXT = {
   video: /\.(mp4|webm|mov|mkv|m3u8)(\?|$)/i,
   audio: /\.(mp3|m4a|ogg|opus|wav|aac)(\?|$)/i
 };
+
+/** Spesifikasi dari kode server (scripts/gen-api-spec.mjs): { id: { versi: { p, o, r, any, a, al, resp } } }. */
+const SPEC = (() => {
+  try {
+    return JSON.parse(readFileSync(new URL("./api-spec.json", import.meta.url), "utf8"));
+  } catch (e) {
+    console.warn("[api] api-spec.json tidak terbaca, memakai spesifikasi plugin:", e?.message);
+    return {};
+  }
+})();
+/** Spesifikasi versi tertentu; null bila kode server tidak memberi daftar parameter. */
+const routeOf = (id, ver) => {
+  const r = SPEC[id]?.[ver || 0];
+  return r?.p?.length ? r : null;
+};
+const kindFromResp = resp => {
+  if (!resp?.length) return null;
+  for (const [kind, re] of [["image", /^(image|imageurl|image_url|images|img|photo)$/i], ["video", /^(video|videourl|video_url|videos)$/i], ["audio", /^(audio|audiourl|audio_url|music)$/i], ["text", /^(answer|response|reply|content|text|translation|transcript|lyrics)$/i]])
+    if (resp.some(k => re.test(k))) return kind;
+  return "data";
+};
+/** Nama parameter yang dibaca server untuk nama milik plugin (mis. message → prompt). */
+const realName = (route, k) => (!route || route.p.includes(k) ? k : (route.al?.[k] ?? k));
+const mainParam = (route, f) => {
+  const own = f.primary && realName(route, f.primary);
+  if (own && route.p.includes(own)) return own;
+  const text = k => !IMAGE_PARAMS.includes(k) && k !== "action";
+  return route.r?.find(text) ?? TEXT_PARAMS.find(k => route.p.includes(k)) ?? (route.o ? f.primary : null);
+};
+/** Spesifikasi plugin disesuaikan dengan implementasi server versi itu. */
+function adapt(f, route) {
+  if (!route) return f;
+  const extra = route.o ? f.required.filter(r => realName(route, r) === r && !route.p.includes(r)) : [];
+  const image = f.image && route.p.includes(realName(route, f.image)) ? realName(route, f.image) : (IMAGE_PARAMS.find(p => route.p.includes(p)) ?? (route.o ? f.image : null));
+  return {
+    ...f,
+    params: [...new Set([...route.p, ...(route.o ? f.params : [])])],
+    required: [...new Set([...(route.r ?? []), ...extra])],
+    primary: mainParam(route, f),
+    image,
+    anyOf: route.any,
+    perAction: route.a,
+    resp: route.resp,
+    kind: kindFromResp(route.resp)
+  };
+}
+/** Ganti nama parameter sesuai server; nilai utama ikut dipindah bila versi itu membaca nama lain. */
+function fitParams(params, route, from) {
+  if (!route) return params;
+  const out = {};
+  for (const [k, v] of Object.entries(params)) out[realName(route, k)] ??= v;
+  const main = mainParam(route, from);
+  if (main && out[main] == null && from.primary && params[from.primary] != null && !route.p.includes(realName(route, from.primary)))
+    out[main] = params[from.primary];
+  return out;
+}
 
 const fmtVersions = f => {
   const v = f.versions ?? [];
@@ -180,6 +239,127 @@ function checkResponse(res, f, needMedia) {
 /** Nama parameter yang diminta server, mis. "Parameter 'url' diperlukan". */
 const askedParam = msg => /param(?:eter)?\s*['"`]?(\w+)['"`]?\s*(?:is\s+)?(?:diperlukan|dibutuhkan|wajib|required|harus)/i.exec(msg)?.[1];
 
+/* ───────── kirim sesuai implementasi API (kind + resp pada spesifikasi plugin) ───────── */
+const TEXT_FIELDS = ["result", "answer", "response", "reply", "content", "text", "output", "translation", "transcript", "lyrics", "message", "description", "data"];
+const MEDIA_FIELDS = {
+  image: ["image", "imageUrl", "image_url", "images", "img", "photo", "result", "output", "url", "download", "downloadUrl", "link", "src", "file", "data"],
+  video: ["video", "videoUrl", "video_url", "videos", "result", "output", "url", "download", "downloadUrl", "link", "src", "file", "data"],
+  audio: ["audio", "audioUrl", "audio_url", "music", "result", "output", "url", "download", "downloadUrl", "link", "src", "file", "data"]
+};
+const DATA_FIELDS = ["result", "output", "results", "data", "url", "download", "downloadUrl"];
+const DATA_URI = /^data:([\w.+-]+\/[\w.+-]+);base64,(.+)$/s;
+const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+
+/** Nilai field `key` di akar respons atau di dalam result/data. */
+const fieldAt = (data, key) => {
+  for (const box of [data, data?.result, data?.data])
+    if (isObj(box) && box[key] != null && box[key] !== "") return box[key];
+  return null;
+};
+/** Teks dari nilai field: string bukan tautan, daftar string, atau objek yang memuat field teks. */
+function textIn(v, depth = 0) {
+  if (typeof v === "string") return isUrl(v) || DATA_URI.test(v) ? "" : v.trim();
+  if (Array.isArray(v)) return v.every(x => typeof x === "string" && !isUrl(x)) ? v.join("\n").trim() : "";
+  if (isObj(v) && depth < 2)
+    for (const k of TEXT_FIELDS) {
+      const t = textIn(v[k], depth + 1);
+      if (t) return t;
+    }
+  return "";
+}
+/** Sumber media (tautan / data URI) dari nilai field media. */
+function mediaIn(v, fields, depth = 0) {
+  if (typeof v === "string") return isUrl(v) || DATA_URI.test(v) ? [v] : [];
+  if (depth > 2 || !v || typeof v !== "object") return [];
+  if (Array.isArray(v)) return v.flatMap(x => mediaIn(x, fields, depth + 1));
+  for (const k of fields) {
+    const found = mediaIn(v[k], fields, depth + 1);
+    if (found.length) return found;
+  }
+  return [];
+}
+const toInput = src => {
+  const m = DATA_URI.exec(src);
+  return m ? Buffer.from(m[2], "base64") : src;
+};
+const kindOfSource = src => {
+  const m = DATA_URI.exec(src);
+  if (m) return /^(image|video|audio)\//.exec(m[1])?.[1] ?? null;
+  return Object.entries(EXT).find(([, re]) => re.test(src))?.[0] ?? null;
+};
+async function sendMedia(ctx, kind, sources, caption) {
+  let ok = 0;
+  for (const [i, src] of sources.slice(0, kind === "image" ? 4 : 1).entries()) {
+    try {
+      if (kind === "image") await ctx.replyImage(toInput(src), i === 0 ? caption : "");
+      else if (kind === "video") await ctx.replyVideo(toInput(src), caption);
+      else await ctx.replyAudio(toInput(src));
+      ok++;
+    } catch (e) {
+      console.warn("[api] gagal kirim media:", e?.message || e);
+    }
+  }
+  return ok > 0;
+}
+/** true = sudah terkirim sesuai spesifikasi; false = spesifikasi tak ada / field-nya kosong → deteksi otomatis. */
+async function sendBySpec(ctx, data, f) {
+  if (!f.kind || !f.resp?.length || !isObj(data)) return false;
+  const has = key => f.resp.includes(key);
+  if (f.kind === "text") {
+    for (const key of TEXT_FIELDS.filter(has)) {
+      const text = textIn(fieldAt(data, key));
+      // "message": "success" hanyalah status, bukan isi jawaban
+      if (!text || /^(ok|success|sukses|berhasil|done)$/i.test(text)) continue;
+      await ctx.answer(short(text), { title: f.title });
+      return true;
+    }
+    return false;
+  }
+  const fields = MEDIA_FIELDS[f.kind];
+  if (fields) {
+    for (const key of fields.filter(has)) {
+      const sources = mediaIn(fieldAt(data, key), fields);
+      if (!sources.length) continue;
+      const kind = kindOfSource(sources[0]) ?? f.kind;
+      return sendMedia(ctx, kind, sources, f.title ? `*${f.title}*` : "");
+    }
+    return false;
+  }
+  for (const key of DATA_FIELDS.filter(has)) {
+    const value = fieldAt(data, key);
+    if (typeof value !== "string") continue; // objek/daftar → penyaji otomatis
+    const kind = kindOfSource(value);
+    if (kind) return sendMedia(ctx, kind, [value], f.title ? `*${f.title}*` : "");
+    if (isUrl(value) || DATA_URI.test(value)) return false;
+    await ctx.answer(short(value.trim()), { title: f.title });
+    return true;
+  }
+  return false;
+}
+
+/** Jawaban obrolan berupa teks murni (tanpa media) beserta data mentahnya; null = sajikan seperti biasa. */
+function chatReply(res, f) {
+  if (/^(image|video|audio)\//.test(String(res.headers?.["content-type"] ?? ""))) return null;
+  const str = Buffer.from(res.data).toString("utf8");
+  let data;
+  try {
+    data = JSON.parse(str);
+  } catch {
+    return str.trim() && !/^\s*</.test(str) ? { text: str.trim(), data: null } : null;
+  }
+  if (errorOf(data)) return null;
+  const body = data?.result ?? data?.data ?? data;
+  if (harvest(body, f.resp).urls.some(u => u.kind !== "link")) return null;
+  let text = "";
+  for (const key of TEXT_FIELDS) {
+    text = textIn(fieldAt(data, key));
+    if (text && !/^(ok|success|sukses|berhasil|done)$/i.test(text)) break;
+    text = "";
+  }
+  text ||= typeof body === "string" ? textIn(body) : "";
+  return text ? { text, data } : null;
+}
+
 async function present(ctx, res, f, raw) {
   const type = String(res.headers?.["content-type"] ?? "");
   const buf = Buffer.from(res.data);
@@ -199,6 +379,7 @@ async function present(ctx, res, f, raw) {
   if (raw) return ctx.reply("```" + short(JSON.stringify(data, null, 2)) + "```");
   const apiError = errorOf(data);
   if (apiError) return ctx.fail(apiError);
+  if (await sendBySpec(ctx, data, f)) return;
   const body = data?.result ?? data?.data ?? data;
   const { urls, text } = harvest(body, f.resp);
   const caption = [f.title && `*${f.title}*`, text && short(text, 900)].filter(Boolean).join("\n");
@@ -245,7 +426,7 @@ async function present(ctx, res, f, raw) {
 }
 
 export function usage(f, name, prefix) {
-  const primary = pickPrimary(f);
+  const primary = f.primary !== undefined ? f.primary : pickPrimary(f);
   const lines = [`*${f.id}*  ·  ${prefix}${name}${primary ? ` <${primary}>` : ""}`];
   if (f.versions?.length)
     lines.push(`Versi: ${fmtVersions(f)}  →  \`--v <nomor>\` (default ${f.versions.at(-1)})`);
@@ -269,13 +450,30 @@ export function usage(f, name, prefix) {
   return lines.join("\n");
 }
 
+/** Validasi sebelum memanggil API: param wajib terisi, tautan benar, dan pilihan sesuai daftar. */
+export function invalidInput(f, params) {
+  const empty = v => v == null || v === true || v === false || String(v).trim() === "";
+  const required = [...new Set([...f.required, ...(f.perAction?.[params.action] ?? [])])];
+  const group = (f.anyOf ?? []).find(g => g.every(k => empty(params[k])));
+  const missing = required.filter(r => empty(params[r]));
+  if (!missing.length && group) return `Isi salah satu: ${group.join(" atau ")}`;
+  if (missing.length)
+    return `Parameter wajib: ${missing.join(", ")}${missing.includes(f.image) ? " (kirim/reply gambar atau beri link)" : ""}`;
+  for (const key of ["url", "link", "imageUrl"])
+    if (f.required.includes(key) && typeof params[key] === "string" && !isUrl(params[key]))
+      return `--${key} harus berupa tautan http/https.`;
+  const actions = f.actions ?? [];
+  if (actions.length && !empty(params.action) && !actions.includes(String(params.action)))
+    return `Action "${params.action}" tidak tersedia. Pilihan: ${actions.slice(0, 30).join(", ")}`;
+  return null;
+}
+
 /** Spesifikasi: { id, name, versions?, params, required, actions?, method?, primary, image } — dibuat generator. */
-export async function callApi(ctx, f) {
-  const name = f.name;
-  const primary = f.primary;
-  const imageParam = f.image;
-  const latest = f.versions?.at(-1);
-  const flags = ctx.flags({
+export async function callApi(ctx, spec, { text: follow, session: resumed } = {}) {
+  const name = spec.name;
+  const latest = spec.versions?.at(-1);
+  // follow = lanjutan sesi lewat balasan: seluruh pesan adalah prompt, tanpa flag
+  const flags = follow ? { v: resumed.v ?? latest ?? 0, _: follow } : ctx.flags({
     v: latest ?? 0,
     ver: 0,
     version: 0,
@@ -284,13 +482,17 @@ export async function callApi(ctx, f) {
     list: false
   });
   const version = flags.ver || flags.version || flags.v || 0;
-  const vArg = ctx.flag("v", { value: true });
+  const vArg = follow ? undefined : ctx.flag("v", { value: true });
+  const route = routeOf(spec.id, version);
+  const f = adapt(spec, route);
+  const primary = f.primary;
+  const imageParam = f.image;
   if (flags.list || vArg === "list" || vArg === "?")
     return ctx.info(usage(f, name, ctx.prefix ?? "."));
   if (f.versions?.length && !f.versions.includes(version))
     return ctx.fail(`Versi ${version} tidak ada. Tersedia: ${fmtVersions(f)}`);
   const params = {};
-  for (const [k, v] of Object.entries(flags)) if (!RESERVED.includes(k) && k !== "_") params[k] = v;
+  for (const [k, v] of Object.entries(flags)) if (!RESERVED.includes(k) && k !== "_") params[realName(route, k)] = v;
   let body = flags._ ?? "";
   if (f.actions?.length && !params.action && f.params.includes("action")) {
     const first = body.split(/\s+/)[0]?.toLowerCase();
@@ -300,31 +502,43 @@ export async function callApi(ctx, f) {
     }
   }
   if (!body && ctx.quoted?.text) body = ctx.quoted.text;
-  if (imageParam && !params[imageParam]) {
+  // saat lanjutan sesi, gambar/tautan milik pesan bot yang dibalas tidak ikut diambil
+  const typedInReply = follow ? /https?:\/\/\S+/.exec(follow)?.[0] : undefined;
+  const linkOf = () => (follow ? typedInReply : ctx.url());
+  if (imageParam && !params[imageParam] && (!follow || ctx.hasOwnMedia)) {
     const media = await ctx.getMedia("image").catch(() => null);
     if (media?.buffer) {
-      const up = await upload(media.buffer);
-      if (up.status) params[imageParam] = up.url;
-    } else if (ctx.url()) params[imageParam] = ctx.url();
+      await ctx.react("⏳");
+      const up = await upload(media.buffer).catch(e => ({ status: false, message: e?.message }));
+      if (!up?.status) {
+        await ctx.react("❌");
+        return ctx.fail(`Gagal mengunggah gambar: ${up?.message ?? "coba lagi"}`);
+      }
+      params[imageParam] = up.url;
+    } else if (linkOf()) params[imageParam] = linkOf();
   }
   if (primary && !params[primary] && body)
-    params[primary] = primary === imageParam ? (ctx.url() ?? body) : body;
-  if (primary === "url" && !isUrl(params.url)) params.url = ctx.url() ?? params.url;
+    params[primary] = primary === imageParam ? (linkOf() ?? body) : body;
+  if (primary === "url" && !isUrl(params.url)) params.url = linkOf() ?? params.url;
   // tautan yang diketik selalu dikirim sebagai `url` bila endpoint menerimanya (mis. download/capcut)
-  const typedUrl = isUrl(body) ? body : ctx.url();
+  const typedUrl = isUrl(body) ? body : linkOf();
   if (typedUrl && f.params.includes("url") && !params.url && primary !== imageParam) params.url = typedUrl;
-  const missing = f.required.filter(r => params[r] == null || params[r] === "");
-  if (missing.length)
-    return ctx.usage(
-      `Parameter wajib: ${missing.join(", ")}\n\n${usage(f, name, ctx.prefix ?? ".")}`
-    );
-  await ctx.wait(`Memproses ${f.title ?? name}…`);
+  const problem = invalidInput(f, params);
+  if (problem) return ctx.usage(`${problem}\n\n${usage(f, name, ctx.prefix ?? ".")}`);
+  await ctx.react("⏳");
   const download = f.id.startsWith("download/");
+  const session =
+    !flags.raw && chat.isChat(f) && !(imageParam && params[imageParam])
+      ? (resumed ?? chat.getSession(ctx.id ?? ctx.chat, ctx.sender, spec, { fresh: !!flags.baru }))
+      : null;
+  const question = params[primary];
   const explicit = /(^|\s)--(v|ver|version)\b/.test((ctx.args ?? []).join(" "));
   // downloader tanpa --v: coba versi terbaru, lalu mundur (maks 4) sampai ada media
   const queue = download && !explicit && f.versions?.length ? [...f.versions].reverse().slice(0, 4) : [version];
   const call = async (ver, extra) => {
-    const sent = { ...params, ...extra };
+    const fitted = { ...fitParams(params, routeOf(spec.id, ver), f), ...extra };
+    const main = session && (mainParam(routeOf(spec.id, ver), f) ?? primary);
+    const sent = session ? chat.withHistory(fitted, session, main, routeOf(spec.id, ver)?.p ?? f.params) : fitted;
     const asPost = flags.post || f.method === "post" || JSON.stringify(sent).length > 1500;
     const res = await http.request({
       url: `${apiBase()}/api/${f.id}${ver ? `/v${ver}` : ""}`,
@@ -349,7 +563,18 @@ export async function callApi(ctx, f) {
         if (!need || !value || params[need]) throw e;
         res = await call(ver, { [need]: value });
       }
-      const out = await present(ctx, res, f, flags.raw);
+      const adapted = adapt(spec, routeOf(spec.id, ver));
+      const reply = session && typeof question === "string" ? chatReply(res, adapted) : null;
+      let out;
+      if (reply) {
+        out = await ctx.answer(short(reply.text), {
+          title: f.title,
+          footer: "Balas pesan ini untuk melanjutkan · --baru untuk mulai ulang"
+        });
+        session.v = ver;
+        const known = routeOf(spec.id, ver)?.p ?? f.params;
+        chat.record(session, question, reply.text, out?.key?.id ?? out?.id, chat.refsFrom(reply.data, known));
+      } else out = await present(ctx, res, adapted, flags.raw);
       await ctx.react(ctx._failedReply ? "❌" : "✅");
       return out;
     } catch (e) {

@@ -59,7 +59,7 @@ export default {
           `┌ ◦ *Status* : ${ok ? "Sukses" : "Gagal"}\n` +
           `│ ◦ *Engine* : ${info.engine}\n` +
           `└ ◦ *Rows* : ${info.rows}\n\n` +
-          (ok ? `_Data sudah tersimpan._\n\n` : `_${info.error}. Data masih di memori dan dikirim otomatis saat Turso pulih._\n\n`) +
+          (ok ? `_Data sudah tersimpan._\n\n` : `_${info.error}. Data disimpan di cadangan SQLite dan dikirim otomatis saat Turso pulih._\n\n`) +
           `${footer}`;
         return ctx.reply(syncText, { quoted: msg });
       }
@@ -183,7 +183,7 @@ export default {
       const bodyText =
         `– *D A T A B A S E*\n\n` +
         `┌ ◦ *Engine* : ${info.engine}\n` +
-        `│ ◦ *Status* : ${info.mode === "offline" ? "Error — memakai memori sementara" : "Normal"}\n` +
+        `│ ◦ *Status* : ${info.mode === "offline" ? "Error — memakai cadangan SQLite lokal" : "Normal"}\n` +
         `│ ◦ *Rows* : ${info.rows}\n` +
         `│ ◦ *Data Size* : ${formatBytes(info.bytes)}\n` +
         `│ ◦ *Latency* : ${info.ping == null ? "-" : `${info.ping} ms`}\n` +

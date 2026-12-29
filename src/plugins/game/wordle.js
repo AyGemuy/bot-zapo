@@ -29,6 +29,9 @@ const keys = g => {
   return `🟩 ${out.g.sort().join(" ") || "-"}\n🟨 ${out.y.sort().join(" ") || "-"}\n⬛ ${out.x.sort().join(" ") || "-"}`;
 };
 
+const again = (ctx, text, cmd, opts) =>
+  ctx.send.cta(text, app.config?.footer || "", [{ name: "quick_reply", params: { display_text: "Main lagi", id: `${ctx.prefix || "."}${cmd}` } }], opts);
+
 export default {
   name: "wordle",
   aliases: ["tebakkata5", "katle"],
@@ -70,12 +73,12 @@ export default {
         saveDB();
         bonus = `\n+${exp} exp · +${money} uang`;
       }
-      await ctx.reply(`${board(g)}\n\n🎉 Benar dalam *${g.rows.length}/6*!${bonus}`);
+      await again(ctx, `${board(g)}\n\n🎉 Benar dalam *${g.rows.length}/6*!${bonus}`, "wordle");
       return true;
     }
     if (g.rows.length >= 6) {
       games.delete(ctx.id);
-      await ctx.reply(`${board(g)}\n\n💀 Kalah. Jawabannya: *${g.answer.toUpperCase()}*`);
+      await again(ctx, `${board(g)}\n\n💀 Kalah. Jawabannya: *${g.answer.toUpperCase()}*`, "wordle");
       return true;
     }
     await ctx.reply(`${board(g)}\n\n${keys(g)}\nSisa percobaan: ${6 - g.rows.length}`);

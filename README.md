@@ -19,7 +19,7 @@
 - Tema seluruh bot: `.tema` (satu daftar: paket siap pakai, bentuk pesan, garis, menu, huruf). Semua pesan sistem dan balasan plugin yang diawali judul `–  *...*` atau emoji status mengikuti bentuk pesan aktif.
 - Label offer: `.tema offer on|off|menu|semua`, isi diubah dengan `.tema offer teks|kode|url|hari <isi>`. Bawaan off.
 - Tipe tombol: `.tema tombol auto|cta|legacy` (atau per perintah `.btntype <list|type|legacy|cta> <perintah>`). Legacy hanya memuat tombol balasan (maks 3) dan daftar; tombol URL/salin tetap dikirim sebagai CTA, dan label offer tidak tampil.
-- Database: bila Turso diisi di `config.turso`, data bot disimpan hanya di Turso; data dimuat lewat embedded replica `storage/data/turso-replica.db` (matikan dengan `turso.replica: false`); saat Turso error data ditahan di memori dan dikirim lagi otomatis (hilang bila bot dimatikan sebelum pulih). Tanpa Turso dipakai SQLite lokal. Sesi WhatsApp tetap disimpan lokal.
+- Database: bila Turso diisi di `config.turso`, data bot disimpan di Turso tanpa database lokal. Hanya saat Turso error, data ditulis ke cadangan better-sqlite3 `storage/data/database.sqlite`, lalu didorong ke Turso dan dihapus setelah tersambung lagi. `turso.replica: true` membuat berkas replica lokal (bawaan mati). Tanpa Turso dipakai SQLite lokal. Sesi WhatsApp tetap disimpan lokal.
 - Kartu welcome/goodbye/event/level: API wudysoft → ffmpeg (spawn) → fluent-ffmpeg.
 - AIRich penuh: `.tema rich on|off` — balasan teks tanpa mention/tombol/media dikirim sebagai pesan AIRich (cek tampilan PC dengan `.setrich tes`).
 - Pesan sistem (`ctx.msg("admin")` dll.) langsung terkirim dengan tombol in-app; diubah lewat `config.msg`.

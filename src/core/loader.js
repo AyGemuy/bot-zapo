@@ -17,6 +17,8 @@ function isObjStyle(fn) {
   if (typeof fn !== "function" || fn.length > 1) return false;
   return fn.length === 0 || /^[^(]*\(\s*\{/.test(Function.prototype.toString.call(fn));
 }
+const INTERCEPT = /\/plugins\/(ai|game|fun|search|rpg)\/|\/plugins\/(auto\/(ai-session|dym)|tools\/(cmd-msg|jadibot))\.js$/;
+
 class CommandLoader {
   constructor(opts = {}) {
     this.pluginsDir = path.resolve(opts.dir || PLUGINS);
@@ -225,7 +227,9 @@ class CommandLoader {
           this.beforeHandlers.push({
             filePath,
             fn: cmd.before,
-            fallback: Boolean(cmd.fallback) // dijalankan hanya bila tak ada hook lain yang menangani
+            fallback: Boolean(cmd.fallback), // dijalankan hanya bila tak ada hook lain yang menangani
+            // hook yang "menelan" pesan (jawaban game, balasan AI, saran perintah) mengalah pada perintah
+            intercept: cmd.intercept ?? INTERCEPT.test(String(filePath).replaceAll("\\", "/"))
           });
         }
         if (cmd.name && typeof cmd.execute === "function") {

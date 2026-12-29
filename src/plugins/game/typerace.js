@@ -26,6 +26,9 @@ export function accuracy(a, b) {
   return 1 - prev[n] / Math.max(m, n);
 }
 
+const again = (ctx, text, cmd, opts) =>
+  ctx.send.cta(text, app.config?.footer || "", [{ name: "quick_reply", params: { display_text: "Main lagi", id: `${ctx.prefix || "."}${cmd}` } }], opts);
+
 export default {
   name: "typerace",
   aliases: ["ketik", "adumengetik", "typing"],
@@ -53,14 +56,18 @@ export default {
     if (wpm > 220) return false; // mustahil: kemungkinan salin-tempel instan
     const u = app.db?.user?.[ctx.sender];
     let hadiah = "";
+    if (u && wpm > (u.bestWpm ?? 0)) {
+      if (u.bestWpm) hadiah = `\n📈 Rekor pribadi baru (sebelumnya ${u.bestWpm} WPM)`;
+      u.bestWpm = wpm;
+    }
     if (u) {
       const money = 200 + Math.min(800, wpm * 8);
       gainMoney(u, money);
       gainExp(u, 30);
       saveDB();
-      hadiah = `\n+${money} uang · +30 exp`;
+      hadiah += `\n+${money} uang · +30 exp`;
     }
-    await ctx.reply(`🏁 *@${ctx.sender.split("@")[0]} menang!*\n⏱️ ${sec.toFixed(1)} detik · *${wpm} WPM* · akurasi ${(accuracy(typed, r.text) * 100).toFixed(0)}%${hadiah}`, { mentions: [ctx.sender] });
+    await again(ctx, `🏁 *@${ctx.sender.split("@")[0]} menang!*\n⏱️ ${sec.toFixed(1)} detik · *${wpm} WPM* · akurasi ${(accuracy(typed, r.text) * 100).toFixed(0)}%${hadiah}`, "typerace", { mentions: [ctx.sender] });
     return true;
   }
 };

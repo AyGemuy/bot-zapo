@@ -19,6 +19,10 @@ function botMove(b) {
   return !b[4] ? 4 : f[Math.floor(Math.random() * f.length)];
 }
 
+const again = (ctx, text, cmd, opts) =>
+  ctx.send.cta(text, app.config?.footer || "", [{ name: "quick_reply", params: { display_text: "Main lagi", id: `${ctx.prefix || "."}${cmd}` } }], opts);
+const record = new Map(); // chat:pemain -> { menang, kalah, seri }
+
 async function play(ctx, key, pos) {
   const b = games.get(key);
   if (b[pos]) return ctx.reply("Kotak itu sudah terisi.");
@@ -29,8 +33,12 @@ async function play(ctx, key, pos) {
     if (winner(b)) result = "Bot menang 🤖";
   }
   if (!result && !free(b).length) result = "Seri 🤝";
-  if (result) games.delete(key);
-  return ctx.reply(`${draw(b)}\n\n${result || "Giliranmu: balas angka 1-9 (nyerah untuk berhenti)"}`);
+  if (!result) return ctx.reply(`${draw(b)}\n\nGiliranmu: balas angka 1-9 (nyerah untuk berhenti)`);
+  games.delete(key);
+  const r = record.get(key) ?? { menang: 0, kalah: 0, seri: 0 };
+  r[result.startsWith("Kamu") ? "menang" : result.startsWith("Bot") ? "kalah" : "seri"]++;
+  record.set(key, r);
+  return again(ctx, `${draw(b)}\n\n${result}\nRekor: ${r.menang} menang · ${r.kalah} kalah · ${r.seri} seri`, "tic-tac-toe");
 }
 
 export default {

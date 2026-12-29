@@ -281,8 +281,9 @@ function DEFAULT_GROUP(jid = "") {
   };
 }
 /* ---------- penyimpanan ----------
-   Turso dikonfigurasi : Turso satu-satunya penyimpanan data bot. Bila Turso error, data ditahan di memori (RAM)
-                         dan didorong ke Turso begitu tersambung lagi. Tidak ada berkas database lokal yang dibuat.
+   Turso dikonfigurasi : Turso penyimpanan data bot; tidak ada database lokal selama Turso sehat.
+                         Saat Turso error, data ditulis ke cadangan better-sqlite3 (data/database.sqlite);
+                         setelah tersambung, isinya didorong ke Turso lalu berkas cadangan dihapus.
    Turso tidak diisi    : SQLite lokal (data/database.sqlite), supaya data tidak hilang saat restart. */
 const remote = new Map(); // key -> value terakhir yang pasti ada di Turso
 let loaded = false; // isi Turso sudah dibaca; sebelum itu TIDAK BOLEH menulis/menghapus di Turso
@@ -345,6 +346,50 @@ async function remoteFlush(client, next) {
   return stmts.length;
 }
 
+/* ---------- cadangan lokal saat Turso error ---------- */
+let fallbackUsed = false; // berkas lokal saat ini adalah cadangan buatan kita (boleh dihapus setelah sinkron)
+
+function syncFlag(k, v) {
+  const d = openSqlite();
+  d.exec("CREATE TABLE IF NOT EXISTS sync (k TEXT PRIMARY KEY, v TEXT)");
+  if (v === undefined) return d.prepare("SELECT v FROM sync WHERE k=?").get(k)?.v === "1";
+  d.prepare("INSERT INTO sync (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(k, v ? "1" : "0");
+}
+
+/** partial = isi memori belum pernah digabung dengan Turso, jadi saat digabung nanti dokumen Turso yang menang */
+function writeFallback(payload) {
+  try {
+    if (!fallbackUsed) {
+      const existed = fs.existsSync(SQLITE_PATH) && sqliteCount() > 0;
+      if (existed) readFromSqlite(); // isi cache agar baris usang ikut dirapikan
+      else lastWritten.clear();
+      // berkas lama yang tidak "dirty" (sisa sebelum Turso) juga tidak boleh menimpa data Turso
+      openSqlite();
+      if (!loaded && !(existed && localDirty())) syncFlag("partial", true);
+      fallbackUsed = true;
+    }
+    writeToSqlite(payload);
+    localDirty(true);
+    return true;
+  } catch (e) {
+    console.error(chalk.red("[ SQLITE CADANGAN GAGAL ]:"), e.message);
+    return false;
+  }
+}
+
+function removeFiles(file) {
+  for (const f of [file, `${file}-wal`, `${file}-shm`]) fs.rmSync(f, { force: true });
+}
+function dropLocal() {
+  try {
+    sql?.close();
+  } catch {}
+  sql = null;
+  lastWritten.clear();
+  fallbackUsed = false;
+  removeFiles(SQLITE_PATH);
+}
+
 /** gabungkan `src` ke `dst` per dokumen (dokumen di `src` menang) */
 function overlay(dst, src) {
   for (const [col, val] of Object.entries(src)) {
@@ -362,7 +407,12 @@ const REPLICA_PATH = path.join(DATA_DIR, "turso-replica.db");
 let replica = null;
 async function readReplica() {
   const c = app.config.turso;
-  if (c.replica === false || !/^(libsql|https?|wss?):/i.test(c.url)) return null;
+  if (c.replica !== true) {
+    // replica = berkas database lokal; tanpa replica: true sisa berkasnya dibersihkan
+    for (const f of [REPLICA_PATH, `${REPLICA_PATH}-info`]) removeFiles(f);
+    return null;
+  }
+  if ( !/^(libsql|https?|wss?):/i.test(c.url)) return null;
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     replica ||= createClient({
@@ -393,7 +443,9 @@ async function loadRemote(client) {
   const hasLocal = fs.existsSync(SQLITE_PATH);
   let seed = null,
     from = "";
+  let partial = false;
   if (hasLocal && sqliteCount() > 0 && (localDirty() || !rows.length)) {
+    partial = syncFlag("partial");
     seed = readFromSqlite();
     from = "SQLite lokal";
   } else if (!rows.length) {
@@ -410,9 +462,9 @@ async function loadRemote(client) {
     }
   }
   if (seed) {
-    data = overlay(data, seed);
+    data = partial ? overlay(seed, data) : overlay(data, seed);
     await remoteFlush(client, snapshot(data));
-    if (hasLocal) localDirty(false);
+    if (from === "SQLite lokal") dropLocal(); // sudah aman di Turso
     console.log(chalk.green(`[ DATABASE ] Data dari ${from} dipindah ke Turso (${remote.size} baris).`));
   }
   return data;
@@ -422,7 +474,7 @@ function markOffline(err) {
   lastError = err?.message || String(err);
   if (remoteState !== "offline")
     console.warn(
-      chalk.yellow(`[ TURSO ERROR ] ${lastError} — sementara data ditahan di memori, dicoba lagi otomatis.`)
+      chalk.yellow(`[ TURSO ERROR ] ${lastError} — sementara disimpan di SQLite lokal, dicoba lagi otomatis.`)
     );
   remoteState = "offline";
   db.scheduleRetry();
@@ -438,6 +490,7 @@ async function flushRemote(payload) {
       loaded = true;
     }
     const n = await remoteFlush(client, snapshot(payload));
+    if (fallbackUsed) dropLocal();
     if (remoteState === "offline")
       console.log(chalk.green(`[ TURSO ] Tersambung kembali, ${n} perubahan disinkronkan.`));
     remoteState = "online";
@@ -445,6 +498,7 @@ async function flushRemote(payload) {
     return true;
   } catch (err) {
     markOffline(err);
+    writeFallback(payload);
     return false;
   }
 }
@@ -463,7 +517,10 @@ const db = {
       } catch (err) {
         loaded = false;
         markOffline(err);
-        return EMPTY();
+        if (!fs.existsSync(SQLITE_PATH) || !sqliteCount()) return EMPTY();
+        const data = { ...EMPTY(), ...readFromSqlite() };
+        console.log(chalk.yellow(`[ DATABASE ] Memakai cadangan SQLite (${lastWritten.size} baris).`));
+        return data;
       }
     }
     if (sqliteCount() === 0) {
@@ -513,7 +570,7 @@ const db = {
       }, 1e3);
     return Promise.resolve(true);
   },
-  /** Tulis sekarang. true = tersimpan; false = gagal (data masih di memori). */
+  /** Tulis sekarang. true = tersimpan di tujuan utama; false = gagal (Turso error: ada di cadangan SQLite). */
   writeImmediate(data) {
     const run = async () => {
       const payload = data || app.db;

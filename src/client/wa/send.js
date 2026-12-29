@@ -471,7 +471,8 @@ async function relayMessage(sock, jid, message, opts = {}) {
     sock,
     to,
     body,
-    { id },
+    // editKey: zapo sendiri yang membungkus isi sebagai MESSAGE_EDIT + atribut stanza-nya
+    { id, ...(opts.editKey ? { editKey: opts.editKey } : {}) },
     {
       statusJidList: opts.statusJidList,
       additionalNodes: opts.additionalNodes,

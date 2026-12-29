@@ -67,20 +67,60 @@ const mask = s => String(s).replace(/(?<=\S)[\p{L}\p{N}]/gu, "_");
 
 function end(chat) {
   clearTimeout(sessions.get(chat)?.timer);
+  clearTimeout(sessions.get(chat)?.half);
   sessions.delete(chat);
 }
 
+/** Papan skor per chat; tersimpan di database chat bila ada, selain itu di memori. */
+const memScore = new Map();
+function scores(chat) {
+  const c = app.db?.chat?.[chat];
+  if (c) return (c.quizScore ??= {});
+  if (!memScore.has(chat)) memScore.set(chat, {});
+  return memScore.get(chat);
+}
+const tag = jid => `@${String(jid).split("@")[0]}`;
+function addScore(chat, sender, points) {
+  const board = scores(chat);
+  const me = (board[sender] ??= { poin: 0, menang: 0, beruntun: 0, rekor: 0 });
+  for (const [jid, v] of Object.entries(board)) if (jid !== sender) v.beruntun = 0;
+  me.beruntun++;
+  me.rekor = Math.max(me.rekor, me.beruntun);
+  const combo = Math.min(me.beruntun - 1, 5) * 2;
+  me.menang++;
+  me.poin += points + combo;
+  return { ...me, combo };
+}
+async function showBoard(ctx) {
+  const rows = Object.entries(scores(ctx.id)).sort((a, b) => b[1].poin - a[1].poin).slice(0, 10);
+  if (!rows.length) return ctx.reply("Belum ada skor di chat ini. Jawab soal pertama untuk masuk papan skor.");
+  const medal = ["🥇", "🥈", "🥉"];
+  return ctx.reply(
+    `🏆 *Papan Skor Kuis*\n\n${rows.map(([jid, v], i) => `${medal[i] ?? `${i + 1}.`} ${tag(jid)} · ${v.poin} poin · ${v.menang} benar · rekor beruntun ${v.rekor}`).join("\n")}`,
+    { mentions: rows.map(r => r[0]) }
+  );
+}
+const left = s => Math.max(0, Math.ceil((s.startedAt + TIME - Date.now()) / 1000));
+const nextButtons = (P, name) => [
+  { name: "quick_reply", params: { display_text: "Soal berikutnya", id: `${P}${name}` } },
+  { name: "quick_reply", params: { display_text: "Papan skor", id: `${P}${name} --skor` } }
+];
+
 function quizGame({ name, aliases = [], title, api, prompt = "Tebak jawabannya!" }) {
   const note = (s, id) => id && s.ids.add(id);
-  const clue = (ctx, s) => ctx.reply(`💡 Petunjuk: ${s.hint ? `${s.hint}\n` : ""}${mask(s.answers[0])}`);
+  const clue = (ctx, s) => {
+    s.hinted = true; // poin dipotong bila petunjuk diminta
+    return ctx.reply(`💡 Petunjuk: ${s.hint ? `${s.hint}\n` : ""}${mask(s.answers[0])}`);
+  };
   const giveUp = async (ctx, s) => {
     end(ctx.id);
-    await ctx.reply(`🏳️ Menyerah. Jawabannya: *${s.answers[0]}*`);
+    const P = ctx.prefix || ".";
+    await ctx.send.cta(`🏳️ Menyerah. Jawabannya: *${s.answers[0]}*`, app.config?.footer || "", nextButtons(P, name));
   };
   return {
     name,
     aliases,
-    description: `${title}: jawab dengan membalas (reply) soal`,
+    description: `${title}: jawab dengan membalas (reply) soal · --skor papan skor`,
     example: name,
     category: "Game",
     cooldown: 3,
@@ -88,6 +128,7 @@ function quizGame({ name, aliases = [], title, api, prompt = "Tebak jawabannya!"
       const chat = ctx.id;
       const cur = sessions.get(chat);
       const arg = String(ctx.args?.[0] ?? "").toLowerCase().replace(/^--/, "");
+      if (arg === "skor" || arg === "top") return showBoard(ctx);
       if (arg === "nyerah" || arg === "clue") {
         if (!cur) return ctx.reply(`Tidak ada soal yang berjalan. Ketik ${ctx.prefix || "."}${name}`);
         return arg === "clue" ? clue(ctx, cur) : giveUp(ctx, cur);
@@ -115,11 +156,21 @@ function quizGame({ name, aliases = [], title, api, prompt = "Tebak jawabannya!"
         end(chat);
         return ctx.fail(`Gagal memuat soal ${title}: ${e.message}`);
       }
+      s.startedAt = Date.now();
+      s.tries = 0;
       s.timer = setTimeout(() => {
-        sessions.delete(chat);
-        ctx.reply(`⏰ Waktu habis. Jawabannya: *${s.answers[0]}*`).catch(() => {});
+        end(chat);
+        ctx.send
+          .cta(`⏰ Waktu habis. Jawabannya: *${s.answers[0]}*`, app.config?.footer || "", nextButtons(ctx.prefix || ".", name))
+          .catch(() => {});
       }, TIME);
       s.timer.unref?.();
+      // petunjuk otomatis di pertengahan waktu (tidak memotong poin)
+      s.half = setTimeout(() => {
+        if (sessions.get(chat) === s && !s.hinted)
+          ctx.reply(`⏳ Sisa ${left(s)} detik. Bocoran: ${mask(s.answers[0])}`).catch(() => {});
+      }, TIME / 2);
+      s.half.unref?.();
     },
     async before({ ctx }) {
       const s = sessions.get(ctx.id);
@@ -136,21 +187,36 @@ function quizGame({ name, aliases = [], title, api, prompt = "Tebak jawabannya!"
       if (replied && /^(clue|hint|petunjuk|bantuan)$/.test(guess)) return clue(ctx, s).then(() => true);
       if (!right) {
         const near = s.answers.some(a => similarity(norm(a), guess) >= 0.75);
+        s.tries++;
         await ctx.react(near ? "🤏" : "❌");
-        if (near) await ctx.reply("Hampir benar, coba lagi!");
+        if (near) await ctx.reply(`Hampir benar! Sisa ${left(s)} detik.`);
+        else if (s.tries % 3 === 0) await ctx.reply(`Sudah ${s.tries} tebakan salah. Sisa ${left(s)} detik.`);
         return true;
       }
       end(ctx.id);
+      const rest = left(s);
+      const seconds = Math.round((Date.now() - s.startedAt) / 1000);
+      const points = Math.max(1, Math.round((10 + rest / 9) / (s.hinted ? 2 : 1)));
+      const me = addScore(ctx.id, ctx.sender, points);
       const user = app.db?.user?.[ctx.sender];
       let bonus = "";
       if (user) {
-        gainExp(user, 50);
-        gainMoney(user, 500);
-        saveDB();
-        bonus = "\n+50 exp · +500 uang";
+        const exp = 30 + Math.round(rest / 3) + me.combo * 5;
+        const money = 300 + rest * 5 + me.combo * 50;
+        gainExp(user, exp);
+        gainMoney(user, money);
+        bonus = `\n+${exp} exp · +${money} uang`;
       }
+      saveDB();
       await ctx.react("✅");
-      await ctx.reply(`🎉 Benar! Jawabannya *${s.answers[0]}*${bonus}`);
+      await ctx.send.cta(
+        `🎉 ${tag(ctx.sender)} benar dalam ${seconds} detik!\nJawabannya *${s.answers[0]}*\n\n+${points + me.combo} poin (total ${me.poin})` +
+          (me.beruntun > 1 ? `\n🔥 Beruntun ${me.beruntun}×` : "") +
+          bonus,
+        app.config?.footer || "",
+        nextButtons(ctx.prefix || ".", name),
+        { mentions: [ctx.sender] }
+      );
       return true;
     }
   };

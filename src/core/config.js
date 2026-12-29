@@ -29,7 +29,7 @@ app.config = {
     url: "libsql://bot-aygemuy.aws-us-west-2.turso.io",
     token:
       "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTczOTg5MDksImlkIjoiMDFhMjc4ZTAtOTcwMS03NGEzLTk1ZjQtODllNGQ5YTM2ZWVhIiwia2lkIjoielozRDc2NjBJb2dEMnFockswbWRIZ1ctdjBodVdwOUp5V0pJWEYxVkxyRSIsInJpZCI6IjY4YzY2ZjZlLWQ3MTEtNDZiNS05YzVkLTNjNzZiODBiMWIxYiJ9.QDkYeEy6DYkJenBI6iRKfFYkKQ97Oak85pE7-nSDUu_rJfBjRbUbS5jDO2Pv1ypuP6RIZs6yyMzRqg7iCigdBw",
-    replica: true, // embedded replica: data/turso-replica.db untuk memuat data
+    replica: false, // true = embedded replica (membuat berkas lokal data/turso-replica.db)
     syncInterval: 60 // detik
   },
   prefix: /^[°•π÷×¶∆£¢€¥®™+✓_=|/~!?@#%^&.©^]/i,

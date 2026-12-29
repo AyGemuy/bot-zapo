@@ -1,3 +1,4 @@
+import * as sections from "@/client/rich-sections.js";
 // Pelengkap rich (selaras pustaka acuan AIRich/Button/Payment/Order/Event/…):
 //  1) metode add* tambahan pada AIRich   2) metode sock.sendRich*/sendBot*/sendPayment… (attachRichExtras)
 import crypto from "node:crypto";
@@ -251,6 +252,8 @@ export function aiRichFromObject(client, jid, data = {}, opts = {}) {
     else if (t === "copy") r.addCopyAction(p.text, p.label, p.alignment);
     else if (t === "social") r.addSocialProfile(p);
     else if (t === "rawSections") r.addRawSections(p.sections, p.submessages);
+    else if (t === "primitive" && typeof sections[`${p.name}Section`] === "function")
+      r.addPrimitive(sections[`${p.name}Section`](...(p.args ?? [p.data])), p.fallback);
   };
   if (data.parts) data.parts.forEach(one);
   else {

@@ -2871,6 +2871,13 @@ class AIRich extends BaseBuilder {
     }
     return this;
   }
+  /** Primitive dari rich-sections.js. fallback = teks untuk klien yang tidak merender primitive. */
+  addPrimitive(section, fallback) {
+    this.addSection(section);
+    this._submessages.push({ messageType: 2, messageText: String(fallback || "•") });
+    this._extraUnified = true; // tetap jalur .ping/.sc, hanya ditambah unifiedResponse
+    return this;
+  }
   addSection(section) {
     const items = Array.isArray(section) ? section : [section];
     for (const item of items) {
@@ -3619,7 +3626,7 @@ class AIRich extends BaseBuilder {
     }
     if (native && !this._needsUnified) {
       // NATIVE (.ping/.sc): tanpa botMetadata, signature, dan edit. HTML tetap butuh unifiedResponse sebagai wadahnya.
-      const html = sectionsHaveHtml(sections);
+      const html = this._extraUnified || sectionsHaveHtml(sections);
       const subs = await awaitAll(this._submessages);
       const out = [];
       if (this._title) out.push({ messageType: 2, messageText: `**${this._title}**` });
