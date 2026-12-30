@@ -61,6 +61,7 @@ const kindFromResp = resp => {
 /** Nama parameter yang dibaca server untuk nama milik plugin (mis. message → prompt). */
 const realName = (route, k) => (!route || route.p.includes(k) ? k : (route.al?.[k] ?? k));
 const mainParam = (route, f) => {
+  if (!route) return f.primary; // versi tanpa daftar parameter di server
   const own = f.primary && realName(route, f.primary);
   if (own && route.p.includes(own)) return own;
   const text = k => !IMAGE_PARAMS.includes(k) && k !== "action";
@@ -188,18 +189,47 @@ function fieldsOf(body) {
 
 /** Pesan error dari berbagai bentuk respons API: {status:false,error}, {success:false,message}, {error:{message}}, {status:"error"}. */
 export function errorOf(data) {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
-  const text = v => (typeof v === "string" ? v : (v?.message ?? v?.error ?? v?.msg ?? null));
+  const EMPTY_MSG = "API tidak mengembalikan hasil";
+  if (Array.isArray(data)) return data.length ? null : EMPTY_MSG;
+  if (!data || typeof data !== "object") return null;
+  const text = v => (typeof v === "string" ? v : (v?.message ?? v?.error ?? v?.msg ?? v?.[0] ?? null));
+  // sebagian endpoint membalas HTTP 200 berisi kegagalan dalam berbagai bentuk
+  const inner = data.result && typeof data.result === "object" ? data.result : null;
+  if (inner?.success === false) return String(text(inner.error) ?? text(inner.errors) ?? "API mengembalikan error");
+  if (typeof data.result === "string" && /^Error\b\s*:/.test(data.result)) return data.result.slice(0, 300);
   const failed =
     data.status === false ||
     data.success === false ||
     data.ok === false ||
-    /^(error|fail|failed)$/i.test(String(data.status ?? "")) ||
+    data.error === true ||
+    Number(data.status_code) >= 500 ||
+    /^(error|fail|failed|gagal)$/i.test(String(data.status ?? "")) ||
     (data.error && data.result == null && data.data == null);
-  if (!failed) return null;
-  const msg = text(data.error) ?? text(data.message) ?? text(data.msg) ?? text(data.detail);
-  return String(msg ?? "API mengembalikan error");
+  if (failed) {
+    const msg =
+      text(data.error) ?? text(data.error_message) ?? text(data.message) ?? text(data.msg) ?? text(data.detail) ??
+      (typeof data.result === "string" ? data.result : null);
+    return String(msg ?? "API mengembalikan error").slice(0, 300);
+  }
+  const meta = /^(status|success|ok|code|status_?code|message_?id|mode|token|state|history)$/i;
+  const blank = v => v == null || v === "" || (typeof v === "object" && Object.values(v).every(blank));
+  return Object.entries(data).every(([k, v]) => meta.test(k) || blank(v)) ? EMPTY_MSG : null;
 }
+
+/** Rahasia (token, state sesi, kunci) tidak boleh ikut tampil di chat. */
+const SECRET = /^(token|state|api_?key|auth|authorization|cookies?|password|(access|refresh|id)_?token)$/i;
+const scrub = (v, depth = 0) => {
+  if (!v || typeof v !== "object" || depth > 6) return v;
+  if (Array.isArray(v)) return v.map(x => scrub(x, depth + 1));
+  return Object.fromEntries(Object.entries(v).filter(([k]) => !SECRET.test(k)).map(([k, x]) => [k, scrub(x, depth + 1)]));
+};
+/** Jawaban berformat OpenAI: choices[0].message.content */
+const choiceText = data => {
+  const c = (data?.choices ?? data?.result?.choices ?? data?.data?.choices)?.[0];
+  const t = c?.message?.content ?? c?.text;
+  return typeof t === "string" ? t.trim() : "";
+};
+
 /** Error HTTP (http.js sudah men-decode badan error) → pesan dari API bila ada, selain itu pesan bawaan. */
 function httpErrorMessage(e) {
   const d = e?.data;
@@ -306,6 +336,11 @@ async function sendBySpec(ctx, data, f) {
   if (!f.kind || !f.resp?.length || !isObj(data)) return false;
   const has = key => f.resp.includes(key);
   if (f.kind === "text") {
+    const choice = choiceText(data);
+    if (choice) {
+      await ctx.answer(short(choice), { title: f.title });
+      return true;
+    }
     for (const key of TEXT_FIELDS.filter(has)) {
       const text = textIn(fieldAt(data, key));
       // "message": "success" hanyalah status, bukan isi jawaban
@@ -350,7 +385,8 @@ function chatReply(res, f) {
   if (errorOf(data)) return null;
   const body = data?.result ?? data?.data ?? data;
   if (harvest(body, f.resp).urls.some(u => u.kind !== "link")) return null;
-  let text = "";
+  let text = choiceText(data);
+  if (text) return { text, data };
   for (const key of TEXT_FIELDS) {
     text = textIn(fieldAt(data, key));
     if (text && !/^(ok|success|sukses|berhasil|done)$/i.test(text)) break;
@@ -380,7 +416,9 @@ async function present(ctx, res, f, raw) {
   const apiError = errorOf(data);
   if (apiError) return ctx.fail(apiError);
   if (await sendBySpec(ctx, data, f)) return;
-  const body = data?.result ?? data?.data ?? data;
+  const choice = choiceText(data);
+  if (choice) return ctx.answer(short(choice), { title: f.title });
+  const body = scrub(data?.result ?? data?.data ?? data);
   const { urls, text } = harvest(body, f.resp);
   const caption = [f.title && `*${f.title}*`, text && short(text, 900)].filter(Boolean).join("\n");
   const by = k => urls.filter(u => u.kind === k);
@@ -523,6 +561,8 @@ export async function callApi(ctx, spec, { text: follow, session: resumed } = {}
   // tautan yang diketik selalu dikirim sebagai `url` bila endpoint menerimanya (mis. download/capcut)
   const typedUrl = isUrl(body) ? body : linkOf();
   if (typedUrl && f.params.includes("url") && !params.url && primary !== imageParam) params.url = typedUrl;
+  // nilai bawaan endpoint yang mewajibkan mode/type (bisa ditimpa: --mode, --type, …)
+  for (const [k, v] of Object.entries(f.defaults ?? {})) params[k] ??= v;
   const problem = invalidInput(f, params);
   if (problem) return ctx.usage(`${problem}\n\n${usage(f, name, ctx.prefix ?? ".")}`);
   await ctx.react("⏳");

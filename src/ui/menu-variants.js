@@ -101,6 +101,37 @@ const VARIANTS = {
   bintang: {
     block: (title, rows) => [`✦━━『 *${sc(title)}* 』━━✦`, ...rows.map(r => `  ➤ ${r}`)].join("\n")
   },
+  // gaya + bingkai balasan bernama sama ada di ui/frame.js, jadi satu pilihan mengubah menu DAN semua balasan
+  kapsul: {
+    block: (title, rows) => [`◖ *${title.toUpperCase()}* ◗`, ...rows.map(r => `  ⬤ ${r}`)].join("\n")
+  },
+  istana: {
+    block: (title, rows) => [`┏━━━ ♔ *${title.toUpperCase()}*`, ...rows.map(r => `┃ ♢ ${r}`), "┗━━━━━━━━━━━"].join("\n")
+  },
+  gelombang: {
+    block: (title, rows) => [`﹏﹏ *${sc(title)}* ﹏﹏`, ...rows.map(r => `〰 ${r}`), "﹏﹏﹏﹏﹏﹏﹏﹏"].join("\n")
+  },
+  panah: {
+    block: (title, rows) => [`➠ *${title.toUpperCase()}*`, ...rows.map(r => `  ↳ ${r}`)].join("\n")
+  },
+  monokrom: {
+    block: (title, rows) => [`▮ *${mono(title.toUpperCase())}*`, ...rows.map(r => `▯ ${r}`)].join("\n")
+  },
+  klasik: {
+    block: (title, rows) => [`┌─「 *${title.toUpperCase()}* 」`, ...rows.map(r => `│ • ${r}`), "└────"].join("\n")
+  },
+  ninja: {
+    block: (title, rows) => [`⫷ *${sc(title)}* ⫸`, ...rows.map(r => `⌁ ${r}`)].join("\n")
+  },
+  awan: {
+    block: (title, rows) => [`☁︎ *${title.toUpperCase()}*`, ...rows.map(r => `  ◌ ${r}`), "☁︎ ☁︎ ☁︎"].join("\n")
+  },
+  petir: {
+    block: (title, rows) => [`⚡━━ *${bold(title.toUpperCase())}* ━━⚡`, ...rows.map(r => `ϟ ${r}`)].join("\n")
+  },
+  permata: {
+    block: (title, rows) => [`◆━━━ *${sc(title)}* ━━━◆`, ...rows.map(r => `◇ ${r}`), "◆━━━━━━━━━━◆"].join("\n")
+  },
   teks: {
     block: (title, rows) => [`*${title.toUpperCase()}*`, ...rows.map(r => `• ${r}`)].join("\n")
   }

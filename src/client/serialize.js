@@ -552,7 +552,12 @@ async function thumbs(obj, depth = 0) {
   }
   return obj;
 }
+/** satu kiriman logis = satu id pesan: kirim ulang/fallback setelah timeout tidak jadi pesan ganda di penerima */
+function oneId(options = {}) {
+  return options.messageId ? options : { ...options, messageId: newId1() };
+}
 async function relayUi(sock, jid, message, options = {}, retries = 2) {
+  options = oneId(options);
   const targetJid = decodeJid(jid);
   try {
     let msgPayload = message;
@@ -681,6 +686,7 @@ async function relayUi(sock, jid, message, options = {}, retries = 2) {
   }
 }
 async function sendSafe(sock, jid, content, options = {}, retries = 2) {
+  options = oneId(options);
   const targetJid = decodeJid(jid);
   try {
     if (typeof content === "string")
@@ -2540,6 +2546,7 @@ async function smsg(sock, msg) {
       options = {
         duration: options
       };
+    options = oneId(options);
     const targetChat =
       !ctx.isGroup && ctx.chat?.endsWith("@lid")
         ? ctx.sender?.endsWith("@s.whatsapp.net")
@@ -2574,7 +2581,10 @@ async function smsg(sock, msg) {
     const first =
       typeof sock.sendRichFromObject === "function" && canRich(cleanText, options, uniqueMentions)
         ? Promise.resolve()
-            .then(() => sock.sendRichFromObject(targetChat, toRich(cleanText), { quoted: safeQuoted }))
+            .then(() => sock.sendRichFromObject(targetChat, toRich(cleanText), {
+              quoted: safeQuoted,
+              messageId: options.messageId
+            }))
             .catch(err => {
               console.warn("[reply] AIRich gagal, kirim teks biasa:", err?.message || err);
               return plain();
@@ -3072,6 +3082,7 @@ async function smsg(sock, msg) {
     });
   };
   ctx.sendCta = async (body = "", footer = "", buttons = [], options = {}, retries = 2) => {
+    options = oneId(options);
     const rawJid = options.jid || ctx.chat || ctx.id;
     let jid = decodeJid(rawJid);
     if (
@@ -3240,7 +3251,8 @@ async function smsg(sock, msg) {
             }
           },
           {
-            quoted: fallbackQuoted
+            quoted: fallbackQuoted,
+            messageId: options.messageId
           }
         );
       } catch {

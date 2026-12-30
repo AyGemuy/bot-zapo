@@ -128,16 +128,7 @@ function menuCard() {
       ${fld("m_bannerUrl", "URL BANNER KUSTOM (opsional)", m.bannerUrl, "https://…")}
       <label class="setrow"><span>Tombol “All Menu”</span><span class="sw"><input type="checkbox" id="m_all" ${m.showAllMenu ? "checked" : ""}><span></span></span></label>
       <div><div class="mut small" style="margin-bottom:6px">KATEGORI DITAMPILKAN</div><div class="tabs" id="m_cats">${D.categories.map(c => `<label class="chip ${m.hiddenCategories.includes(c) ? "" : "on"}"><input type="checkbox" hidden data-c="${esc(c)}" ${m.hiddenCategories.includes(c) ? "" : "checked"}>${esc(c)}</label>`).join("")}</div></div>
-      <details class="stack" style="gap:8px" ${m.sidecar.kind !== "none" || m.sub.style !== "commands" ? "open" : ""}><summary class="mut small" style="cursor:pointer">MEDIA PENDAMPING & SUB-DAFTAR — media dikirim sebelum menu; gaya daftar perintah per kategori (list dalam list)</summary>
-        <div><div class="mut small" style="margin-bottom:6px">MEDIA PENDAMPING (pesan terpisah sebelum menu)</div><div class="seg wrap" id="mSide">${Object.entries(
-          D.menu.sidecars
-        )
-          .map(
-            ([k, v]) =>
-              `<button data-v="${k}" class="${m.sidecar.kind === k ? "on" : ""}">${esc(v)}</button>`
-          )
-          .join("")}</div></div>
-        <div class="row">${fld("m_scUrl", "URL MEDIA (kosong = banner)", m.sidecar.url, "https://…")}${fld("m_scName", "NAMA FILE (dokumen)", m.sidecar.name)}${fld("m_scCap", "CAPTION", m.sidecar.caption, "{greeting}, {name}!")}</div>
+      <details class="stack" style="gap:8px" ${m.sub.style !== "commands" ? "open" : ""}><summary class="mut small" style="cursor:pointer">SUB-DAFTAR — gaya daftar perintah per kategori (list dalam list)</summary>
         <div><div class="mut small" style="margin-bottom:6px">SUB-DAFTAR (isi kategori saat dipilih)</div><div class="seg wrap" id="mSub">${Object.entries(
           D.menu.subStyles
         )
@@ -233,12 +224,6 @@ const readMenu = () => ({
   showBadges: $("#m_badges").checked,
   videoUrl: $("#m_videoUrl").value,
   gif: $("#m_gif").checked,
-  sidecar: {
-    kind: $("#mSide .on")?.dataset.v || "none",
-    url: $("#m_scUrl").value,
-    name: $("#m_scName").value,
-    caption: $("#m_scCap").value
-  },
   sub: {
     style: $("#mSub .on")?.dataset.v || "commands",
     perSection: +$("#m_subPer").value,
@@ -293,7 +278,7 @@ function previewMenu() {
       `<div class="wa-foot">${esc(r.footer)}</div>` +
       btns;
     $("#mModeNote").textContent =
-      `Tema: ${r.theme} · Font: ${r.font}${r.sidecar ? ` · Media pendamping: ${r.sidecar} (dikirim sebelum menu)` : ""}${r.header === "offer" ? " · Offer tampil sebagai penawaran terbatas di WhatsApp" : ""}`;
+      `Tema: ${r.theme} · Font: ${r.font}${r.header === "offer" ? " · Offer tampil sebagai penawaran terbatas di WhatsApp" : ""}`;
   }, 40);
 }
 
@@ -385,7 +370,7 @@ function bind() {
         previewMenu();
       })
   );
-  for (const id of ["#mHeader", "#mList", "#mView", "#mSide", "#mSub"])
+  for (const id of ["#mHeader", "#mList", "#mView", "#mSub"])
     $$(id + " button").forEach(
       b =>
         (b.onclick = () => {
@@ -423,12 +408,8 @@ function bind() {
         $$(sel + " button").forEach(x => x.classList.toggle("on", x.dataset.v === v));
     on("#mMode", pm.mode || "list");
     on("#mHeader", pm.header || "image");
-    on("#mSide", pm.sidecar?.kind || "none");
     on("#mSub", pm.sub?.style || "commands");
     $("#m_gif").checked = pm.gif !== false;
-    $("#m_scUrl").value = pm.sidecar?.url || "";
-    $("#m_scName").value = pm.sidecar?.name || "";
-    $("#m_scCap").value = pm.sidecar?.caption || "";
     $("#m_subPer").value = pm.sub?.perSection ?? 8;
     $("#m_subTitle").value = pm.sub?.rowTitle || "";
     $("#m_subDesc").value = pm.sub?.rowDesc || "";

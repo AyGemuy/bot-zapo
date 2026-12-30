@@ -8,11 +8,9 @@ import * as consoleTheme from "@/ui/console.js";
 import {
   BUTTON_TYPES,
   cleanLayout,
-  cleanSidecar,
   cleanSub,
   MENU_PRESETS,
   MENU_QUOTE_KINDS,
-  SIDECARS,
   SUB_STYLES
 } from "@/ui/menu-layout.js";
 import {
@@ -985,6 +983,16 @@ const MENU_VARIANTS = {
   daftar: "Daftar — ━━ bagian ━━ + keterangan",
   cabang: "Cabang — pohon perintah ├─ ◇",
   nexray: "Nexray — huruf kecil-kapital",
+  kapsul: "Kapsul — ◖ judul ◗",
+  istana: "Istana — bingkai ┏ ♔",
+  gelombang: "Gelombang — ﹏ bergelombang",
+  panah: "Panah — ➠ ↳",
+  monokrom: "Monokrom — ▮▯ huruf mono",
+  klasik: "Klasik — ┌─「 judul 」",
+  ninja: "Ninja — ⫷ judul ⫸",
+  awan: "Awan — ☁︎ lembut",
+  petir: "Petir — ⚡ tegas",
+  permata: "Permata — ◆◇",
   teks: "Teks polos tanpa tombol",
   custom: "Kustom — pakai pengaturan lanjutan"
 };
@@ -1031,7 +1039,6 @@ function cleanMenu(m = {}) {
     offerCode: str(m.offerCode, 40),
     videoUrl: str(m.videoUrl, 500), // header "video": URL mp4 (kosong = pakai URL banner)
     gif: m.gif !== false, // putar sebagai GIF (loop tanpa suara)
-    sidecar: cleanSidecar(m.sidecar), // media pendamping (pesan terpisah sebelum menu)
     sub: cleanSub(m.sub), // gaya sub-daftar kategori → perintah
     layout: cleanLayout(m.layout) // layout lanjutan (core/menu-layout.js)
   };
@@ -1045,7 +1052,6 @@ function getMenu() {
     vars: MENU_VARS,
     headers: MENU_HEADERS,
     lists: MENU_LISTS,
-    sidecars: SIDECARS,
     subStyles: SUB_STYLES,
     presets: Object.fromEntries(
       Object.entries(MENU_PRESETS).map(([k, v]) => [
@@ -1603,7 +1609,6 @@ export {
   menuTpl,
   MENU_MODES,
   MENU_HEADERS,
-  SIDECARS,
   SUB_STYLES,
   MENU_LISTS,
   cleanMenu,

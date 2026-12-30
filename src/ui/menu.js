@@ -1,3 +1,4 @@
+import { newId1 } from "@/helper/utils/wa.js";
 import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
 import { runtime } from "@/helper/utils/tools.js";
@@ -568,32 +569,6 @@ function composeMenu({
   };
 }
 
-/** Media pendamping (cfg.sidecar): gambar / dokumen / video dikirim sebagai pesan terpisah sebelum menu. */
-async function sendSidecar(sock, ctx, { cfg, img, vars, sty, quoted }) {
-  const c = cfg.sidecar;
-  if (!c || c.kind === "none") return;
-  const url = c.url || img;
-  const caption = c.caption ? sty(fx(c.caption, vars)) : undefined;
-  try {
-    if (c.kind === "image") await sock.sendMessage(ctx.id, { image: { url }, caption }, { quoted });
-    else if (c.kind === "video")
-      await sock.sendMessage(ctx.id, { video: { url }, caption, gifPlayback: cfg.gif }, { quoted });
-    else
-      await sock.sendMessage(
-        ctx.id,
-        {
-          document: { url },
-          mimetype: fakeThumb.mimeForExt(fakeThumb.extOfName(c.name || cfg.docName) || "pdf"),
-          fileName: c.name || cfg.docName,
-          caption
-        },
-        { quoted }
-      );
-  } catch (e) {
-    console.warn("[menu] media pendamping gagal:", e.message);
-  }
-}
-
 /* ---------- menu buttonsMessage (header lokasi + ☰ menu + ⌕ saluran) ---------- */
 function clock() {
   return new Intl.DateTimeFormat("en-GB", {
@@ -623,7 +598,7 @@ function locationButtons({ cats, shown, total, prefix }) {
   return out;
 }
 
-async function sendLocationMenu(ctx, { mc, body, footer, img, prefix, cats, contextInfo, quoted }) {
+async function sendLocationMenu(ctx, { mc, body, footer, img, prefix, cats, contextInfo, quoted, messageId }) {
   const media = app.config?.media ?? {};
   return ctx.sendButtonLocation(
     mc.bot.name,
@@ -631,12 +606,12 @@ async function sendLocationMenu(ctx, { mc, body, footer, img, prefix, cats, cont
     footer,
     { thumbnail: media.banner1 || media.thumb || img, name: mc.bot.name, address: clock() },
     locationButtons({ cats, shown: mc.shown, total: mc.total, prefix }),
-    { contextInfo, quoted, keepThumb: true, noStyle: true }
+    { contextInfo, quoted, keepThumb: true, noStyle: true, messageId }
   );
 }
 
 /** menu lokasi versi interactiveMessage: dipakai untuk format CTA atau saat offer aktif (offer tidak ada di buttonsMessage) */
-async function sendCtaMenu(sock, ctx, { mc, body, footer, img, prefix, cats, contextInfo, quoted }) {
+async function sendCtaMenu(sock, ctx, { mc, body, footer, img, prefix, cats, contextInfo, quoted, messageId }) {
   const media = app.config?.media ?? {};
   const card = new Button(sock);
   await card.setLocation(media.banner1 || media.thumb || img, mc.bot.name, clock());
@@ -655,7 +630,7 @@ async function sendCtaMenu(sock, ctx, { mc, body, footer, img, prefix, cats, con
     });
   for (const b of variantButtons({ cats, shown: mc.shown, total: mc.total, prefix, variant: mc.variant }))
     if (b.name) card.addButton(b.name, b.params);
-  return card.send(ctx.chat, { quoted, noStyle: true, buttonFormat: "cta" });
+  return card.send(ctx.chat, { quoted, noStyle: true, buttonFormat: "cta", messageId });
 }
 
 /* ---------- pengiriman ---------- */
@@ -677,18 +652,20 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
       : typeof quotedMod.simpleQuoted === "function"
         ? quotedMod.simpleQuoted(ctx)
         : msg;
+  // satu menu = satu id pesan: bila satu jalur kirim gagal lalu dicoba jalur lain, penerima tidak mendapat dua menu
+  const messageId = newId1();
   // variasi "teks": pesan polos tanpa tombol, untuk menu utama maupun daftar
   if (mc.mode === "text" && (mc.kind === "main" || (mc.variant === "teks" && !cfg.compose)))
-    return ctx.reply(mc.text, { mentions: [ctx.sender] });
+    return ctx.reply(mc.text, { mentions: [ctx.sender], messageId });
   if (mc.mode === "poll" && mc.kind === "main") {
-    // Poll menu: memilih opsi = menjalankan perintahnya (handler membaca suara poll → .allmenu <kategori>)
-    await ctx.reply(mc.text, { mentions: [ctx.sender] });
+    // Poll menu (satu pesan): memilih opsi = menjalankan perintahnya (handler membaca suara poll → .allmenu <kategori>)
     return ctx.pollMenu(
-      `${mc.bot.name} • ${cfg.listHeading}`,
+      `${mc.bot.name} • ${cfg.listHeading} (${mc.total} fitur)`,
       [
-        ...mc.shown.slice(0, 11).map(c => `${cfg.categoryIcon} ${c}|${prefix}allmenu ${c}`),
+        ...mc.shown.slice(0, cfg.showAllMenu ? 11 : 12).map(c => `${cfg.categoryIcon} ${c}|${prefix}allmenu ${c}`),
         ...(cfg.showAllMenu ? [`📚 All Menu|${prefix}allmenu`] : [])
-      ].slice(0, 12)
+      ],
+      { messageId }
     );
   }
   const img = await cardUrl(
@@ -729,6 +706,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   const opts = {
     contextInfo,
     quoted,
+    messageId,
     params: L
       ? {}
       : {
@@ -801,6 +779,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
         ]);
         if (typeof a2ui.send === "function")
           return a2ui.send(sock, ctx.id, {
+            messageId,
             bodyText: NUL,
             footer: mc.text,
             buttons: mc.buttons,
@@ -861,11 +840,9 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
       ? mc.header === "legacy" || (mc.header === "location" && format === "legacy" && mc.mode === "list")
       : format !== "auto" || (mc.variant ? mc.variant !== "teks" : mc.header === "legacy")) &&
     typeof ctx.sendButtonLocation === "function";
-  // media tambahan dikirim lebih dulu, apa pun jalur menunya
-  await sendSidecar(sock, ctx, { cfg, img, vars: mc.vars, sty, quoted });
   if (locationMenu && format !== "legacy" && (format === "cta" || getOffer().on)) {
     try {
-      return await sendCtaMenu(sock, ctx, { mc, body, footer, img, prefix, cats, contextInfo, quoted: opts.quoted });
+      return await sendCtaMenu(sock, ctx, { mc, body, footer, img, prefix, cats, contextInfo, quoted: opts.quoted, messageId });
     } catch (e) {
       console.warn("[menu] menu CTA gagal, pakai buttonsMessage:", e.message);
     }
@@ -873,7 +850,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   if (getOffer().on) opts.params.limited_time_offer ||= offerParams();
   if (locationMenu) {
     try {
-      return await sendLocationMenu(ctx, { mc, body, footer, img, prefix, cats, contextInfo, quoted: opts.quoted });
+      return await sendLocationMenu(ctx, { mc, body, footer, img, prefix, cats, contextInfo, quoted: opts.quoted, messageId });
     } catch (e) {
       console.warn("[menu] buttonsMessage lokasi gagal, pakai tombol interaktif:", e.message);
     }
@@ -927,7 +904,6 @@ function previewMenu(draft = {}, { kind = "main", cat = "", theme = null } = {})
       text: mc.text,
       footer: mc.footerSmall,
       buttons: [{ label: "menu", name: "single_select" }, ...(app.config?.link ? [{ label: cleanLabel("⌕ saluran"), name: "quick_reply" }] : [])],
-      sidecar: "",
       theme: mc.theme,
       font: mc.font,
       mode: mc.mode,
@@ -970,7 +946,6 @@ function previewMenu(draft = {}, { kind = "main", cat = "", theme = null } = {})
       }))
       .filter(b => b.label && b.label !== NUL)
       .map(b => ({ ...b, label: cleanLabel(b.label) })),
-    sidecar: cfg.sidecar?.kind !== "none" ? cfg.sidecar.kind : "",
     theme: mc.theme,
     font: mc.font,
     mode: mc.mode,

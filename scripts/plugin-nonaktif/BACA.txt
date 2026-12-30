@@ -7,3 +7,19 @@ Untuk mengaktifkan lagi, pindahkan berkasnya kembali ke src/plugins/game/.
 - tebak-bendera : "Gagal memuat data dari API Negara."
 - tebak-dana    : sumber membalas 403
 - tebak-hero-ff : sumber membalas 403
+
+AI (100 endpoint pertama). Pindahkan kembali ke src/plugins/ai/ bila sumbernya sudah diperbaiki.
+
+- ai-chat-pro : "Auth failed" (400)
+- ai-image-lab : token CSRF gagal
+- ai-portraits : ditolak captcha (turnstile)
+- ai-tools-x : domain sumber tidak ada (ENOTFOUND)
+- ai-life : sumber membalas 401
+- ai-bg : API key tidak punya akses model (403)
+- anisa : domain sumber tidak ada (ENOTFOUND)
+- anqa : sumber membalas 401
+- anthropic : x-api-key tidak valid (401)
+- artvibe : konfigurasi sumber 404
+- askai : error SSL ke sumber
+- beago : gagal login
+- barbie : sertifikat domain sumber salah

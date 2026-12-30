@@ -59,8 +59,7 @@ const MENU_PRESETS = {
     label: "Lokasi + dokumen + tombol",
     menu: {
       mode: "button",
-      header: "location",
-      sidecar: { kind: "document", caption: "{bot} • Menu" }
+      header: "location"
     }
   },
   "loc.image": {
@@ -69,8 +68,7 @@ const MENU_PRESETS = {
     label: "Lokasi + gambar + daftar",
     menu: {
       mode: "list",
-      header: "location",
-      sidecar: { kind: "image", caption: "{greeting}, {name}!" }
+      header: "location"
     }
   },
   "doc.button": {
@@ -458,16 +456,6 @@ function cleanRows(rows) {
 }
 
 /** Media pendamping: dikirim sebagai pesan terpisah tepat sebelum menu (mis. lokasi + dokumen / gambar). */
-const SIDECARS = { none: "Tanpa", image: "Gambar", document: "Dokumen", video: "Video" };
-function cleanSidecar(c = {}) {
-  c = c && typeof c === "object" ? c : {};
-  return {
-    kind: oneOf(c.kind, Object.keys(SIDECARS), "none"),
-    url: s(c.url, 500), // kosong = banner menu
-    name: s(c.name, 80), // nama file (dokumen)
-    caption: s(c.caption, 200)
-  };
-}
 
 /** Sub-daftar (kategori → perintah): gaya baris, pengelompokan, tombol navigasi. Placeholder: {prefix} {cmd} {desc} {badges} {category} {n}. */
 const SUB_STYLES = { commands: "Satu daftar perintah", grouped: "Dikelompokkan (section)" };
@@ -568,10 +556,8 @@ function cleanLayout(l = {}) {
 export {
   MENU_QUOTE_KINDS,
   BUTTON_TYPES,
-  SIDECARS,
   SUB_STYLES,
   cleanLayout,
-  cleanSidecar,
   cleanSub,
   MENU_PRESETS
 };

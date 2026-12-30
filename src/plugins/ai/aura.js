@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/aura (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/aura","name":"aura","params":[],"required":[],"primary":null,"image":null,"title":"Aura","resp":["success","error","token","buffer","contentType"]};
+const API = {"id":"ai/aura","name":"aura","params":["prompt","mode"],"required":["prompt"],"primary":"prompt","image":null,"title":"Aura","resp":["success","error","token","buffer","contentType"],"defaults":{"mode":"chat"}};
 
 export default {
   name: "aura",

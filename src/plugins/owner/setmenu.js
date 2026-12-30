@@ -1,6 +1,6 @@
 import * as custom from "@/core/custom.js";
 import { comboRows, PARTS, parseCombo, getCombo, applyCombo, comboText } from "@/ui/compose.js";
-import { PACKS, activePack, applyPack, packSummary } from "@/ui/template-pack.js";
+import { PACKS, SHAPES, resolvePack, randomPack, activePack, applyPack, packSummary } from "@/ui/template-pack.js";
 
 // Rakit sekaligus: .setmenu loc+offer+doc+list+footer (juga --header loc --offer on …) · .setmenu rakit
 // Atur template menu — sinkron dengan dashboard web (Tampilan › Template menu): keduanya menulis pengaturan yang sama.
@@ -27,7 +27,7 @@ export default {
     const done = m =>
       ctx.ok(
         `Menu: template *${m.style || "kustom"}* · mode *${m.mode}* · header *${m.header}*` +
-          `${m.sidecar.kind === "none" ? "" : ` · media *${m.sidecar.kind}*`} · sub *${m.sub.style}*`
+          ` · sub *${m.sub.style}*`
       );
     // pengaturan lanjutan otomatis memindahkan gaya ke "custom" supaya benar-benar terlihat
     const save = patch => done(custom.setMenu({ ...cur, style: "", variant: "custom", ...patch }));
@@ -54,7 +54,21 @@ export default {
           }
         ]
       );
-    const packId = a === "paket" ? b : args.length === 1 && a in PACKS ? a : "";
+    if (a === "bentuk") {
+      // langkah 2: semua bentuk kiriman untuk tampilan yang dipilih
+      if (!Object.hasOwn(PACKS, b ?? ""))
+        return ctx.pickList(
+          "Pilih tampilan",
+          Object.entries(PACKS).map(([k, v]) => ({ title: v.label, description: v.desc.slice(0, 72), id: `${P}setmenu bentuk ${k}` })),
+          { body: `Langkah 1 dari 2: pilih tampilan (tema, bingkai, gaya).\n${Object.keys(PACKS).length} tampilan × ${Object.keys(SHAPES).length} bentuk.`, button: "Tampilan" }
+        );
+      const groups = {};
+      for (const [k, v] of Object.entries(SHAPES)) (groups[v.group] ??= []).push({ title: v.label.slice(0, 24), description: `${PACKS[b].label} · ${v.label}`.slice(0, 72), id: `${P}setmenu paket ${b}.${k}` });
+      return ctx.send.cta(`*Tampilan: ${PACKS[b].label}*\n\nLangkah 2 dari 2: pilih bentuk menu.`, app.config?.footer || "", [
+        { name: "single_select", params: { title: "Pilih bentuk", sections: Object.entries(groups).map(([title, rows]) => ({ title, rows })) } }
+      ]);
+    }
+    const packId = a === "paket" ? b : a === "acak-semua" ? randomPack() : args.length === 1 && resolvePack(a) ? a : "";
     if (packId) {
       const p = applyPack(packId);
       return p ? ctx.ok(`Template *${p.label}* dipakai.\nTema, bingkai pesan, menu, dan tombol sudah mengikuti.\n\nCek: ${P}menu`) : ctx.fail(`Paket tidak ada. Buka ${P}setmenu`);
@@ -78,7 +92,7 @@ export default {
       return patch ? builder(applyCombo(patch)) : ctx.fail(`Pilihan tidak dikenal. Buka ${P}setmenu rakit`);
     }
     const raw = args.join(" ");
-    const single = ["mode", "header", "media", "sub", "subnav", "section"].includes(a) && !/[+=]|--/.test(raw);
+    const single = ["mode", "header", "sub", "subnav", "section"].includes(a) && !/[+=]|--/.test(raw);
     if (!single && !(a in custom.MENU_PRESETS) && !(args.length === 1 && a in custom.MENU_VARIANTS) && (/[+]|--|=/.test(raw) || args.length > 1)) {
       const patch = parseCombo(args);
       if (!patch) return ctx.fail(`Ada kata yang tidak dikenal.\nContoh: ${P}setmenu loc+offer+doc+list+footer\nAtau pilih dari daftar: ${P}setmenu rakit`);
@@ -100,7 +114,6 @@ export default {
           textIn: "body",
           style: a,
           layout: p.layout || { enabled: false },
-          sidecar: p.sidecar || { kind: "none" },
           sub: p.sub || {}
         })
       );
@@ -108,8 +121,6 @@ export default {
     if (a === "mode" && b in custom.MENU_MODES) return save({ mode: b });
     if (a === "header" && b in custom.MENU_HEADERS)
       return save({ header: b, showBanner: b !== "none" });
-    if (a === "media" && b in custom.SIDECARS)
-      return save({ sidecar: { ...cur.sidecar, kind: b, ...(args[2] ? { url: args[2] } : {}) } });
     if (a === "sub" && b in custom.SUB_STYLES)
       return save({
         sub: { ...cur.sub, style: b, ...(Number(c) ? { perSection: Number(c) } : {}) }
@@ -135,11 +146,16 @@ export default {
         highlight_label: "Semua ikut",
         rows: Object.entries(PACKS).map(([k, v]) => row(`${k === active ? "✓ " : ""}${v.label}`, `${v.desc} · ${packSummary(v)}`.slice(0, 72), `paket ${k}`))
       },
+      {
+        title: "Full kombinasi",
+        highlight_label: `${Object.keys(PACKS).length * Object.keys(SHAPES).length} pilihan`,
+        rows: [row("Tampilan × bentuk", "pilih tampilan lalu header, tombol, offer", "bentuk"), row("Acak semua", "satu kombinasi acak", "acak-semua")]
+      },
       { title: "Rakit kombinasi", highlight_label: "Baru", rows: [row("Semua kombinasi", "pilih header, lalu paduan lengkap", "combo"), row("Rakit per bagian", "ubah satu-satu, termasuk gaya teks", "rakit")] },
       ...Object.entries(groups).map(([g, rows]) => ({ title: `Kustom: ${g}`.slice(0, 24), rows }))
     ];
     return ctx.send.cta(
-      `*Pengaturan menu*\n\n• Template aktif: *${PACKS[active]?.label ?? "kombinasi sendiri"}*\n\nPilih dari daftar di bawah. Hasilnya sama dengan dashboard web › Tampilan.`,
+      `*Pengaturan menu*\n\n• Template aktif: *${resolvePack(active)?.label ?? "kombinasi sendiri"}*\n\nPilih dari daftar di bawah. Hasilnya sama dengan dashboard web › Tampilan.`,
       app.config?.footer || "",
       [{ name: "single_select", params: { title: "Pilih gaya menu", sections } }]
     );

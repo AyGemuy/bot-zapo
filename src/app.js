@@ -253,6 +253,12 @@ function cleanFiles(sessionDir = SESSION) {
   }
 }
 
+function isStale(ts) {
+  const max = Number(state.app.config?.maxCommandAge ?? 180); // detik; 0 = jalankan semua
+  const sec = Number(ts?.toNumber ? ts.toNumber() : ts);
+  return max > 0 && sec > 0 && Date.now() / 1e3 - sec > max;
+}
+
 function getLock(type, identifier, ttlMs = 5e3) {
   if (!type || !identifier) return false;
   const lockKey = `${type}:${identifier}`;
@@ -981,7 +987,7 @@ async function zipSession(sessionDir) {
           const isGroup = jid.endsWith("@g.us");
           // satu kunci per pesan (tanpa membedakan notify/append) agar pesan yang tiba dua kali tidak diproses ganda
           const msgLockType = isGroup ? "msg_grp" : "msg_pvt";
-          if (!getLock(msgLockType, `jid_${msgId}`, 30e3)) continue;
+          if (!getLock(msgLockType, `jid_${msgId}`, 10 * 60e3)) continue;
           // store persisten + tangkap View Once (di latar belakang, tidak menunda perintah)
           try {
             vault.remember(msg);
@@ -1063,6 +1069,8 @@ async function zipSession(sessionDir) {
               );
             } catch {}
           }
+          // perintah lama (antrean offline / kiriman ulang setelah tersambung lagi) tidak dijalankan lagi
+          if ((_hasPrefix || _isNoprefix) && isStale(msg.messageTimestamp)) continue;
           if ((_hasPrefix || _isNoprefix) && state.app.config?.autoTyping && !msg.key.fromMe) {
             sock.sendPresenceUpdate("composing", jid).catch(() => {});
             _presenceActive = true;

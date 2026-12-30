@@ -43,6 +43,7 @@ app.config = {
   ignoreBots: false,
   maintenance: false,
   autoRead: false,
+  maxCommandAge: 180, // detik; perintah yang lebih lama dari ini (antrean offline) diabaikan. 0 = jalankan semua
   autoTyping: true,
   autoBio: true,
   // Dashboard web (live log, pairing/QR, jadibot, dll). Port otomatis dari env PORT/SERVER_PORT panel hosting.
