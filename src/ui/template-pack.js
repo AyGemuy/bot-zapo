@@ -46,6 +46,18 @@ const PACKS = Object.fromEntries(
   ])
 );
 
+// gaya ala bot nexray / neoxr: header + offer + panel Menu dalam satu pesan
+Object.assign(PACKS.nexray, { header: "document", offer: "on", sheet: "on", desc: "Dokumen + offer + panel Menu" });
+PACKS.neoxr = { label: "Neoxr", desc: "Lokasi + offer + panel Menu", theme: "neoxr", frame: "card", gaya: "ringkas", header: "location", mode: "list", offer: "on", textIn: "body", layout: "horizontal", set: "cepat", sheet: "on" };
+
+const extra = (label, theme, frame, gaya, mode, desc) => ({ label, desc, theme, frame, gaya, header: "image", mode, offer: "off", textIn: "body", layout: "horizontal" });
+Object.assign(PACKS, {
+  katalog: extra("Katalog", "modern", "card", "card", "carousel", "Carousel: kartu geser per kategori"),
+  galeri: extra("Galeri", "aurora", "permata", "permata", "carousel", "Carousel bingkai permata"),
+  airich: extra("AI Rich", "tech", "klasik", "klasik", "rich", "Rich: tabel kategori + saran"),
+  konsol: extra("Konsol", "terminal", "terminal", "terminal", "rich", "Rich bergaya terminal")
+});
+
 /** Bentuk kiriman menu; bisa dipasangkan dengan SEMUA tampilan di atas: "neon.lokasi-offer". */
 const SHAPE_HEADERS = { gambar: ["image", "Gambar"], lokasi: ["location", "Lokasi"], legacy: ["legacy", "Legacy"], dokumen: ["document", "Dokumen"], video: ["video", "Video"], polos: ["none", "Tanpa header"] };
 const SHAPE_EXTRAS = {
@@ -54,16 +66,23 @@ const SHAPE_EXTRAS = {
   footer: ["isi di footer", { textIn: "footer" }],
   "offer-footer": ["Offer, isi di footer", { offer: "on", textIn: "footer" }],
   tombol: ["tombol cepat", { mode: "button" }],
-  "tombol-offer": ["tombol cepat, Offer", { mode: "button", offer: "on" }]
+  "tombol-offer": ["tombol cepat, Offer", { mode: "button", offer: "on" }],
+  panel: ["panel Menu", { sheet: "on" }],
+  "offer-panel": ["Offer, panel Menu", { offer: "on", sheet: "on" }]
+};
+const SHAPES_BUILDER = {
+  carousel: { label: "Carousel kartu geser", group: "Builder lain", patch: { header: "image", mode: "carousel", offer: "off", textIn: "body", sheet: "off" } },
+  rich: { label: "Rich tabel + saran", group: "Builder lain", patch: { header: "none", mode: "rich", offer: "off", textIn: "body", sheet: "off" } }
 };
 const SHAPES = Object.fromEntries(
   Object.entries(SHAPE_HEADERS).flatMap(([hk, [header, hl]]) =>
     Object.entries(SHAPE_EXTRAS).map(([ek, [el, extra]]) => [
       ek ? `${hk}-${ek}` : hk,
-      { label: el ? `${hl} + ${el}` : hl, group: hl, patch: { header, mode: "list", offer: "off", textIn: "body", ...extra } }
+      { label: el ? `${hl} + ${el}` : hl, group: hl, patch: { header, mode: "list", offer: "off", textIn: "body", sheet: "off", ...extra } }
     ])
   )
 );
+Object.assign(SHAPES, SHAPES_BUILDER);
 
 /** "look" atau "look.bentuk" → setelan lengkap; null bila tidak ada */
 function resolvePack(id) {
@@ -89,7 +108,7 @@ function applyPack(id) {
   const menu = custom.getMenu();
   if (menu.template) custom.store().templateBackup = menu.template; // teks menu buatan sendiri disimpan, tidak dibuang
   custom.setMenu({ ...menu, theme: "", font: "", template: "", style: "" });
-  applyCombo({ header: p.header, mode: p.mode, offer: p.offer, textIn: p.textIn, format: p.mode === "text" ? "auto" : "cta", gaya: p.gaya }, { full: true });
+  applyCombo({ header: p.header, mode: p.mode, offer: p.offer, textIn: p.textIn, set: p.set || "lengkap", sheet: p.sheet || "off", format: p.mode === "text" ? "auto" : "cta", scope: custom.store().offer?.scope || "menu", gaya: p.gaya }, { full: true });
   custom.setStyle({ ...custom.getStyle(), font: "normal", themeOnPlugins: true, categoryThemes: {}, categoryFonts: {}, syncConsole: true });
   custom.setActiveTheme(p.theme);
   setTemplate({ style: p.frame });

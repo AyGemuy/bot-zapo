@@ -880,7 +880,7 @@ const packAll = () => ({
     desc: p.desc,
     info: packSummary(p),
     theme: custom.listThemes().find(t => t.id === p.theme)?.name ?? p.theme,
-    preview: previewMenu({ compose: true, variant: p.gaya, header: p.header, showBanner: p.header !== "none", mode: p.mode, textIn: p.textIn, theme: p.theme, offerOn: p.offer === "on" })
+    preview: previewMenu({ compose: true, variant: p.gaya, header: p.header, showBanner: p.header !== "none", mode: p.mode, textIn: p.textIn, theme: p.theme, offerOn: p.offer === "on", buttonSet: p.set, sheet: p.sheet === "on" })
   }))
 });
 function packSave({ body }) {

@@ -57,24 +57,12 @@ Silakan masukkan tautan video YouTube yang valid.
         "Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be"
       );
     }
-    let statusMsg = null;
     let mp4Path = null;
-    async function upd(text) {
-      if (!statusMsg) {
-        statusMsg = await ctx.reply(text);
-      } else {
-        await ctx.send.to(ctx.id, {
-          text,
-          edit: statusMsg.key
-        });
-      }
-    }
     try {
-      await upd("⏳ Sedang memproses video YouTube, mohon tunggu...");
+      await ctx.react("⏳");
       const result = await pollYtFile(
         `https://youtubedl.siputzx.my.id/download?type=merge&url=${encodeURIComponent(ytUrl)}`
       );
-      await upd("⬇️ Mengunduh dan menyiapkan berkas video...");
       const mp4Buf = await dlBuffer(result.fileUrl);
       const tmpDir = path.join(TMP, "video");
       if (!fs.existsSync(tmpDir))
@@ -99,9 +87,10 @@ Silakan masukkan tautan video YouTube yang valid.
           quoted: msg
         }
       );
-      await upd("✅ Video berhasil dikirimkan!");
+      await ctx.react("✅");
     } catch (e) {
-      await upd(`❌ Gagal: ${e.message}`);
+      await ctx.react("❌");
+      await ctx.fail(`Gagal: ${e.message}`);
     } finally {
       if (mp4Path && fs.existsSync(mp4Path)) {
         try {

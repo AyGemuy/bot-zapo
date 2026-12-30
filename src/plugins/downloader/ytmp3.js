@@ -78,26 +78,10 @@ Silakan masukkan tautan audio YouTube yang valid.
         "Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be"
       );
     }
-    let statusMsg = null;
-    async function upd(text) {
-      try {
-        if (!statusMsg) {
-          statusMsg = await ctx.reply(text);
-        } else {
-          await ctx.send.to(ctx.id, {
-            text,
-            edit: statusMsg.key
-          });
-        }
-      } catch {
-        statusMsg = await ctx.reply(text);
-      }
-    }
     try {
-      await upd("⏳ Sedang memproses audio YouTube, mohon tunggu...");
+      await ctx.react("⏳");
       const apiUrl = `https://youtubedl.siputzx.my.id/download?type=audio&url=${encodeURIComponent(ytUrl)}`;
       const result = await pollYtFile(apiUrl);
-      await upd("⬇️ Mengunduh dan menyiapkan berkas audio...");
       const mp3Buf = await dlBuffer(result.fileUrl);
       const time = Date.now();
       const tmpDir = path.join(TMP, "audio");
@@ -109,7 +93,6 @@ Silakan masukkan tautan audio YouTube yang valid.
       const mp3Path = path.join(tmpDir, `${time}.mp3`);
       fs.writeFileSync(mp3Path, mp3Buf);
       if (isVoice) {
-        await upd("🔄 Mengonversi audio ke format Voice Note...");
         const ogg = await toPTT(mp3Buf); // ffmpeg dulu, gagal → API
         await ctx.send.to(
           ctx.id,
@@ -140,10 +123,11 @@ Silakan masukkan tautan audio YouTube yang valid.
           }
         );
       }
-      await upd("✅ Audio berhasil dikirimkan!");
+      await ctx.react("✅");
       if (fs.existsSync(mp3Path)) fs.unlinkSync(mp3Path);
     } catch (e) {
-      await upd(`❌ Gagal: ${e.message}`);
+      await ctx.react("❌");
+      await ctx.fail(`Gagal: ${e.message}`);
     }
   }
 };

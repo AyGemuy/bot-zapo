@@ -51,15 +51,6 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
     }
   }
 }
-
-function formatDate(timestamp) {
-  if (!timestamp) return "-";
-  return new Date(Number(timestamp) * 1e3).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric"
-  });
-}
 export default {
   name: "tiktok",
   aliases: ["tt", "ttdl", "tiktokdl"],
@@ -93,33 +84,8 @@ Silakan masukkan tautan video atau foto slide TikTok yang ingin diunduh.
         await ctx.react("❌");
         return ctx.fail("Gagal memuat data TikTok dari server atau link bersifat privat.");
       }
-      const authorName = data.author?.nickname || "-";
-      const authorUsername = data.author?.unique_id ? `@${data.author.unique_id}` : "-";
-      const desc = data.title ? data.title.trim() : "-";
-      const musicTitle = data.music_info?.title || "Audio TikTok";
-      const musicAuthor = data.music_info?.author || "-";
-      const duration = data.duration ? `${data.duration}s` : "-";
-      const uploadDate = formatDate(data.create_time);
-      const views = formatNumber(data.play_count);
-      const likes = formatNumber(data.digg_count);
-      const comments = formatNumber(data.comment_count);
-      const shares = formatNumber(data.share_count);
-      const saves = formatNumber(data.collect_count);
-      const fullCaption = `–  *T I K T O K*
-
-┌  ◦  *Author* : ${authorName} (${authorUsername})
-│  ◦  *Views* : ${views}
-│  ◦  *Likes* : ${likes}
-│  ◦  *Comments* : ${comments}
-│  ◦  *Shares* : ${shares}
-│  ◦  *Saves* : ${saves}
-│  ◦  *Duration* : ${duration}
-│  ◦  *Uploaded* : ${uploadDate}
-└  ◦  *Audio* : ${musicTitle} (${musicAuthor})
-
-–  *D E S C R I P T I O N*
-
-${desc}`;
+      const note = String(data.title || "").trim().slice(0, 150);
+      const fullCaption = `*${data.author?.nickname || "TikTok"}*${note ? `\n${note}` : ""}\n${formatNumber(data.play_count)} views • ${formatNumber(data.digg_count)} likes`;
       if (data.images && Array.isArray(data.images) && data.images.length > 0) {
         const medias = data.images.map(imgUrl => ({
           type: "image",
@@ -165,7 +131,7 @@ ${desc}`;
         );
       }
       const audioUrl = data.music || data.music_info?.play;
-      if (audioUrl) {
+      if (audioUrl && ctx.args.some(a => /^(audio|mp3)$/i.test(a))) {
         try {
           await ctx.send.to(
             targetChat,
@@ -174,7 +140,7 @@ ${desc}`;
                 url: audioUrl
               },
               mimetype: "audio/mpeg",
-              fileName: `${musicTitle}.mp3`
+              fileName: `${data.music_info?.title || "tiktok"}.mp3`
             },
             {
               quoted: msg

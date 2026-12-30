@@ -68,6 +68,19 @@ export default {
         { name: "single_select", params: { title: "Pilih bentuk", sections: Object.entries(groups).map(([title, rows]) => ({ title, rows })) } }
       ]);
     }
+    if (a === "tombol" && !b) {
+      // kombinasi tombol: tiap pilihan hanya mengubah bagiannya, sisanya tetap
+      const now = getCombo();
+      const section = (title, key) => ({
+        title,
+        rows: Object.entries(PARTS[key].options).map(([v, label]) => ({ title: `${now[key] === v ? "✓ " : ""}${label}`.slice(0, 24), description: label.slice(0, 72), id: `${P}setmenu set ${key}=${v}` }))
+      });
+      return ctx.send.cta(
+        `*Kombinasi tombol menu*\n\n${comboText(now)}\n\nPilih satu bagian; bagian lain tidak berubah.`,
+        app.config?.footer || "",
+        [{ name: "single_select", params: { title: "Atur tombol", sections: [section("Jenis menu", "mode"), section("Isi tombol", "set"), section("Berlaku untuk", "scope"), section("Offer", "offer"), section("Panel Menu", "sheet"), section("Header (lokasi / media)", "header")] } }]
+      );
+    }
     const packId = a === "paket" ? b : a === "acak-semua" ? randomPack() : args.length === 1 && resolvePack(a) ? a : "";
     if (packId) {
       const p = applyPack(packId);
@@ -149,7 +162,7 @@ export default {
       {
         title: "Full kombinasi",
         highlight_label: `${Object.keys(PACKS).length * Object.keys(SHAPES).length} pilihan`,
-        rows: [row("Tampilan × bentuk", "pilih tampilan lalu header, tombol, offer", "bentuk"), row("Acak semua", "satu kombinasi acak", "acak-semua")]
+        rows: [row("Atur tombol", "offer, lokasi/media, panel, isi tombol", "tombol"), row("Tampilan × bentuk", "pilih tampilan lalu header, tombol, offer", "bentuk"), row("Acak semua", "satu kombinasi acak", "acak-semua")]
       },
       { title: "Rakit kombinasi", highlight_label: "Baru", rows: [row("Semua kombinasi", "pilih header, lalu paduan lengkap", "combo"), row("Rakit per bagian", "ubah satu-satu, termasuk gaya teks", "rakit")] },
       ...Object.entries(groups).map(([g, rows]) => ({ title: `Kustom: ${g}`.slice(0, 24), rows }))

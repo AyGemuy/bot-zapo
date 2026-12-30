@@ -31,7 +31,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • SaveTube Downloader`;
-      const userName = ctx.pushname || ctx.sender.split("@")[0];
       const textToSearch = rawArgs.join(" ") + " " + (ctx.quoted?.text || "");
       const matchedUrl = textToSearch.match(/https?:\/\/(www\.)?(youtube\.com|youtu\.be)\/[^\s]+/i);
       const url = matchedUrl ? matchedUrl[0] : "";
@@ -163,75 +162,11 @@ Silakan masukkan tautan YouTube yang valid.
           rows: audioRows
         }
       ];
-      const buttons = [
-        {
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📥 PILIH KUALITAS / FORMAT",
-            sections: listSections
-          })
-        },
-        {
-          name: "cta_url",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎬 Tonton di YouTube",
-            url,
-            merchant_url: url
-          })
-        }
-      ];
-      if (downloadUrl) {
-        buttons.push({
-          name: "cta_url",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🌐 Direct Download Link",
-            url: downloadUrl,
-            merchant_url: downloadUrl
-          })
-        });
-      }
-      const bodyText = `Hi ${userName}!
-Berikut adalah data video YouTube yang ditemukan.
-
-–  *Y O U T U B E*
-
-┌  ◦  *Title* : ${title}
-│  ◦  *ID* : ${info.id || "-"}
-│  ◦  *Duration* : ${durationLabel}
-└  ◦  *Default* : 360p (MP4)
-
-Pilih resolusi video atau format audio dari menu di bawah.`;
       const thumbBuffer = await fetchThumbBuffer(thumbnail);
-      await ctx.send.cta(bodyText, botFooter, buttons, {
-        title: `✦ SaveTube • YouTube Media ✦`,
-        subtitle: `Duration: ${durationLabel}`,
-        ...(thumbBuffer
-          ? {
-              media: thumbBuffer,
-              mediaType: "image"
-            }
-          : {}),
+      await ctx.send.cta(`–  *Y O U T U B E*\n\n*${title}*\nDurasi ${durationLabel}`, botFooter, [{ name: "single_select", buttonParamsJson: JSON.stringify({ title: "Pilih format", sections: listSections }) }], {
+        ...(thumbBuffer ? { media: thumbBuffer, mediaType: "image" } : {}),
         quoted: msg
       });
-      if (downloadUrl) {
-        const defaultCaption = `–  *Y O U T U B E*
-
-┌  ◦  *Title* : ${title}
-│  ◦  *Quality* : 360p (Default)
-└  ◦  *Duration* : ${durationLabel}`;
-        await ctx.send.to(
-          ctx.id,
-          {
-            video: {
-              url: downloadUrl
-            },
-            caption: defaultCaption
-          },
-          {
-            quoted: msg
-          }
-        );
-      }
       await ctx.react("✅");
     } catch (e) {
       console.error("[SaveTube Downloader Error]:", e);

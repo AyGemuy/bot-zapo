@@ -9,8 +9,9 @@ import { cardUrl } from "@/render/fallback.js";
 import * as style from "@/ui/style.js";
 import { getOffer, offerParams } from "@/ui/offer.js";
 import { getFormat } from "@/ui/button-format.js";
-import { Button } from "@/client/msg-builder.js";
-import { pickVariant, variantText, variantList, variantButtons } from "@/ui/menu-variants.js";
+import { Button, Carousel, AIRich } from "@/client/msg-builder.js";
+import "@/ui/decorate.js";
+import { pickVariant, variantText, variantList, variantButtons, setButtons } from "@/ui/menu-variants.js";
 
 import { cleanLabel } from "@/ui/button-look.js";
 
@@ -548,7 +549,7 @@ function composeMenu({
     footerSmall: sty(th.footer || bot.footer),
     buttons: cfg.compose
       ? k === "main" && cfg.mode === "list"
-        ? variantButtons({ cats, shown, total, prefix, variant })
+        ? setButtons(cfg.buttonSet, { select: variantButtons({ cats, shown, total, prefix, variant }).find(b => b.name === "single_select"), prefix, copyCode: getOffer().code })
         : buttons
       : !variant
       ? buttons
@@ -633,6 +634,37 @@ async function sendCtaMenu(sock, ctx, { mc, body, footer, img, prefix, cats, con
   return card.send(ctx.chat, { quoted, noStyle: true, buttonFormat: "cta", messageId });
 }
 
+/* ---------- menu dari builder lain ---------- */
+/** Carousel: satu kartu geser per kategori, gambar header diunggah sekali lalu dipakai ulang. */
+async function sendCarouselMenu(sock, ctx, { mc, cfg, prefix, cats, messageId, quoted }) {
+  const media = app.config?.media ?? {};
+  const head = new Button(sock).setImage(media.banner1 || media.thumb);
+  head._noDecor = true;
+  const { header } = await head.toCard();
+  if (!header.imageMessage) throw new Error("gambar kartu tidak bisa diunggah");
+  const cards = [];
+  for (const c of mc.shown.slice(0, 10)) {
+    const list = cats[c] ?? [];
+    const card = new Button(sock)
+      .setBody(`${cfg.categoryIcon} *${upper(c)}*\n${list.length} fitur\n${list.slice(0, 5).map(x => `${prefix}${typeof x === "string" ? x : x.name}`).join("\n")}`)
+      .setFooter(mc.bot.name)
+      .addReply("Buka", `${prefix}allmenu ${c}`);
+    card._noDecor = true;
+    cards.push({ ...(await card.toCard()), header });
+  }
+  return new Carousel(sock).setBody(mc.text.slice(0, 1000)).setFooter(mc.footerSmall).addCard(cards).send(ctx.chat, { quoted, messageId });
+}
+
+/** Rich: teks menu, tabel kategori, dan pil saran perintah. */
+async function sendRichMenu(sock, ctx, { mc, cfg, prefix, cats, messageId, quoted }) {
+  return new AIRich(sock)
+    .addText(mc.text)
+    .addTable([["Kategori", "Fitur"], ...mc.shown.map(c => [`${cfg.categoryIcon} ${c}`, String(cats[c]?.length ?? 0)])])
+    .addSuggest([`${prefix}allmenu`, `${prefix}owner`, `${prefix}ping`, ...mc.shown.slice(0, 5).map(c => `${prefix}allmenu ${c}`)])
+    .addTip(mc.footerSmall || mc.bot.name)
+    .send(ctx.chat, { quoted, messageId });
+}
+
 /* ---------- pengiriman ---------- */
 async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   const cfg = custom.getMenu(),
@@ -657,6 +689,15 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   // variasi "teks": pesan polos tanpa tombol, untuk menu utama maupun daftar
   if (mc.mode === "text" && (mc.kind === "main" || (mc.variant === "teks" && !cfg.compose)))
     return ctx.reply(mc.text, { mentions: [ctx.sender], messageId });
+  if ((mc.mode === "carousel" || mc.mode === "rich") && mc.kind === "main") {
+    try {
+      const send = mc.mode === "carousel" ? sendCarouselMenu : sendRichMenu;
+      return await send(sock, ctx, { mc, cfg, prefix, cats, messageId, quoted });
+    } catch (e) {
+      console.warn(`[menu] menu ${mc.mode} gagal, kirim teks:`, e.message);
+      return ctx.reply(mc.text, { mentions: [ctx.sender], messageId });
+    }
+  }
   if (mc.mode === "poll" && mc.kind === "main") {
     // Poll menu (satu pesan): memilih opsi = menjalankan perintahnya (handler membaca suara poll → .allmenu <kategori>)
     return ctx.pollMenu(
@@ -721,6 +762,11 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   if (mc.kind === "main" && (mc.variant || (cfg.compose && cfg.mode === "list"))) {
     opts.rawButtons = true;
     opts.params = {};
+  }
+  // panel "Menu": tombol diringkas dalam bottom_sheet (bisa dipadukan dengan offer dan header apa pun)
+  if (!L && cfg.compose && cfg.sheet && mc.kind === "main" && cfg.mode === "list") {
+    opts.rawButtons = true;
+    opts.params = { bottom_sheet: { in_thread_buttons_limit: 1, divider_indices: [1], list_title: `${mc.bot.name} • Main Menu`, button_title: cfg.listTitle } };
   }
   if (L) {
     opts.rawButtons = L.raw; // tombol apa adanya (beberapa daftar terpisah, tombol kosong, dsb.)

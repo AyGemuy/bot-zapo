@@ -47,7 +47,7 @@ function cleanParams(json, look) {
 
 function styleButtons(buttons = [], look = getLook()) {
   const real = buttons.filter(b => b?.name).map(b => (look.labels === "bersih" ? { ...b, buttonParamsJson: cleanParams(b.buttonParamsJson, look) } : b));
-  return look.layout === "horizontal" && real.length ? [{ name: "" }, ...real] : real;
+  return look.layout === "horizontal" && real.length && !(real.length === 1 && real[0].name === "inapp_signup") ? [{ name: "" }, ...real] : real; // tombol in-app sendirian: tanpa penanda kosong
 }
 
 registerButtonLook({ buttons: styleButtons, label: cleanLabel });

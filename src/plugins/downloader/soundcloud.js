@@ -33,8 +33,6 @@ export default {
     try {
       const rawText = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "bot-zapo";
-      const botFooter = app.config?.footer || `${botName} • SoundCloud Downloader`;
       const scUrl = extSoundcloudUrl(rawText);
       if (!scUrl) {
         return ctx.reply(`–  *S O U N D C L O U D*
@@ -91,55 +89,6 @@ Silakan masukkan tautan lagu SoundCloud yang valid.
         return ctx.fail(
           "Gagal mengunduh audio. Tautan tidak valid, lagu diproteksi, atau server sedang sibuk."
         );
-      }
-      const infoText = `–  *S O U N D C L O U D*
-
-┌  ◦  *Title* : ${audioData.title}
-│  ◦  *Artist* : ${audioData.author}
-│  ◦  *Duration* : ${audioData.duration}
-${audioData.genre && audioData.genre !== "-" ? `│  ◦  *Genre* : ${audioData.genre}\n` : ""}${audioData.size !== "-" ? `│  ◦  *Size* : ${audioData.size}\n` : ""}└  ◦  *Source* : SoundCloud
-
-Audio sedang dikirimkan ke chat.`;
-      const buttons = [
-        {
-          name: "cta_url",
-          buttonParamsJson: JSON.stringify({
-            display_text: "☁️ Buka di SoundCloud",
-            url: scUrl,
-            merchant_url: scUrl
-          })
-        },
-        {
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📋 Salin Link Lagu",
-            copy_code: scUrl
-          })
-        }
-      ];
-      if (typeof ctx.send.cta === "function") {
-        await ctx.send.cta(infoText, botFooter, buttons, {
-          title: `✦ SoundCloud Music • ${audioData.title} ✦`,
-          media: audioData.thumbnail || null,
-          quoted: msg
-        });
-      } else if (audioData.thumbnail) {
-        await ctx.send.to(
-          ctx.from,
-          {
-            image: {
-              url: audioData.thumbnail
-            },
-            caption: infoText
-          },
-          {
-            quoted: msg
-          }
-        );
-      } else {
-        await ctx.reply(infoText, {
-          quoted: msg
-        });
       }
       await ctx.send.to(
         ctx.from,

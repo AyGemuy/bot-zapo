@@ -98,88 +98,14 @@ Silakan masukkan tautan video YouTube yang valid.
           description: "Format audio M4A original"
         }
       ];
-      const defaultDownloadUrl =
-        data.selected?.downloadUrl || data.availableVideos?.[0]?.downloadUrl;
-      const buttons = [
-        {
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📥 PILIH RESOLUSI / FORMAT",
-            sections: [
-              {
-                title: `${botName} • Pilihan Video`,
-                rows: videoRows
-              },
-              {
-                title: `${botName} • Pilihan Audio`,
-                rows: audioRows
-              }
-            ]
-          })
-        },
-        {
-          name: "cta_url",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎬 Tonton di YouTube",
-            url,
-            merchant_url: url
-          })
-        }
-      ];
-      if (defaultDownloadUrl) {
-        buttons.push(
-          {
-            name: "cta_url",
-            buttonParamsJson: JSON.stringify({
-              display_text: "📥 Direct Download Link",
-              url: defaultDownloadUrl,
-              merchant_url: defaultDownloadUrl
-            })
-          },
-          {
-            name: "cta_copy",
-            buttonParamsJson: JSON.stringify({
-              display_text: "📋 Salin Link Unduhan",
-              copy_code: defaultDownloadUrl
-            })
-          }
-        );
-      }
       const bodyText = `–  *Y O U T U B E*
 
-┌  ◦  *Title* : ${data.title}
-│  ◦  *Duration* : ${data.duration || "-"}
-│  ◦  *Quality* : ${data.selected?.quality || "360p"}
-└  ◦  *Size* : ${data.selected?.filesize || "-"}
-
-Berkas sedang dikirimkan ke chat. Kamu juga dapat memilih format lain melalui menu di bawah.`;
-      await ctx.send.cta(bodyText, botFooter, buttons, {
-        title: `✦ YouTube Downloader • ${data.title} ✦`,
-        subtitle: `Duration: ${data.duration || "-"}`,
+*${data.title}*
+Durasi ${data.duration || "-"}`;
+      await ctx.send.cta(bodyText, botFooter, [{ name: "single_select", buttonParamsJson: JSON.stringify({ title: "Pilih format", sections: [{ title: "Video", rows: videoRows }, { title: "Audio", rows: audioRows }] }) }], {
         media: data.thumbnail || null,
         quoted: msg
       });
-      const playableVideo = data.selected?.hasAudio
-        ? data.selected
-        : data.availableVideos?.find(v => v.hasAudio) || data.selected;
-      if (playableVideo?.downloadUrl) {
-        const defaultCaption = `–  *Y O U T U B E*
-
-┌  ◦  *Title* : ${data.title}
-└  ◦  *Quality* : ${playableVideo.quality || "360p"}`;
-        await ctx.send.to(
-          ctx.id,
-          {
-            video: {
-              url: playableVideo.downloadUrl
-            },
-            caption: defaultCaption
-          },
-          {
-            quoted: msg
-          }
-        );
-      }
       await ctx.react("✅");
     } catch (e) {
       console.error("[YTDL ERROR]:", e);

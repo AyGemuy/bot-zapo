@@ -8,8 +8,6 @@ export default {
     const rawArgs = ctx.args || [];
     const url = rawArgs.find(arg => /https?:\/\/(www\.)?(twitter\.com|x\.com)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "bot-zapo";
-    const botFooter = app.config?.footer || `${botName} • Twitter Downloader`;
     if (!url) {
       return ctx.reply(`–  *T W I T T E R*
 
@@ -32,97 +30,14 @@ Silakan masukkan tautan status atau video Twitter / X yang valid.
       const author = tweet.author || {};
       const videos = tweet.media?.videos || [];
       const photos = tweet.media?.photos || [];
-      const listSections = [];
       let topVideoUrl = null;
-      let topThumbnail = author.avatar_url || null;
-      if (videos.length > 0) {
-        const videoObj = videos[0];
-        topThumbnail = videoObj.thumbnail_url || topThumbnail;
-        const sortedUrls = (videoObj.video_urls || []).sort(
-          (a, b) => (b.bitrate || 0) - (a.bitrate || 0)
-        );
-        topVideoUrl = sortedUrls[0]?.url;
-        const videoRows = sortedUrls.map((v, i) => {
-          const resMatch = v.url.match(/\/vid\/[^\/]+\/(\d+x\d+)\//);
-          const resolution = resMatch ? resMatch[1] : `Kualitas ${i + 1}`;
-          const bitrateText = v.bitrate ? `${Math.round(v.bitrate / 1e3)} kbps` : "Standard";
-          return {
-            title: `[ Video ${resolution} ]`,
-            id: `${prefix}twitter ${url}`,
-            description: `Bitrate: ${bitrateText} | Format: MP4`
-          };
-        });
-        if (videoRows.length > 0) {
-          listSections.push({
-            title: `${botName} • Kualitas Video`,
-            rows: videoRows
-          });
-        }
+      if (videos.length > 0) topVideoUrl = [...(videos[0].video_urls || [])].sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0]?.url;
+      const note = String(tweet.text || "").trim().slice(0, 200);
+      const mediaCaption = `@${author.screen_name || "Twitter"}${note ? `\n${note}` : ""}`;
+      if (!topVideoUrl && !photos.length) {
+        if (typeof ctx.react === "function") await ctx.react("✅");
+        return ctx.reply(mediaCaption);
       }
-      const bodyText = `–  *T W I T T E R*
-
-┌  ◦  *Author* : ${author.name || "-"} (@${author.screen_name || "-"})
-│  ◦  *Likes* : ${tweet.likes?.toLocaleString("id-ID") || 0}
-│  ◦  *Retweets* : ${tweet.retweets?.toLocaleString("id-ID") || 0}
-│  ◦  *Replies* : ${tweet.replies?.toLocaleString("id-ID") || 0}
-└  ◦  *Created* : ${tweet.created_at || "-"}
-
-–  *C O N T E N T*
-
-${tweet.text ? tweet.text.trim() : "-"}`;
-      const buttons = [];
-      if (listSections.length > 0) {
-        buttons.push({
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🎞️ PILIH KUALITAS VIDEO",
-            sections: listSections
-          })
-        });
-      }
-      buttons.push({
-        name: "cta_url",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🐦 Buka di Twitter / X",
-          url: tweet.url || url,
-          merchant_url: tweet.url || url
-        })
-      });
-      if (topVideoUrl) {
-        buttons.push(
-          {
-            name: "cta_url",
-            buttonParamsJson: JSON.stringify({
-              display_text: "📥 Direct Download Link",
-              url: topVideoUrl,
-              merchant_url: topVideoUrl
-            })
-          },
-          {
-            name: "cta_copy",
-            buttonParamsJson: JSON.stringify({
-              display_text: "📋 Salin Link Unduhan",
-              copy_code: topVideoUrl
-            })
-          }
-        );
-      }
-      if (typeof ctx.send.cta === "function") {
-        await ctx.send.cta(bodyText, botFooter, buttons, {
-          title: `✦ Twitter / X Downloader ✦`,
-          subtitle: `@${author.screen_name || "Twitter"} Post`,
-          media: topThumbnail,
-          quoted: msg
-        });
-      } else {
-        await ctx.reply(bodyText, {
-          quoted: msg
-        });
-      }
-      const mediaCaption = `–  *T W I T T E R*
-
-┌  ◦  *Author* : @${author.screen_name || "Twitter"}
-└  ◦  *Status* : Downloaded`;
       if (topVideoUrl) {
         await ctx.send.to(
           ctx.id,

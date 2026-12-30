@@ -35,23 +35,7 @@ export default {
         );
       }
       const topVideo = videos[0];
-      const downloadRows = [
-        {
-          title: "Download Audio (MP3)",
-          id: `${prefix}ytmp3 ${topVideo.url}`,
-          description: `Unduh audio MP3 kualitas tinggi (${topVideo.timestamp || "-"})`
-        },
-        {
-          title: "Download Video (MP4)",
-          id: `${prefix}ytmp4 ${topVideo.url}`,
-          description: "Unduh video MP4 kualitas HD"
-        },
-        {
-          title: "Voice Note (PTT)",
-          id: `${prefix}ytmp3 voice ${topVideo.url}`,
-          description: "Kirim audio langsung dalam bentuk Voice Note"
-        }
-      ];
+      const downloadRows = [{ title: "Voice Note", id: `${prefix}ytmp3 voice ${topVideo.url}`, description: "Kirim sebagai pesan suara" }];
       const otherVideoRows = videos.slice(1).map((v, i) => ({
         title: `${i + 2}. ${v.title}`.slice(0, 24),
         id: `${prefix}yts ${v.url}`,
@@ -63,59 +47,30 @@ export default {
       }));
       const listSections = [
         {
-          title: `DOWNLOAD: ${topVideo.title.slice(0, 24).toUpperCase()}`,
+          title: "Format lain",
           rows: downloadRows
         }
       ];
       if (otherVideoRows.length > 0) {
         listSections.push({
-          title: `HASIL PENCARIAN LAINNYA (${otherVideoRows.length})`,
+          title: `Hasil lain (${otherVideoRows.length})`,
           rows: otherVideoRows
         });
       }
-      const bodyText =
-        `– *Y O U T U B E*\n\n` +
-        `┌ ◦ *Title* : ${topVideo.title}\n` +
-        `│ ◦ *Channel* : ${topVideo.author?.name || "-"}\n` +
-        `│ ◦ *Duration* : ${topVideo.timestamp || "-"}\n` +
-        `│ ◦ *Views* : ${(topVideo.views || 0).toLocaleString("id-ID")}\n` +
-        `│ ◦ *Uploaded* : ${topVideo.ago || "-"}\n` +
-        `└ ◦ *Link* : ${topVideo.url}\n\n` +
-        `_Pilih format unduhan atau video lainnya pada menu di bawah:_\n\n` +
-        `${footer}`;
+      const views = new Intl.NumberFormat("id-ID", { notation: "compact" }).format(topVideo.views || 0);
+      const bodyText = `–  *Y O U T U B E*\n\n*${topVideo.title}*\n${topVideo.author?.name || "-"} • ${topVideo.timestamp || "-"} • ${views} views`;
+      const button = (name, params) => ({ name, buttonParamsJson: JSON.stringify(params) });
+      // tiga tombol saja: audio, video, daftar (voice note + hasil lain)
       const buttons = [
-        {
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "PILIH OPSI / VIDEO LAIN",
-            sections: listSections
-          })
-        },
-        {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "Download MP3",
-            id: `${prefix}ytmp3 ${topVideo.url}`
-          })
-        },
-        {
-          name: "cta_url",
-          buttonParamsJson: JSON.stringify({
-            display_text: "Tonton di YouTube",
-            url: topVideo.url
-          })
-        },
-        {
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "Salin Link Video",
-            copy_code: topVideo.url
-          })
-        }
+        button("", {}),
+        button("quick_reply", { display_text: "Audio", id: `${prefix}ytmp3 ${topVideo.url}` }),
+        button("quick_reply", { display_text: "Video", id: `${prefix}ytmp4 ${topVideo.url}` }),
+        button("single_select", { title: "Lainnya", sections: listSections })
       ];
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • YouTube Search`, buttons, {
           media: topVideo.thumbnail,
+          rawButtons: true,
           quoted: msg
         });
       } else {

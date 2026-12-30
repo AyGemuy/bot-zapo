@@ -605,6 +605,11 @@ class BaseBuilder {
     return this;
   }
 }
+let decorator = null;
+/** dipasang ui/decorate.js: tampilan template untuk SEMUA pesan bertombol (header, panel) */
+export function registerDecorator(fn) {
+  decorator = typeof fn === "function" ? fn : null;
+}
 let offerProvider = null;
 /** dipasang ui/offer.js: label offer untuk semua pesan bertombol (bila diaktifkan) */
 export function registerOffer(fn) {
@@ -835,6 +840,10 @@ class Button extends BaseBuilder {
     this._currentSelectionIndex = this._buttons.length - 1;
     this._currentSectionIndex = -1;
     return this;
+  }
+  /** tombol in-app (inapp_signup); tanpa argumen → buttonParamsJson "{}" */
+  addInApp(params = {}) {
+    return this.addButton("inapp_signup", params);
   }
   addReply(display_text = "", id = "", options = {}) {
     this._buttons.push({
@@ -1290,6 +1299,7 @@ class Button extends BaseBuilder {
   async toCard() {
     // bodi & judul ikut tema/font/rapikan-sintaks dashboard (footer = merek, dibiarkan polos); { noStyle:true } melewati
     const sty = t => (this._noStyle ? t : styleOutgoing(t));
+    if (decorator && !this._noDecor) await decorator(this);
     // unggah header media; bila tetap gagal (mis. 400 / koneksi lambat) kirim tanpa media agar pesan tombol tetap sampai
     let media = {};
     let hasMedia = !!this._data;

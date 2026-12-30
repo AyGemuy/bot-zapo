@@ -7,8 +7,6 @@ export default {
   async execute({ sock, ctx, msg, app }) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "bot-zapo";
-    const botFooter = app.config?.footer || `${botName} • Sfile Downloader`;
     if (!url) {
       return ctx.reply(`–  *S F I L E*
 
@@ -28,70 +26,7 @@ Silakan masukkan tautan berkas Sfile yang valid.
         if (typeof ctx.react === "function") await ctx.react("❌");
         return ctx.fail("Gagal mendapatkan tautan unduhan atau berkas tidak ditemukan.");
       }
-      const trendingRows = (data.trending || []).slice(0, 10).map((item, i) => ({
-        title: `[#${i + 1}] ${item.name.slice(0, 24)}`,
-        id: `${prefix}sfile ${item.link}`,
-        description: `🔗 ${item.name}`.slice(0, 60)
-      }));
-      const listSections = [];
-      if (trendingRows.length > 0) {
-        listSections.push({
-          title: `${botName} • SFILE TRENDING`,
-          rows: trendingRows
-        });
-      }
-      const bodyText = `–  *S F I L E*
-
-┌  ◦  *Name* : ${data.name || "Sfile Document"}
-│  ◦  *Uploader* : ${data.user || "-"}
-│  ◦  *Size* : ${data.size || "-"}
-│  ◦  *Uploaded* : ${data.date || "-"}
-│  ◦  *Downloads* : ${data.dlCount || "0"}x
-└  ◦  *Mime* : ${data.mime || "application/octet-stream"}
-
-Berkas sedang dikirimkan ke chat. Kamu juga dapat mengunduh langsung melalui tombol di bawah.`;
-      const buttons = [];
-      if (listSections.length > 0) {
-        buttons.push({
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🔥 PILIH TRENDING FILE",
-            sections: listSections
-          })
-        });
-      }
-      buttons.push(
-        {
-          name: "cta_url",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📥 Direct Download Link",
-            url: downloadUrl,
-            merchant_url: downloadUrl
-          })
-        },
-        {
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📋 Salin Link Unduhan",
-            copy_code: downloadUrl
-          })
-        }
-      );
-      if (typeof ctx.send.cta === "function") {
-        await ctx.send.cta(bodyText, botFooter, buttons, {
-          title: `✦ Sfile Downloader • ${data.name} ✦`,
-          subtitle: data.size || "-",
-          quoted: msg
-        });
-      } else {
-        await ctx.reply(bodyText, {
-          quoted: msg
-        });
-      }
-      const docCaption = `–  *S F I L E*
-
-┌  ◦  *File* : ${data.name}
-└  ◦  *Size* : ${data.size || "-"}`;
+      const docCaption = `*${data.name || "File"}*\n${data.size || "-"}`;
       await ctx.send.to(
         ctx.id,
         {

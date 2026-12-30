@@ -7,8 +7,6 @@ export default {
   async execute({ sock, ctx, msg, app }) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
-    const botName = app.config?.name || "bot-zapo";
-    const botFooter = app.config?.footer || `${botName} • Instagram Downloader`;
     if (!url) {
       return ctx.reply(`–  *I N S T A G R A M*
 
@@ -28,77 +26,10 @@ Silakan masukkan tautan postingan, reels, atau carousel Instagram yang valid.
         return ctx.fail("Media tidak ditemukan atau akun bersifat privat.");
       }
       const firstItem = data.result[0];
-      const igPostUrl = firstItem.shortcode
-        ? `https://www.instagram.com/p/${firstItem.shortcode}/`
-        : url;
-      const captionText = firstItem.caption ? firstItem.caption.trim() : "-";
-      const buttons = [];
-      if (data.result.length > 1) {
-        const slideRows = data.result.map((item, i) => ({
-          title: `[ Slide ${i + 1} ] ${item.video_url ? "Video" : "Foto"}`,
-          id: `${prefix}ig ${url}`,
-          description: `Tipe: ${item.video_url ? "Video" : "Foto"} (${i + 1}/${data.result.length})`
-        }));
-        buttons.push({
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📷 DAFTAR SLIDE MEDIA",
-            sections: [
-              {
-                title: `${botName} • Slide Media (${data.result.length})`,
-                rows: slideRows
-              }
-            ]
-          })
-        });
-      }
-      buttons.push(
-        {
-          name: "cta_url",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📸 Buka di Instagram",
-            url: igPostUrl,
-            merchant_url: igPostUrl
-          })
-        },
-        {
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📋 Salin Link",
-            copy_code: url
-          })
-        }
-      );
-      const bodyText = `–  *I N S T A G R A M*
-
-┌  ◦  *Likes* : ${firstItem.like_count || "0"}
-│  ◦  *Comments* : ${firstItem.comment_count || "0"}
-│  ◦  *Total* : ${data.result.length} Items
-│  ◦  *Published* : ${firstItem.publish_date || "-"}
-└  ◦  *Shortcode* : ${firstItem.shortcode || "-"}
-
-–  *C A P T I O N*
-
-${captionText}`;
-      const thumb = firstItem.thumbnail_url || firstItem.image_url || firstItem.video_thumbnail_url;
-      if (typeof ctx.send.cta === "function") {
-        await ctx.send.cta(bodyText, botFooter, buttons, {
-          title: `✦ Instagram Downloader ✦`,
-          subtitle: firstItem.shortcode ? `@${firstItem.shortcode}` : "Instagram Media",
-          media: thumb || null,
-          quoted: msg
-        });
-      } else {
-        await ctx.reply(bodyText, {
-          quoted: msg
-        });
-      }
+      const note = String(firstItem.caption || "").trim().split("\n")[0].slice(0, 120);
       for (let i = 0; i < data.result.length; i++) {
         const item = data.result[i];
-        const mediaCaption =
-          data.result.length > 1
-            ? `–  *I N S T A G R A M*\n\n└  ◦  Slide : ${i + 1} / ${data.result.length}`
-            : "";
+        const mediaCaption = i === 0 ? note : "";
         if (item.video_url) {
           await ctx.send.to(
             ctx.id,

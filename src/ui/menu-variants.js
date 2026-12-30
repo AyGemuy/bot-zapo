@@ -276,4 +276,32 @@ function variantButtons({ cats, shown, total, prefix, variant }) {
   return out;
 }
 
-export { VARIANTS, pickVariant, variantText, variantList, variantButtons };
+/** Isi tombol menu utama. Daftar kategori selalu ada; sisanya mengikuti pilihan. */
+const BUTTON_SETS = {
+  lengkap: ["all", "channel", "owner"],
+  saja: [],
+  cepat: ["all", "ownerCmd", "ping"],
+  tautan: ["channel", "owner"],
+  salin: ["copy", "channel"],
+  telepon: ["call", "channel"]
+};
+
+function setButtons(set, { select, prefix, copyCode }) {
+  const link = app.config?.link || "";
+  const owner = String([app.config?.owner].flat()[0] ?? "").replace(/\D/g, "");
+  const reply = (display_text, id) => ({ name: "quick_reply", params: { display_text, id } });
+  const open = (display_text, url) => ({ name: "cta_url", params: { display_text, url, merchant_url: url } });
+  const make = {
+    all: () => reply("↩ all menu", `${prefix}allmenu`),
+    ownerCmd: () => reply("☏ owner", `${prefix}owner`),
+    ping: () => reply("⚡ ping", `${prefix}ping`),
+    channel: () => link && open("⌕ saluran", link),
+    owner: () => owner && open("☏ chat owner", `https://wa.me/${owner}`),
+    copy: () => (copyCode || link) && { name: "cta_copy", params: { display_text: "⧉ salin kode", copy_code: copyCode || link } },
+    call: () => owner && { name: "cta_call", params: { display_text: "✆ telepon owner", phone_number: owner, id: owner } }
+  };
+  const rest = (BUTTON_SETS[set] ?? BUTTON_SETS.lengkap).map(k => make[k]()).filter(Boolean);
+  return [{ name: "", params: {} }, select, ...rest];
+}
+
+export { VARIANTS, pickVariant, variantText, variantList, variantButtons, BUTTON_SETS, setButtons };

@@ -378,7 +378,9 @@ const MENU_MODES = {
   list: "Daftar (single select)",
   button: "Tombol (quick reply)",
   poll: "Poll (pilih = jalankan)",
-  text: "Teks biasa"
+  text: "Teks biasa",
+  carousel: "Carousel (kartu geser per kategori)",
+  rich: "Rich (tabel + saran perintah)"
 };
 
 /** Jenis header pesan menu (gambar / dokumen / lokasi / penawaran terbatas / kartu A2UI / tanpa header). */
@@ -1006,6 +1008,8 @@ function cleanMenu(m = {}) {
     header,
     compose: m.compose === true, // true = header/tombol/teks dari "Rakit menu"; gaya hanya mengatur teks
     textIn: m.textIn === "footer" ? "footer" : "body",
+    buttonSet: ["lengkap", "saja", "cepat", "tautan", "salin", "telepon"].includes(m.buttonSet) ? m.buttonSet : "lengkap",
+    sheet: m.sheet === true, // panel "Menu" (bottom_sheet): tombol diringkas dalam satu panel
     showBanner: m.showBanner !== false && header !== "none",
     bannerStyle: header === "a2ui" ? "a2ui" : "image",
     bannerUrl: str(m.bannerUrl, 500),

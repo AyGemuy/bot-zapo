@@ -30,7 +30,7 @@
   let seq = 0;
   async function preview() {
     const n = ++seq;
-    const draft = { compose: true, variant: value.gaya, header: value.header, showBanner: value.header !== "none", mode: value.mode, textIn: value.textIn, theme: value.tema, offerOn: value.offer === "on" };
+    const draft = { compose: true, variant: value.gaya, header: value.header, showBanner: value.header !== "none", mode: value.mode, textIn: value.textIn, theme: value.tema, offerOn: value.offer === "on", buttonSet: value.set, sheet: value.sheet === "on" };
     const r = await api("/api/custom/menu/preview", { method: "POST", body: { menu: draft } }).catch(() => null);
     if (r && n === seq) document.querySelector("#cbPrev").innerHTML = bubble(r.preview ?? r);
   }

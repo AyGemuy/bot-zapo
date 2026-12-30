@@ -913,13 +913,16 @@ async function sendSafe(sock, jid, content, options = {}, retries = 2) {
       content.cards ||
       content.a2uiMessage ||
       content.interactiveButtons ||
+      content.inapp ||
+      options.inapp ||
       (content.viewOnceMessage && content.viewOnceMessage.message?.interactiveMessage)
     );
     if (isInteractiveContent) {
       let interactivePayload = null;
-      if (content.interactiveButtons && !content.interactiveMessage) {
+      const inapp = content.inapp || options.inapp;
+      if ((content.interactiveButtons || inapp) && !content.interactiveMessage) {
         const btnBuilder = new Button(sock);
-        if (content.text) btnBuilder.setBody(content.text);
+        if (content.text || content.caption) btnBuilder.setBody(content.text || content.caption);
         if (content.footer) btnBuilder.setFooter(content.footer);
         if (content.title) btnBuilder.setTitle(content.title);
         if (content.subtitle) btnBuilder.setSubtitle(content.subtitle);
@@ -927,7 +930,8 @@ async function sendSafe(sock, jid, content, options = {}, retries = 2) {
         if (content.video) btnBuilder.setVideo(content.video);
         if (content.document) btnBuilder.setDocument(content.document);
         if (content.contextInfo) btnBuilder.setContextInfo(content.contextInfo);
-        applyButtons(btnBuilder, content.interactiveButtons);
+        if (content.interactiveButtons) applyButtons(btnBuilder, content.interactiveButtons);
+        if (inapp) btnBuilder.addInApp(inapp === true ? {} : inapp);
         return await btnBuilder.send(targetJid, {
           quoted: options.quoted,
           ...options
@@ -2579,7 +2583,7 @@ async function smsg(sock, msg) {
       }
     );
     const first =
-      typeof sock.sendRichFromObject === "function" && canRich(cleanText, options, uniqueMentions)
+      typeof sock.sendRichFromObject === "function" && !options.inapp && canRich(cleanText, options, uniqueMentions)
         ? Promise.resolve()
             .then(() => sock.sendRichFromObject(targetChat, toRich(cleanText), {
               quoted: safeQuoted,
@@ -3065,8 +3069,23 @@ async function smsg(sock, msg) {
     // keepThumb: pertahankan thumbnail lebar (tanpa dikecilkan jadi 150x150)
     if (options.keepThumb && Buffer.isBuffer(btnV2._image)) btnV2._rawThumb = btnV2._image;
     if (options.noStyle) btnV2._noStyle = true;
+    // dua format diterima: buttonsMessage ({buttonId, buttonText, type, nativeFlowInfo}) dan native flow ({name, buttonParamsJson})
+    let needsCta = false;
     for (const b of buttons ?? []) {
-      if (b.nativeFlowInfo || (b.buttonId && b.buttonText)) {
+      if (b.name && !b.buttonText) {
+        const p = parseParams(b.buttonParamsJson ?? b.params ?? {}) ?? {};
+        if (b.name === "quick_reply") {
+          btnV2.addButton(p.display_text || "Klik", p.id);
+          continue;
+        }
+        if (b.name !== "single_select") needsCta = true; // url/salin/telepon tidak ada di buttonsMessage
+        btnV2.addRawButton({
+          buttonId: p.id || `${b.name}_${btnV2._buttons.length}`,
+          buttonText: { displayText: p.display_text || p.title || "Pilih" },
+          type: 2,
+          nativeFlowInfo: { name: b.name, paramsJson: JSON.stringify(p) }
+        });
+      } else if (b.nativeFlowInfo || (b.buttonId && b.buttonText)) {
         btnV2.addRawButton(b);
       } else {
         btnV2.addButton(
@@ -3078,7 +3097,8 @@ async function smsg(sock, msg) {
     if (options.contextInfo) btnV2.setContextInfo(options.contextInfo);
     return await btnV2.send(jid, {
       quoted: options.quoted || (msg?.key ? msg : undefined),
-      ...options
+      ...options,
+      ...(needsCta ? { buttonFormat: "cta" } : {})
     });
   };
   ctx.sendCta = async (body = "", footer = "", buttons = [], options = {}, retries = 2) => {
@@ -3142,7 +3162,7 @@ async function smsg(sock, msg) {
       footer = placed.footer;
       options = { ...options, __textPlaced: true };
     }
-    const richSpec = richMod.ctaToSpec(body, footer, buttons, options);
+    const richSpec = options.inapp ? null : richMod.ctaToSpec(body, footer, buttons, options);
     if (richSpec) {
       const sent = await richMod.sendRich(AIRich, sock, jid, richSpec, {
         quoted: cleanQuoted(options.quoted || (msg?.key ? msg : undefined), jid),
@@ -3188,6 +3208,7 @@ async function smsg(sock, msg) {
         mode: options.buttonMode,
         raw: options.rawButtons === true // true: tombol dikirim apa adanya (tanpa dilipat / digabung)
       });
+      if (options.inapp) btn.addInApp(options.inapp === true ? {} : options.inapp);
       if (options.params) btn.setParams(options.params);
       const autoDetected =
         typeof parseMention === "function" ? parseMention(`${body} ${footer}`) : [];
