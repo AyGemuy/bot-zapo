@@ -23,3 +23,34 @@ AI (100 endpoint pertama). Pindahkan kembali ke src/plugins/ai/ bila sumbernya s
 - askai : error SSL ke sumber
 - beago : gagal login
 - barbie : sertifikat domain sumber salah
+
+AI (hasil tes 400 endpoint, 31 Des 2026): domain sumber tidak ada, deployment dihapus, atau sertifikat kedaluwarsa.
+- ai/bible-gpt
+- ai/chat-craft
+- ai/chatgpt-chatapp
+- ai/chatify
+- ai/deepart
+- ai/exoml/suno
+- ai/github
+- ai/gradient
+- ai/h2o
+- ai/heurist/search
+- ai/hydro-mind
+- ai/lumina-ai
+- ai/luminai
+- ai/mistral-ai
+- ai/omega
+- ai/over-chat
+- ai/palm
+- ai/pica
+- ai/redpill
+- ai/searc
+- ai/truth-seek
+- ai/txt2img/black-ink
+- ai/txt2img/flux-web-ui
+- ai/txt2img/hypic
+- ai/txt2img/magi-1
+
+Downloader (31 Des 2026):
+- ddownr : domain sumber tidak ada (p.oceansaver.in)
+- d4y : sumber membalas 410 (sudah ditutup)

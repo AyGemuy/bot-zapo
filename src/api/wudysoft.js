@@ -117,6 +117,12 @@ export const pickPrimary = f => {
 export const pickImage = f => IMAGE_PARAMS.find(p => f.params.includes(p)) ?? null;
 const isUrl = s => /^https?:\/\/\S+$/i.test(String(s ?? ""));
 
+// bukan isi unduhan: sampul, foto profil, logo, cuplikan
+const JUNK_KEY = /thumb|cover|avatar|profile|logo|preview|icon|banner|artwork|author|poster/i;
+
+// tautan halaman, bukan berkas
+const PAGE_KEY = /canonical|permalink|source_?url|^source$|webpage|page_?url/i;
+
 /** Kumpulkan URL media + teks dari JSON apa pun; `prefer` = kunci respons yang dikenal (didahulukan). */
 function harvest(data, prefer = []) {
   const urls = [];
@@ -187,8 +193,12 @@ function fieldsOf(body) {
     .map(([k, v]) => [human(k), short(String(v), 200)]);
 }
 
-const BAD_TEXT = /^(invalid request|something went wrong\b.{0,60}|message has error\b.{0,60}|no answer received|karakter tidak ditemukan\.?)$/i;
-const redact = s => String(s).replace(/\bsk-[\w-]{16,}/g, "sk-•••").replace(/\beyJ[\w-]{10,}\.[\w-]+\.[\w-]+/g, "•••");
+const BAD_TEXT = /^(invalid (request|prompt)\.?|something went wrong\b.{0,60}|message has error\b.{0,60}|server exception, please try again[\s\S]*|error occurred\.?|no answer received|no response( from ai)?\.?|tidak ada jawaban\.?|gagal (mengambil|mem-parsing|melanjutkan) (respons|response|karena)\b.{0,100}|getaddrinfo (ENOTFOUND|EAI_AGAIN)\b.{0,100}|.{0,80}deployment (could not be found|is currently unavailable)[\s\S]{0,200}|[\s\S]{0,40}copilot moved to a new app[\s\S]*|your image link:|karakter tidak ditemukan\.?)$/i;
+const redact = s =>
+  String(s)
+    .replace(/\bsk-[\w-]{16,}/g, "sk-•••")
+    .replace(/\b(ak|org)-[A-Za-z0-9]{8,}/g, "$1-•••")
+    .replace(/\beyJ[\w-]{10,}\.[\w-]+\.[\w-]+/g, "•••");
 
 /** Pesan error dari berbagai bentuk respons API: {status:false,error}, {success:false,message}, {error:{message}}, {status:"error"}. */
 export function errorOf(data) {
@@ -201,13 +211,14 @@ export function errorOf(data) {
     return x && typeof x === "object" && d < 3 ? text(x, d + 1) : x;
   };
   // sebagian endpoint membalas HTTP 200 berisi kegagalan dalam berbagai bentuk
+  if (typeof data.code === "string" && data.code.includes("showEmptyResult")) return "Sumber fitur ini sudah berubah (perlu diperbaiki di server)";
   const inner = data.result && typeof data.result === "object" ? data.result : null;
-  if (inner?.success === false) return String(text(inner.error) ?? text(inner.errors) ?? "API mengembalikan error");
+  if (inner?.success === false || /^(error|fail|failed)$/i.test(String(inner?.status ?? ""))) return redact(String(text(inner.error) ?? text(inner.errors) ?? text(inner.message) ?? "API mengembalikan error")).slice(0, 300);
   if (typeof data.result === "string" && /^Error\b\s*:/.test(data.result)) return data.result.slice(0, 300);
   // kalimat gagal yang dikirim di kolom jawaban, atau halaman web di dalam JSON
-  for (const v of [data.result, data.answer, data.result?.data, data.data?.reply]) {
+  for (const v of [data.result, data.answer, data.message, data.response, data.result?.data, data.result?.message, data.result?.text, data.data?.reply]) {
     if (typeof v !== "string") continue;
-    if (BAD_TEXT.test(v.trim())) return v.trim().slice(0, 300);
+    if (BAD_TEXT.test(v.trim())) return redact(v.trim()).slice(0, 300);
     if (/^\s*<(!doctype html|html[\s>])/i.test(v) && data.result === v) return "Server API membalas halaman web, bukan jawaban";
   }
   if (Number(data.code) >= 400 && Number(data.code) < 600 && (data.err || data.msg)) return String(data.msg || data.err).slice(0, 300);
@@ -223,7 +234,9 @@ export function errorOf(data) {
     const msg =
       text(data.error) ?? text(data.error_message) ?? text(data.message) ?? text(data.msg) ?? text(data.detail) ??
       (typeof data.result === "string" ? data.result : null);
-    return redact(String(msg || "API mengembalikan error")).slice(0, 300);
+    return /<(!doctype|html|head)\b/i.test(String(msg))
+      ? "Sumber menolak permintaan (halaman verifikasi)"
+      : redact(String(msg || "API mengembalikan error")).slice(0, 300);
   }
   const meta = /^(status|success|ok|code|status_?code|message_?id|mode|token|state|history)$/i;
   const blank = v => v == null || v === "" || (typeof v === "object" && Object.values(v).every(blank));
@@ -231,7 +244,7 @@ export function errorOf(data) {
 }
 
 /** Rahasia (token, state sesi, kunci) tidak boleh ikut tampil di chat. */
-const SECRET = /^(token|state|key_?used|api_?key|auth|authorization|cookies?|password|(access|refresh|id)_?token)$/i;
+const SECRET = /^(token|state|key_?used|api_?key|auth|authorization|cookies?|pass(_?word)?|(access|refresh|id)_?token)$/i;
 const scrub = (v, depth = 0) => {
   if (!v || typeof v !== "object" || depth > 6) return v;
   if (Array.isArray(v)) return v.map(x => scrub(x, depth + 1));
@@ -277,7 +290,7 @@ function checkResponse(res, f, needMedia) {
   }
   const bad = errorOf(data);
   if (bad) throw new Error(bad);
-  if (needMedia && !harvest(data?.result ?? data?.data ?? data).urls.length) throw new Error("Versi ini tidak mengembalikan media");
+  if (needMedia && !harvest(data?.result ?? data?.data ?? data).urls.some(u => !JUNK_KEY.test(u.key) && !PAGE_KEY.test(u.key))) throw new Error("Versi ini tidak mengembalikan media");
   return res;
 }
 /** Nama parameter yang diminta server, mis. "Parameter 'url' diperlukan". */
@@ -393,6 +406,9 @@ function oddText(data) {
     data?.generations?.[0]?.text, // ai-horde
     data?.candidates?.[0]?.raw_content, // cai
     data?.textContent, // aigirl, neko-mori
+    data?.finalText, // jeeves
+    data?.aiAnswer?.[0]?.answer, // mathful
+    data?.Data?.code && [data.Data.explanation, "```" + data.Data.code + "```"].filter(Boolean).join("\n\n"), // code-ai
     ...["text", "message", "body", "content"].map(k => data?.result?.ai_reply?.[k]), // romantic-ai
     Array.isArray(love) ? love.filter(m => m?.senderId).at(-1)?.body : null // love-scape
   ].find(v => typeof v === "string" && v.trim());
@@ -456,7 +472,9 @@ async function present(ctx, res, f, raw) {
   const body = scrub(data?.result ?? data?.data ?? data);
   const { urls, text } = harvest(body, f.resp);
   const caption = [f.title && `*${f.title}*`, text && short(text, 900)].filter(Boolean).join("\n");
-  const by = k => urls.filter(u => u.kind === k);
+  // downloader: bila ada media asli, sampul/foto profil/cuplikan tidak ikut dikirim
+  const real = String(f.id).startsWith("download/") ? urls.filter(u => !JUNK_KEY.test(u.key)) : urls;
+  const by = k => (real.some(u => u.kind !== "link") ? real : urls).filter(u => u.kind === k);
   const order = {
     image: ["image", "video", "audio"],
     video: ["video", "image", "audio"],
@@ -468,12 +486,13 @@ async function present(ctx, res, f, raw) {
     image: (u, i) => ctx.replyImage(u.url, i === 0 ? caption : "")
   };
   for (const kind of order) {
-    const items = by(kind).slice(0, kind === "image" ? 4 : 1);
+    const items = by(kind).slice(0, kind === "image" ? 4 : 3);
     let ok = 0;
     for (const [i, u] of items.entries()) {
       try {
         await send[kind](u, i);
         ok++;
+        if (kind !== "image") break; // video/audio: cukup satu, sisanya cadangan
       } catch {}
     }
     if (ok) {
@@ -540,6 +559,16 @@ export function invalidInput(f, params) {
     return `Action "${params.action}" tidak tersedia. Pilihan: ${actions.slice(0, 30).join(", ")}`;
   return null;
 }
+
+// versi downloader yang benar-benar menghasilkan berkas pada tes API (31 Des 2026)
+const WORKING = {
+  "download/facebook": [10],
+  "download/instagram": [38],
+  "download/pinterest": [18, 16],
+  "download/spotify": [8, 7, 6],
+  "download/save-tube": [3],
+  "download/soundcloud": [23]
+};
 
 /** Spesifikasi: { id, name, versions?, params, required, actions?, method?, primary, image } — dibuat generator. */
 export async function callApi(ctx, spec, { text: follow, session: resumed } = {}) {
@@ -620,7 +649,9 @@ export async function callApi(ctx, spec, { text: follow, session: resumed } = {}
   const question = params[primary];
   const explicit = /(^|\s)--(v|ver|version)\b/.test((ctx.args ?? []).join(" "));
   // downloader tanpa --v: coba versi terbaru, lalu mundur (maks 4) sampai ada media
-  const queue = download && !explicit && f.versions?.length ? [...f.versions].reverse().slice(0, 4) : [version];
+  const best = (WORKING[f.id] ?? []).filter(v => f.versions?.includes(v));
+  const queue =
+    download && !explicit && f.versions?.length ? [...new Set([...best, ...[...f.versions].reverse()])].slice(0, 4) : [version];
   const knownOf = ver => [...(routeOf(spec.id, ver)?.p ?? f.params), ...(talk?.state ? ["state"] : [])];
   const call = async (ver, extra) => {
     const fitted = { ...fitParams(params, routeOf(spec.id, ver), f), ...extra };

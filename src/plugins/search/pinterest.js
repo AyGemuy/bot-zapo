@@ -91,6 +91,20 @@ function parseFlags(input = "") {
     urlFromPrompt
   };
 }
+// unduh dari link: download/pinterest v18 & v16 terbukti memberi berkas (tes API 31 Des 2026), lalu cara lama
+async function downloadPin(url) {
+  const base = app.config?.api?.wudysoft;
+  for (const v of ["v18", "v16"]) {
+    try {
+      const { data } = await axios.get(`${base}/api/download/pinterest/${v}`, { params: { url }, timeout: 3e4 });
+      const file = Array.isArray(data?.result) ? data.result.find(x => x?.url) : null;
+      if (file) return { type: file.type, media_urls: [{ url: file.url }], title: data.title };
+    } catch {}
+  }
+  const { data } = await axios.post(API_URL, { action: "download", url }, { timeout: 3e4 });
+  return data?.status ? data.result : null;
+}
+
 export default {
   name: "pinterest",
   aliases: ["pin", "pinsearch", "pinterestsearch"],
@@ -117,25 +131,12 @@ export default {
       const limit = Number(flags.limit) || 8;
       if (pinUrl) {
         await ctx.react("⏳");
-        const { data } = await axios.post(
-          API_URL,
-          {
-            action: "download",
-            url: pinUrl
-          },
-          {
-            headers: {
-              "Content-Type": "application/json",
-              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-            },
-            timeout: 3e4
-          }
-        );
-        if (!data || !data.status || !data.result) {
+        const data = await downloadPin(pinUrl);
+        if (!data) {
           await ctx.react("❌");
           return ctx.fail("Gagal mengunduh media dari link Pinterest tersebut.");
         }
-        const res = data.result;
+        const res = data;
         const mediaUrl = res.media_urls?.[0]?.url || res.media_urls?.[1]?.url;
         const isVideo = res.type === "video" || /mp4|video/i.test(mediaUrl || "");
         const captionText = `–  *P I N T E R E S T*

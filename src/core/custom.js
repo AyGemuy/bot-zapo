@@ -1277,7 +1277,7 @@ const SOCKET_FIELDS = {
   maxAttempts: [1, 10],
   retryDelayMs: [100, 10000]
 };
-const DEVICE_BROWSERS = ["auto", "Chrome", "Firefox", "Edge", "Safari", "Opera", "Desktop"];
+const DEVICE_BROWSERS = ["auto", "Chrome", "Firefox", "Edge", "Safari", "Opera", "Desktop", "Android"]; // Android = payload login Android (View Once)
 function getConnection() {
   const c = store().connection || {};
   const bs = app.config?.socket ?? {};

@@ -465,7 +465,7 @@ function connectionCard() {
       <label class="field"><span>VERSI OS</span><input id="cnOsv" value="${esc(CN.device.osVersion)}"></label></div>
       <div class="row" style="gap:12px;flex-wrap:wrap">${Object.keys(CN_LABELS).map(k => `<label class="field"><span>${CN_LABELS[k]}</span><input type="number" data-cn="${k}" min="${lim[k][0]}" max="${lim[k][1]}" value="${CN.socket[k] ?? ""}" placeholder="bawaan zapo"></label>`).join("")}</div>
       <label class="row small" style="gap:10px;margin:12px 0"><span class="sw"><input type="checkbox" id="cnOnline" ${CN.socket.markOnline ? "checked" : ""}><span></span></span>Tandai online saat tersambung</label>
-      <div class="mut small" style="margin-bottom:10px">Kosongkan angka untuk memakai bawaan zapo-js. Ganti identitas perangkat tidak memutus sesi yang sudah tertaut; baru berlaku untuk pairing berikutnya.</div>
+      <div class="mut small" style="margin-bottom:10px">Kosongkan angka untuk memakai bawaan zapo-js. Ganti identitas perangkat tidak memutus sesi yang sudah tertaut; baru berlaku untuk pairing berikutnya. Pilih browser Android agar View Once diterima (berlaku setelah restart, tanpa pairing ulang; cadangkan session dulu).</div>
       <button class="btn pri" id="cnSave">Simpan</button>`
   });
 }

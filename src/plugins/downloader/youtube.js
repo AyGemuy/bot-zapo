@@ -1,14 +1,15 @@
-import axios from "axios";
+import { getYoutube, firstAlive } from "@/api/youtube.js";
 const VALID_FMT = ["mp4", "mp3", "m4a", "webm"];
 const VALID_VID_Q = ["1080", "720", "480", "360", "240", "144"];
 export default {
   name: "ytdl",
-  aliases: ["yt", "youtube"],
+  aliases: ["yt", "youtube", "savetube", "stube", "savetubedl", "st"],
   description: "Download YouTube dengan format & kualitas spesifik via CTA",
   category: "Downloader",
   async execute({ sock, ctx, msg, app }) {
     const rawArgs = ctx.args || [];
-    const url = rawArgs.find(arg => /https?:\/\/(www\.)?(youtube\.com|youtu\.be)/i.test(arg)) || "";
+    const url = rawArgs.find(arg => /https?:\/\/(www\.|m\.|music\.)?(youtube\.com|youtu\.be)\//i.test(arg))
+      || /https?:\/\/(www\.|m\.|music\.)?(youtube\.com|youtu\.be)\/\S+/i.exec(ctx.quoted?.text || "")?.[0] || "";
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • YouTube Downloader`;
@@ -32,85 +33,43 @@ Silakan masukkan tautan video YouTube yang valid.
     }
     try {
       await ctx.react("⏳");
-      const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/youtube/v78`, {
-        url,
-        format: reqFormat || null,
-        quality: reqQuality || null
-      });
-      const data = res.data?.data;
-      if (!data) {
-        await ctx.react("❌");
-        return ctx.fail("Gagal memproses video YouTube dari server.");
-      }
+      const data = await getYoutube(url);
       if (reqFormat || reqQuality) {
         const isAudio = reqFormat === "mp3" || reqFormat === "m4a";
         if (isAudio) {
-          const audioUrl = data.selected?.downloadUrl || data.availableAudios?.[0]?.downloadUrl;
-          await ctx.send.to(
-            ctx.id,
-            {
-              audio: {
-                url: audioUrl
-              },
-              mimetype: "audio/mp4",
-              fileName: `${data.title}.mp3`
-            },
-            {
-              quoted: msg
-            }
-          );
+          const audio = await firstAlive(data.audios);
+          await ctx.send.to(ctx.id, { audio: { url: audio.url }, mimetype: "audio/mpeg", fileName: `${data.title}.mp3` }, { quoted: msg });
         } else {
-          const videoUrl = data.selected?.downloadUrl || data.availableVideos?.[0]?.downloadUrl;
-          const directCaption = `–  *Y O U T U B E*
+          const video = await firstAlive(data.videos, Number(reqQuality) || 0);
+          const caption = `–  *Y O U T U B E*
 
 ┌  ◦  *Title* : ${data.title}
-└  ◦  *Quality* : ${data.selected?.quality || reqQuality || "Default"}`;
-          await ctx.send.to(
-            ctx.id,
-            {
-              video: {
-                url: videoUrl
-              },
-              caption: directCaption
-            },
-            {
-              quoted: msg
-            }
-          );
+└  ◦  *Quality* : ${video.q ? `${video.q}p` : "Default"}`;
+          await ctx.send.to(ctx.id, { video: { url: video.url }, caption }, { quoted: msg });
         }
         await ctx.react("✅");
         return;
       }
-      const videoRows = (data.availableVideos || []).slice(0, 6).map(v => ({
-        title: `[ Video ${v.quality} ]`,
-        id: `${prefix}ytdl ${url} mp4 ${v.quality.replace(/p$/i, "")}`,
-        description: `Size: ${v.size || "-"} | Audio: ${v.hasAudio ? "ON" : "OFF"}`
-      }));
-      const audioRows = [
-        {
-          title: "[ Audio MP3 ]",
-          id: `${prefix}ytdl ${url} mp3`,
-          description: "Format audio MP3 128-320kbps"
-        },
-        {
-          title: "[ Audio M4A ]",
-          id: `${prefix}ytdl ${url} m4a`,
-          description: "Format audio M4A original"
-        }
-      ];
+      const qualities = [...new Set(data.videos.map(v => v.q).filter(Boolean))].sort((a, b) => b - a).slice(0, 6);
+      const videoRows = qualities.map(q => ({ title: `[ Video ${q}p ]`, id: `${prefix}ytdl ${url} mp4 ${q}`, description: "MP4" }));
+      const audioRows = data.audios.length ? [{ title: "[ Audio MP3 ]", id: `${prefix}ytdl ${url} mp3`, description: "Format audio MP3" }] : [];
+      const sections = [
+        videoRows.length && { title: "Video", rows: videoRows },
+        audioRows.length && { title: "Audio", rows: audioRows }
+      ].filter(Boolean);
       const bodyText = `–  *Y O U T U B E*
 
 *${data.title}*
-Durasi ${data.duration || "-"}`;
-      await ctx.send.cta(bodyText, botFooter, [{ name: "single_select", buttonParamsJson: JSON.stringify({ title: "Pilih format", sections: [{ title: "Video", rows: videoRows }, { title: "Audio", rows: audioRows }] }) }], {
-        media: data.thumbnail || null,
+Durasi ${data.duration}`;
+      await ctx.send.cta(bodyText, botFooter, [{ name: "single_select", buttonParamsJson: JSON.stringify({ title: "Pilih format", sections }) }], {
+        media: data.thumbnail,
         quoted: msg
       });
       await ctx.react("✅");
     } catch (e) {
-      console.error("[YTDL ERROR]:", e);
+      console.error("[YTDL ERROR]:", e.message);
       await ctx.react("❌");
-      ctx.fail(`Error: ${e.message}`);
+      ctx.fail(`Gagal: ${e.message}`);
     }
   }
 };

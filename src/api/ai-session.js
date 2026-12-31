@@ -107,7 +107,9 @@ const transcript = history => {
 };
 
 // id sesinya diterima server tetapi percakapan tidak berlanjut (hasil tes) → selalu pakai riwayat
-const NO_REF = new Set(["ai/ease-mate", "ai/yollo", "ai/aiapp"]);
+const NO_REF = new Set(
+  ["ease-mate", "yollo", "aiapp", "atomesus", "asynt-ai", "sahabat-ai", "template", "unlimitedai-chat"].map(n => "ai/" + n)
+);
 
 /** Tambahkan konteks ke parameter yang akan dikirim. Id dari server diutamakan; kalau tidak ada, riwayat disisipkan. */
 export function withHistory(sent, session, main, known) {

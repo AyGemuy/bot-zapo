@@ -82,10 +82,18 @@ const slug = s =>
 const wanted = new Map();
 for (const f of catalog) wanted.set(slug(f.name), (wanted.get(slug(f.name)) ?? 0) + 1);
 
+// fitur yang sudah dinonaktifkan (API mati) tidak dibuat ulang
+const off = new Set(
+  walk(path.resolve("scripts/plugin-nonaktif"))
+    .filter(f => f.endsWith(".js"))
+    .map(f => /const API = \{"id":"([^"]+)"/.exec(fs.readFileSync(f, "utf8"))?.[1])
+    .filter(Boolean)
+);
+
 let made = 0,
   shown = 0,
   skipped = 0;
-for (const f of catalog.filter(x => !x.covered && !x.required.some(r => NEEDS_SECRET.test(r)))) {
+for (const f of catalog.filter(x => !x.covered && !off.has(x.id) && !x.required.some(r => NEEDS_SECRET.test(r)))) {
   let name = slug(f.name);
   if (wanted.get(name) > 1 || taken.has(name)) name = `${slug(f.cat)}-${name}`;
   if (taken.has(name) || !name) {

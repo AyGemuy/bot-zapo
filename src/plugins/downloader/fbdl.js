@@ -48,6 +48,22 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
     }
   }
 }
+// v10 terbukti mengembalikan video (tes API 31 Des 2026); v4 sebagai cadangan
+async function fetchFacebook(base, url) {
+  const get = async v => (await axios.get(`${base}/api/download/facebook/${v}`, { params: { url }, timeout: 45e3 })).data;
+  try {
+    const raw = await get("v10");
+    const files = (Array.isArray(raw?.url) ? raw.url : []).filter(x => x?.url);
+    if (files.length)
+      return {
+        text: "",
+        downloads: files.map(x => ({ link: x.url, quality: x.subname || x.name, downloadText: x.type || x.ext }))
+      };
+  } catch {}
+  const res = await get("v4");
+  return res?.data || res?.result || res;
+}
+
 export default {
   name: "facebook",
   aliases: ["fb", "fbdl", "facebookdl"],
@@ -70,13 +86,7 @@ Silakan masukkan tautan postingan Facebook yang ingin diunduh.
     const targetChat = ctx.id || ctx.chat;
     try {
       await ctx.react("⏳");
-      const res = await axios.get(`${app.config?.api?.wudysoft}/api/download/facebook/v4`, {
-        params: {
-          url
-        },
-        timeout: 45e3
-      });
-      const data = res.data?.data || res.data?.result || res.data;
+      const data = await fetchFacebook(app.config?.api?.wudysoft, url);
       if (!data || (!data.downloads && !data.image)) {
         await ctx.react("❌");
         return ctx.fail("Gagal mengambil data media Facebook. Pastikan postingan bersifat publik.");

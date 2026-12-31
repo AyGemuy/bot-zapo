@@ -25,6 +25,8 @@ import { newId } from "@/helper/utils/wa.js";
 
 import { autobind } from "@/helper/autobind.js";
 import { sqliteDriver } from "@/db/sqlite.js";
+import { useAndroidLogin } from "@/client/wa/android-login.js";
+import { markWithheld } from "@/client/viewonce.js";
 // Fasad "sock" di atas WaClient (zapo-js).
 
 /* ---------------- store ---------------- */
@@ -143,6 +145,14 @@ class SocketService {
       },
       logger || createNoopLogger()
     );
+    if (app.config?.device?.browser === "Android") {
+      useAndroidLogin(client);
+      (logger || console).warn?.("[wa] login sebagai Android aktif (agar View Once diterima)");
+    }
+    // View Once yang ditahan server → dicatat supaya .rvo bisa menjelaskan sebabnya
+    client.on("message_unavailable", e => {
+      if (e?.kind === "view_once") markWithheld(e.key?.id);
+    });
     client.ignoreKey(({ remoteJid }) => isBroadcastJid(remoteJid ?? "") || isNewsletterJid(remoteJid ?? ""));
     const sock = new WaSocket(client, { logger, sessionId, store });
     if (!messages.getClient()) messages.setClient(client);

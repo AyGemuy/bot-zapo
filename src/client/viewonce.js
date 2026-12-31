@@ -12,6 +12,15 @@ const MAKE_FIELDS = ["imageMessage", "videoMessage", "ptvMessage", "audioMessage
 
 const isObj = v => v && typeof v === "object" && !Array.isArray(v) && !Buffer.isBuffer(v);
 
+// id View Once yang isinya tidak dikirim server ke perangkat ini
+const withheld = new Set();
+function markWithheld(id) {
+  if (!id) return;
+  withheld.add(id);
+  if (withheld.size > 500) withheld.delete(withheld.values().next().value);
+}
+const isWithheld = id => withheld.has(id);
+
 /** Buka semua pembungkus sambil mencatat apakah ada pembungkus View Once. */
 function walk(message) {
   let cur = message;
@@ -136,4 +145,4 @@ function wrap(message) {
 
 const supportsViewOnce = message => Boolean(wrap(message).ok);
 
-export { inspect, isViewOnce, read, download, toContent, wrap, supportsViewOnce, walk };
+export { markWithheld, isWithheld, inspect, isViewOnce, read, download, toContent, wrap, supportsViewOnce, walk };
