@@ -80,8 +80,13 @@ function catCmd(c) {
 }
 
 /** Bangun tema+font efektif untuk menu (override khusus menu, atau ikut tema/font global). */
-function resolveStyle(cfg = custom.getMenu()) {
-  let th = (cfg.theme && custom.themeById(cfg.theme)) || custom.activeTheme();
+function resolveStyle(cfg = custom.getMenu(), category = null) {
+  // tema per kategori (Pengaturan › Tema per kategori) dipakai untuk menu kategori itu
+  const catTheme = category ? custom.getStyle().categoryThemes?.[category] : null;
+  let th =
+    (cfg.theme && custom.themeById(cfg.theme)) ||
+    (catTheme && custom.themeById(catTheme)) ||
+    custom.activeTheme();
   // pratinjau realtime: tema yang sedang diedit (belum disimpan) menggantikan tema bersangkutan
   if (cfg.__themeDraft && cfg.__themeDraft.id === th.id) th = { ...th, ...cfg.__themeDraft };
   const font = style.FONT_IDS.includes(cfg.font) ? cfg.font : custom.getStyle().font;
@@ -484,7 +489,7 @@ function composeMenu({
   prefix = ".",
   variant = null
 }) {
-  const { th, font, sty } = resolveStyle(cfg);
+  const { th, font, sty } = resolveStyle(cfg, kind === "all" ? cat || null : null);
   const user = ctxLike.user,
     bot = botInfo();
   const names = Object.keys(cats); // sudah diurutkan loader ("Tidak Diketahui" terakhir)
@@ -676,7 +681,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   } catch {}
   const mc = composeMenu({ kind, cat, cats, ctxLike: { user }, cfg, prefix, variant: pickVariant(cfg) });
   function sty(t) {
-    return resolveStyle(cfg).sty(t);
+    return resolveStyle(cfg, kind === "all" ? cat || null : null).sty(t);
   }
   const quoted =
     typeof quotedMod.metaQuoted === "function"

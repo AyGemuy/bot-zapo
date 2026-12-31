@@ -2,6 +2,7 @@ import axios from "axios";
 
 import { formatNumber } from "@/helper/utils/util.js";
 
+const API_V4 = `${app.config?.api?.wudysoft}/api/download/mediafire/v4`;
 const API_V3 = `${app.config?.api?.wudysoft}/api/download/mediafire/v3`;
 const API_V2 = `${app.config?.api?.wudysoft}/api/download/mediafire/v2`;
 
@@ -13,6 +14,29 @@ function formatBytes(bytes) {
   return `${(bytes / 1024 ** i).toFixed(2)} ${sizes[i]}`;
 }
 async function fetchMediafire(targetUrl) {
+  // v4 = versi yang masih hidup (v2/v3 sudah 500 di tes API 31 Des 2026); balasannya { name, link }
+  try {
+    const res = await axios.get(API_V4, {
+      params: {
+        url: targetUrl
+      },
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+      },
+      timeout: 35e3
+    });
+    if (res.data?.link) {
+      return {
+        type: "file",
+        name: res.data.name || "mediafire_file",
+        download: res.data.link,
+        size: res.data.size || "Tidak diketahui",
+        mimetype: res.data.mimetype || "application/octet-stream"
+      };
+    }
+  } catch (e) {
+    console.warn("[MediaFire v4 Error, mencoba v3...]", e?.message);
+  }
   try {
     const res = await axios.get(API_V3, {
       params: {

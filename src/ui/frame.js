@@ -183,7 +183,7 @@ function compose(style, { icon, title, body, status }, { name = "Bot", footer = 
   if (LAYOUTS[style]) return LAYOUTS[style](mark, title, content) + RAILS;
   if (style === "plain")
     return status ? `${icon} ${content}` : `${icon ? icon + " " : ""}*${title}*\n\n${content}`.trim();
-  if (style === "modern") return `${mark} *${title}*\n${content}`.trim();
+  if (style === "modern") return `${mark} *${title}*${content ? "\n\n" + content : ""}`.trim();
   // pong
   // tanpa "© bot" otomatis: watermark cukup dari footer pesan (menghindari tanda ganda)
   return `${mark} ${smallCaps(title)}${content ? "\n\n" + content : ""}`;

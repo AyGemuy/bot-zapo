@@ -1,7 +1,7 @@
 import * as custom from "@/core/custom.js";
 import * as template from "@/ui/template.js";
 import { isRich, setRich } from "@/ui/rich-reply.js";
-import { getOffer, setOffer } from "@/ui/offer.js";
+import { OFFER_PRESETS, getOffer, setOffer } from "@/ui/offer.js";
 import { FORMATS, getFormat, setFormat } from "@/ui/button-format.js";
 
 // .tema — SATU daftar pilihan untuk tampilan seluruh bot (juga bisa dari dashboard › Tampilan)
@@ -10,6 +10,7 @@ import { FORMATS, getFormat, setFormat } from "@/ui/button-format.js";
 //   .tema garis|pesan|menu|font <id>   → ubah satu bagian saja
 //   .tema rich on|off
 //   .tema offer on|off|menu|semua  ·  .tema offer teks|kode|url|hari <isi>
+//   .tema offer gaya <kawai|cool|neon|minimal|custom>  → preset label penawaran
 const PACKS = {
   pong: ["Pong (bawaan)", "classic", "pong", "kotak", "normal"],
   minimal: ["Minimal", "minimal", "plain", "minimal", "normal"],
@@ -67,6 +68,7 @@ export default {
   aliases: ["setstyle", "settema", "setfont", "gayateks", "setgaya", "gaya"],
   description: "Pilih tema/gaya tampilan seluruh bot lewat satu daftar",
   category: "Owner",
+  select: true,
   owner: true,
   example: ".tema | .tema paket neon | .tema pesan modern",
   async execute({ ctx }) {
@@ -104,6 +106,27 @@ export default {
       if (key === "offer" && value) {
         const rest = (ctx.args || []).slice(2).join(" ").trim();
         const field = { teks: "text", kode: "code", url: "url", hari: "days" }[value];
+        // .tema offer gaya kawai  ·  .tema offer gaya custom
+        if (value === "gaya") {
+          const preset = String(rest || "").toLowerCase();
+          if (!preset) {
+            const o0 = getOffer();
+            return ctx.pickList(
+              "Gaya label offer",
+              Object.entries(OFFER_PRESETS).map(([id, p]) => ({
+                title: `${o0.preset === id ? "✓ " : ""}${p.label}`.slice(0, 24),
+                description: `${p.text || "tulis sendiri"} · ${p.desc}`.slice(0, 72),
+                id: `${ctx.prefix || "."}tema offer gaya ${id}`
+              })),
+              { body: "*Pilih gaya offer*\n\nTeks & kode ikut preset; pilih *Kustom* untuk menulis sendiri.", button: "Gaya offer" }
+            );
+          }
+          if (!OFFER_PRESETS[preset]) return ctx.fail(`Gaya tidak ada. Pilih: ${Object.keys(OFFER_PRESETS).join(" · ")}`);
+          const o1 = setOffer({ preset, on: true });
+          return ctx.ok(
+            `Gaya offer: *${OFFER_PRESETS[o1.preset].label}*\nTeks: ${o1.text}\nKode: ${o1.code}\n\nUbah manual: ${ctx.prefix || "."}tema offer teks <isi>`
+          );
+        }
         if (value === "on" || value === "off") setOffer({ on: value === "on" });
         else if (value === "menu" || value === "semua") setOffer({ on: true, scope: value });
         else if (field && rest) {
@@ -149,10 +172,12 @@ export default {
       },
       {
         title: "Label Offer",
+        highlight_label: "Kawai · Cool",
         rows: [
           row("Offer ON (menu)", "offer menu", "label penawaran di menu"),
           row("Offer ON (semua)", "offer semua", "di menu & semua pesan bertombol"),
-          row("Offer OFF", "offer off", "tanpa label penawaran")
+          row("Offer OFF", "offer off", "tanpa label penawaran"),
+          row("Gaya offer", "offer gaya", "kawai · cool · neon · minimal · kustom")
         ]
       },
       {

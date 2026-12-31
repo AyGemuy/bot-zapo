@@ -1,5 +1,92 @@
 # Changelog
 
+## Template kustom penuh, gaya offer, fake quote kustom (31 Des 2026)
+
+- **Template menu bisa dibuat sendiri.** `src/ui/template-pack.js` sekarang menyimpan paket kustom di `app.db.custom.packs`: `savePack` (setelan tertentu), `saveCurrentPack` (menyimpan tampilan yang sedang aktif), `deletePack` (bawaan dilindungi, 403), `customPacks`, dan `allPacks` yang menggabungkan 47 template bawaan (× 72 bentuk) + milik sendiri. Resolusi `resolvePack`, `randomPack`, `.setmenu`, `.setmenu bentuk`, dan acak-semua otomatis ikut membaca template kustom.
+- Perintah baru: `.setmenu paket simpan <id> [nama]`, `.setmenu paket hapus <id>`, `.setmenu paket saya` (tombol pilihan), dan `.setmenu` menampilkan bagian *Template kustom* beserta jumlah tersimpan.
+- **Gaya offer (label penawaran)** di `src/ui/offer.js`: preset `kawai` (🌸), `cool` (⚡), `neon` (✦), `minimal`, dan `custom`. Preset mengisi teks + kode otomatis; teks sendiri tidak ditimpa. Placeholder `{name}`, `{code}`, `{link}`. Perintah: `.tema offer gaya [preset]` (tombol pilihan bila tanpa argumen), selain `.tema offer on|off|menu|semua|teks|kode|url|hari` yang sudah ada.
+- **Fake quote kustom penuh** (`.setquote` dirombak): mode `normal|fake|random`, `.setquote list`, `.setquote tambah Nama | jenis | teks`, `.setquote ubah <id> <kolom> <nilai>` untuk `nama jenis nomor teks ext thumb media jam tanggal forward viewonce aktif`, `.setquote hapus <id>`, dan `.setquote uji [id]` yang mengirim contoh kutipan sungguhan di chat. Jam + tanggal mengatur `messageTimestamp` kutipan (tanggal lampau didukung), `forward` menambah penanda diteruskan, `viewonce` membungkus `viewOnceMessageV2`, `media` mengisi gambar/video kutipan, dan thumbnail URL ikut dipanaskan (`warmFakeThumbs` juga memanaskan `media`).
+- **Dashboard › Tampilan**: kartu baru *Gaya Offer* (pilihan preset, teks, kode, URL, masa berlaku, pratinjau label hidup) dan *Template Kustom* (simpan tampilan sekarang, daftar template saya, Lihat + Pakai + hapus, daftar template bawaan dengan pratinjau menu asli). Kartu *Reply / Quote* dirombak: daftar ringkas + editor detail (nama, nomor, jenis, teks, jam, tanggal, ekstensi, URL media, diteruskan, sekali lihat) dan **pratinjau balon kutipan WhatsApp** yang ikut berubah saat diketik.
+- Endpoint web baru: `POST /api/custom/offer`, `POST /api/custom/pack/custom` (dengan `current: true` untuk menyimpan tampilan aktif), `DELETE /api/custom/pack/custom/:id`; `/api/custom` mengirim `offer` + `offerPresets`, `/api/custom/pack` mengirim `mine` dan penanda `custom` per paket.
+- Diuji: simpan/terapkan/hapus template kustom, preset offer, CRUD fake quote + `.setquote uji`, dan render dashboard (47 template terbaca, pratinjau label & kutipan hidup, tanpa error konsol). Semua berkas lolos pemeriksaan sintaks.
+
+## Kartu gambar tanpa sharp + .kartu (31 Des 2026)
+
+- `src/ui/card-image.js` baru: render kartu PNG dengan jimp (latar gradasi, bingkai accent bersudut membulat, judul 32px, isi 16px rata kiri, footer tengah), lalu diperkecil ke JPEG lewat ffmpeg bila tersedia (`shrink`, best-effort 8 detik, gagal = tetap PNG).
+- Tema siap pakai: emerald, sky, sunset, violet, mono, gold — accent/bg1/bg2/ink bisa ditimpa per pemanggilan.
+- `rich-info.js` dapat pintu `sendCardImage(ctx, spec, { theme, caption, buttons, sections })` dan opsi `richOrText(..., { card: true })`: kalau layar rich/HTML ditolak penerima, isi dikirim sebagai kartu gambar sebelum jatuh ke teks biasa.
+- Plugin baru `src/plugins/tools/card.js` → `.kartu`, `.card`, `.krt`: `.kartu` tanpa teks membuka pilihan tema, `.kartu Judul | isi` langsung membuat kartu, `.kartu sky Judul | isi` memilih tema, dan membalas teks lalu `.kartu Judul` memakai teks kutipan sebagai isi.
+- `.sc kartu [tema]` sekarang mengirim kartu gambar (bukan hanya layar HTML) dengan tombol ganti tema; layar HTML dipindah ke `.sc html`. Demo "Kartu" masuk ke daftar demo beranda `.sc`.
+- Tanpa dependensi baru: jimp sudah ada, ffmpeg dipakai bila terpasang di server (opsional).
+
+
+## Rich builder lengkap + .sc ala repo hub SUKUNA MD (31 Des 2026)
+
+- `src/ui/rich-info.js` jadi rich builder penuh: `buildRich` menerima `image`/`hero`, `html` (string atau objek tab), `htmlTitle`, `htmlUrl`, `trustedSources`, `links`, `copy` (salin ke papan klip), `suggest`, `tip`, `footer`, plus `tables`/`codes` berbentuk array.
+- Tiga pintu kirim: `richReport` (rich saja, true/false), `richOrText` (rich lalu otomatis teks rapi bila gagal), `richWithButtons` (rich + tombol pilihan dalam satu panggilan).
+- Utilitas baru: `specToText` (spesifikasi → teks WhatsApp), `htmlToPlainText` (layar HTML → teks), dan `htmlCard({ title, text, footer, accent, bg1, bg2 })` untuk kartu HTML bertema bergaya premium.
+- `.sc` kini pusat repo lengkap seperti repo hub SUKUNA MD: tampilan `owner` (info owner & kontak), `deploy` (tutorial pasang 7 langkah + blok perintah), `pairs` (nomor bot, kode pairing, halaman /pairing & dashboard), `support` (channel resmi dengan konteks diteruskan), `link` (repo, clone, package.json mentah, issue), `kartu` (demo kartu HTML), dan `home` (statistik GitHub + commit/rilis + bahasa + info bot).
+- Setiap tampilan membawa tombol pilihan "Repo Hub" dan tombol CTA GitHub; beranda menambahkan bagian demo fitur (poll, quiz, sticker pack, lottie, AI, premium, rich, widget, bloks, view once) dalam satu daftar.
+- Semua tampilan punya cadangan teks, jadi tetap terbaca walau layar rich/HTML tidak didukung penerima.
+
+
+## Tombol pilihan (single_select) + web sinkron (31 Des 2026)
+
+- `ctx.pickList` (serialize.js) dirombak: menerima `sections` sendiri atau daftar `rows`/`o.rows`, otomatis membagi ke beberapa bagian (8 baris per bagian, maks 10), label & id dipotong rapi, dan **fallback teks bernomor** bila WhatsApp menolak tombol.
+- `runSub` (core/magic.js): semua plugin dengan sub-perintah kini menampilkan tombol pilihan, bukan tabel teks — id tombol sudah berisi perintah lengkap (`.<cmd> <sub>`).
+- Plugin yang mendapat menu pilihan baru: `.mute` (Mute/Unmute/Status), `.slowmode` (5 detik–5 menit/Matikan), `.lockdown` (Aktifkan/Matikan/Status), `.settemplate` (semua gaya balasan), `.usermenu` + `.pilihuser` (profil, cek nomor, username, saran username, blokir, buka blokir, daftar blokir, laporkan), dan `.aimenu` / `.aipilih` (daftar fitur kategori AI, dikelompokkan per huruf, bisa dicari `.aimenu <kata>`).
+- Plugin yang sudah punya pilihan diberi penanda `select: true` supaya terbaca dashboard: setgroup, setmenu, tema (setstyle), btntype, respon, minigame, richx.
+- Web sinkron dengan data bot: `/api/commands` mengirim `select` per perintah + jumlah `selects`, `/api/features` (kategori) juga mengirim `select`. Halaman Perintah menampilkan badge *pilih*, filter "Punya pilihan", dan halaman Fitur menampilkan badge *pilih* pada perintah ber-tombol pilihan. Semua angka dan daftar tetap dibaca langsung dari loader (bukan data statis).
+
+
+## Sumber GitHub langsung + rantai kutipan (31 Des 2026)
+
+- `src/api/github-source.js` (baru): `fetchSource({ repo, file, refs, validate })` mengambil berkas **asli dari GitHub** (raw.githubusercontent.com) dengan mirror CDN (jsDelivr, raw.githack) sebagai cadangan, lengkap dengan `ref`, `sha256`, `bytes`, dan host sumber.
+- `.ping`: `speedtest.py` kini diambil langsung dari GitHub `sivel/speedtest-cli` (cabang master → main), disaring isinya (`class Speedtest` + `speedtest.net`), disimpan dengan meta `sha256`/versi dan diperbarui otomatis tiap 7 hari; bila unduhan gagal, cache lama tetap dipakai dan dicatat di keluaran. Jalankan dengan `python3` (fallback `python`), `--share` dulu lalu otomatis ulang tanpa `--share` bila server menolak unggah hasil; hasil palsu (0 Mbps / ping ekstrem) ditolak dan tidak di-cache. Flag baru: `.ping --src` (info skrip) dan `.ping --speed`.
+- `.sc`: detail repo diambil dari GitHub API lebih lengkap — tabel Repo (cabang, bahasa, lisensi, ukuran, dibuat, diperbarui), Statistik (star, fork, watcher, issue, topik), Rilis & commit (versi lokal package.json, tag rilis, commit terakhir + waktu + penulis), rincian Bahasa, dan tabel Bot (nama, Node, plugin, perintah, kategori). Tautan: repo, `package.json` raw, issue.
+- `.q` (get quoted nested): rantai kutipan sekarang dimulai dari level 1 (pesan yang dibalas) dan menelusuri semua level bersarang sampai 8 tingkat. `.q` = level 1, `.q 2` = level 2, `.q all` = teruskan semuanya (dengan ringkasan jumlah), `.q list` = daftar rantai dalam tabel rich. Bila sebuah level tidak bisa diteruskan, isinya dikirim sebagai ringkasan teks (tipe, pengirim, isi), dan label tipe memakai istilah Indonesia (teks, gambar, video, voice note, dll.).
+
+
+## Unified response rich + layar HTML (31 Des 2026)
+
+- `src/ui/rich-info.js` (baru): satu pintu balasan rich — `richReport(ctx, { title, text, tables, code, images, html, links, copy, suggest, tip, footer })`. Selalu memakai format **unified response** (`native: false`, `unifiedResponse` + `botMetadata` + signature, kirim lewat relay) sehingga tidak ada submessage native dan tidak muncul banner verifikasi unduhan. Gagal kirim → `false`, pemanggil memakai teks cadangan.
+- `.ping` & `.sc`: tetap unified response rich, sekarang lewat `richReport` (tabel per bagian, blok kode, tautan GitHub, tip, footer) — bentuk kirim dan fallback teksnya seragam.
+- Fitur lain yang cocok ikut jadi rich: `.runtime` (tabel runtime), `.reptop` & `.rep` (papan peringkat + kartu reputasi), `.note list` / `.note find` (tabel catatan), `.diary list` / `.diary <user>` (tabel whitelist + grafik jam aktif). Semua punya fallback teks lama.
+- `.airich html` & `.airich htmltabs` (baru): contoh layar HTML di dalam bubble rich (`addHtml` / `addRichHtml` tab), cocok untuk kartu bergaya web.
+- `richReport` menerima `{ native: true }` bila suatu saat ingin kembali ke format submessage native.
+
+
+## Sesi game/AI, tombol datar, helper input (31 Des 2026, lanjutan)
+
+- `src/plugins/auto/game-session.js` (baru): balasan ke pesan game lama yang sesinya sudah tidak aktif dijawab "Sesi game *X* di chat ini sudah berakhir" + tombol Mulai Lagi / Game Lain / Menu. Berlaku untuk semua Game & RPG tanpa mengubah plugin masing-masing (deteksi judul pesan, cek `app.db.<game>[chatId]`, lewati bila sesi masih hidup atau teksnya perintah).
+- `src/plugins/auto/ai-session.js`: balasan ke pesan AI yang **bukan** pesan terakhir ditandai `stale`.
+- `src/api/wudysoft.js`: jawaban AI tanpa judul fitur (mis. "Loqal") dan tanpa pesan bantuan tetap; petunjuk "balas pesan AI terbaru" hanya muncul saat membalas pesan lama.
+- `src/ui/buttons.js`: `{ name: "" }` di awal daftar tombol = paksa susunan **mendatar** (datar/sejajar); juga bisa ditulis `datar` / `flat` pada `.button`. Dulu bentuk ini melempar galat "Format tombol tidak dikenal".
+- `src/core/handler.js`: galat validasi `needs`/`args` tampil rapi lewat `ctx.usage` — sebab dan `_Contoh:_` dipisah baris, bukan menempel di satu kalimat.
+- `src/ui/brand.js`: teks pesan sistem (owner, premium, limit, admin, botAdmin, banned, maintenance, error, dll.) memakai judul tebal modern, bukan huruf berjarak.
+
+
+## Tampilan modern + perapian teks (31 Des 2026)
+
+- `src/ui/tidy-text.js` (baru): perapian akhir semua teks keluar — tab → spasi, spasi ujung baris dibuang, baris kosong maksimal satu, markdown asing (`**tebal**`, `__miring__`, `~~coret~~`, `## judul`, `- butir`) diubah ke syntax WhatsApp (`*_~`, `▸`), dan bingkai `┌ │ └` diratakan jadi `┌  ◦  `. Dipasang di `core/custom.js › textStyler`, jadi berlaku untuk semua plugin, caption, dan pesan sistem.
+- Gaya template baku `pong` (huruf kecil-kapital) → `modern` (judul `*tebal*` + satu baris kosong). Bisa dikembalikan lewat `.settemplate pong`.
+- `src/ui/template-pack.js`: 12 paket tampilan modern baru — `modern`, `modern-ringkas`, `modern-dokumen`, `modern-produk`, `modern-gambar`, `modern-video`, `modern-lokasi`, `modern-a2ui`, `modern-poll`, `modern-rich`, `modern-carousel`, `modern-teks` (header/mode bervariasi, bukan hanya location/image/gif). Dashboard web otomatis menampilkan karena membaca `PACKS`.
+- `src/ui/menu.js`: `resolveStyle(cfg, category)` — menu per kategori memakai tema dari Pengaturan › Tema per kategori bila diisi, lalu tema global.
+- `src/plugins/owner/group-join.js`: sapaan saat bot diundang memakai template modern + 3 tombol (Menu, Semua Fitur, Ping) lewat `ctx.send.cta({ jid })`, dengan cadangan kirim teks biasa.
+- `src/plugins/main/afk.js`: balasan AFK memakai tombol (Saya Kembali, Menu, All Menu) dan menyebut pengguna lewat `contextInfo.mentionedJid`.
+- `src/plugins/game/minigame.js`: bubble rich disamakan dengan `.ping`/`.sc` (opsi `native: true` dibuang) supaya tampil sebagai kartu rich, bukan teks biasa.
+- `scripts/preview-ui.mjs` (baru): pratinjau teks UI tanpa koneksi WhatsApp — `node --import ./src/alias.js scripts/preview-ui.mjs [frame|style|menu]`.
+
+
+## Sinkron tes API 31 Des 2026 (laporan 16:03 UTC)
+
+- `WORKING` di `src/api/wudysoft.js` ditambah dari laporan: `terabox` [22, 21], `mediafire` [4], `mega` [2], `sfile` [1], `crx` [1] (facebook 10, instagram 38, pinterest 18/16, spotify 8/7/6, save-tube 3, soundcloud 23 tetap).
+- `mega` memakai `v2`: v1 membalas `downloadUrl: null`, v2 mengirim base64 + downloadUrl valid.
+- `mediafire` mencoba `v4` lebih dulu (v2/v3 balas 500); balasan `{name, link}` dinormalkan ke bentuk `{type, name, download, size, mimetype}` yang sudah dipakai plugin.
+- `igdl` memakai `instagram/v38`: v35 membalas `{status:false,result:[]}`. Media dibaca dari `if_not_gated_logged_out` (`image_versions2.candidates[0].url`, `video_versions[0].url`, `carousel_media`), caption dari `caption.text`.
+- Dicek langsung ke wudysoft.my.id: mediafire/v4, mega/v2, terabox/v22 + v21, crx/v1, sfile/v1, instagram/v38, facebook/v10, spotify/v6, tiktok/v21 hidup. `twitter/v6` membalas `null` dan belum ada versi pengganti yang mengirim media.
+
+
 
 
 

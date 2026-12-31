@@ -1180,7 +1180,12 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
   {
     // opsi deklaratif `needs` / `args`: validasi otomatis sebelum execute (gagal validasi tidak memotong limit)
     const problem = magic.checkNeeds(ctx, command);
-    if (problem) return await ctx.reply(`⚠️ ${problem}`);
+    if (problem) {
+      // pisahkan sebab & contoh: contoh tampil sebagai baris petunjuk, bukan menempel di kalimat galat
+      const [cause, ...rest] = String(problem).split("\n");
+      const hint = rest.join(" ").replace(/^_Contoh:_\s*/i, "").trim();
+      return await ctx.usage(hint ? `${cause.trim()}\n\n_Contoh:_ ${hint}` : cause.trim());
+    }
   }
   if (command.limit && !isOwner && !isPremium) {
     const userLimit = userData?.limit ?? 0;

@@ -33,9 +33,13 @@ export default {
     "bizprofile",
     "reportuser",
     "reportspam",
-    "setpin"
+    "setpin",
+    "usermenu",
+    "pilihuser",
+    "userhelp"
   ],
   description: "Manajemen identitas WhatsApp, username v2, profiling, dan integrity check akun",
+  select: true,
   category: "Owner",
   example: ".profile @user | .checkstatus 628xxx | .username set <nama> [pin]",
   async execute({ sock, ctx, msg, app }) {
@@ -43,6 +47,42 @@ export default {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
       const botMsg = app.config?.msg || {};
+      // Menu pilihan (single_select): .usermenu / .pilihuser — tanpa perlu mengetik sub-perintah
+      const showUserMenu = () => {
+        const P0 = ctx.prefix || ".";
+        if (typeof ctx.pickList !== "function")
+          return ctx.reply(
+            `*Manajemen pengguna*\n\n${["profile", "checkwa", "username", "suggestusername", "block", "unblock", "blocklist", "reportuser"]
+              .map(x => `▸ ${P0}${x}`)
+              .join("\n")}`,
+            { noButtons: true }
+          );
+        return ctx.pickList("Manajemen pengguna", [], {
+          body: "*Manajemen pengguna*\n\nPilih tindakan, lalu ikuti petunjuknya.",
+          button: "Pilih aksi",
+          sections: [
+            {
+              title: "Identitas",
+              rows: [
+                { title: "Profil", description: "Info profil pengguna", id: `${P0}profile` },
+                { title: "Cek nomor", description: "Cek nomor terdaftar WhatsApp", id: `${P0}checkwa` },
+                { title: "Username", description: "Lihat / atur username WhatsApp", id: `${P0}username` },
+                { title: "Saran username", description: "Usulan username tersedia", id: `${P0}suggestusername` }
+              ]
+            },
+            {
+              title: "Blokir & laporan",
+              rows: [
+                { title: "Blokir", description: "Blokir pengguna", id: `${P0}block` },
+                { title: "Buka blokir", description: "Buka blokir pengguna", id: `${P0}unblock` },
+                { title: "Daftar blokir", description: "Lihat daftar diblokir", id: `${P0}blocklist` },
+                { title: "Laporkan", description: "Laporkan akun / spam", id: `${P0}reportuser` }
+              ]
+            }
+          ]
+        });
+      };
+      if (["usermenu", "pilihuser", "userhelp"].includes(cmd)) return showUserMenu();
       const botContext = app.config?.utils?.contextInfo || {};
       async function replyWithContext(text, options = {}) {
         return await ctx.send.to(
@@ -405,6 +445,8 @@ export default {
           }
         );
       }
+      // Tidak ada sub-perintah yang cocok → tampilkan pilihan
+      return showUserMenu();
     } catch (error) {
       console.error("[USER Plugin Error]:", error);
       ctx.react?.("❌");

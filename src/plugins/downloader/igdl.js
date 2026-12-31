@@ -17,18 +17,27 @@ Silakan masukkan tautan postingan, reels, atau carousel Instagram yang valid.
     }
     try {
       await ctx.react("⏳");
-      const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/instagram/v35`, {
+      const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/instagram/v38`, {
         url
       });
-      const data = res.data;
-      if (!data.status || !data.result?.length) {
+      const post = res.data?.if_not_gated_logged_out;
+      if (!post) {
         await ctx.react("❌");
         return ctx.fail("Media tidak ditemukan atau akun bersifat privat.");
       }
-      const firstItem = data.result[0];
-      const note = String(firstItem.caption || "").trim().split("\n")[0].slice(0, 120);
-      for (let i = 0; i < data.result.length; i++) {
-        const item = data.result[i];
+      const items = (post.carousel_media?.length ? post.carousel_media : [post])
+        .map(media => ({
+          video_url: media.video_versions?.[0]?.url ?? null,
+          image_url: media.image_versions2?.candidates?.[0]?.url ?? null
+        }))
+        .filter(media => media.video_url || media.image_url);
+      if (!items.length) {
+        await ctx.react("❌");
+        return ctx.fail("Media tidak ditemukan atau akun bersifat privat.");
+      }
+      const note = String(post.caption?.text || "").trim().split("\n")[0].slice(0, 120);
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
         const mediaCaption = i === 0 ? note : "";
         if (item.video_url) {
           await ctx.send.to(

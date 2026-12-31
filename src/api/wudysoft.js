@@ -560,18 +560,23 @@ export function invalidInput(f, params) {
   return null;
 }
 
-// versi downloader yang benar-benar menghasilkan berkas pada tes API (31 Des 2026)
+// versi downloader yang benar-benar menghasilkan berkas pada tes API (31 Des 2026, laporan sinkron 16:03 UTC)
 const WORKING = {
   "download/facebook": [10],
   "download/instagram": [38],
   "download/pinterest": [18, 16],
   "download/spotify": [8, 7, 6],
   "download/save-tube": [3],
-  "download/soundcloud": [23]
+  "download/soundcloud": [23],
+  "download/terabox": [22, 21],
+  "download/mediafire": [4],
+  "download/mega": [2],
+  "download/sfile": [1],
+  "download/crx": [1]
 };
 
 /** Spesifikasi: { id, name, versions?, params, required, actions?, method?, primary, image } — dibuat generator. */
-export async function callApi(ctx, spec, { text: follow, session: resumed } = {}) {
+export async function callApi(ctx, spec, { text: follow, session: resumed, stale = false } = {}) {
   const name = spec.name;
   const latest = spec.versions?.at(-1);
   // follow = lanjutan sesi lewat balasan: seluruh pesan adalah prompt, tanpa flag
@@ -697,10 +702,9 @@ export async function callApi(ctx, spec, { text: follow, session: resumed } = {}
       const reply = session && typeof question === "string" ? chatReply(res, adapted) : null;
       let out;
       if (reply) {
-        out = await ctx.answer(short(reply.text), {
-          title: f.title,
-          footer: "Balas pesan ini untuk melanjutkan · --baru untuk mulai ulang"
-        });
+        // tampilan modern: tanpa judul fitur (mis. nama bot) dan tanpa bantuan tetap;
+        // petunjuk hanya muncul bila pengguna membalas pesan AI yang sudah lama
+        out = await ctx.answer(short(reply.text), stale ? { footer: "Kamu membalas pesan lama · balas pesan AI terbaru untuk lanjut" } : {});
         session.v = ver;
         const known = knownOf(ver);
         chat.record(session, question, reply.text, out?.key?.id ?? out?.id, chat.refsFrom(reply.data, known));

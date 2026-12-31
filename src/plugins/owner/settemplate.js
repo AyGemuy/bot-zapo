@@ -8,8 +8,23 @@ export default {
   category: "Owner",
   owner: true,
   example: ".settemplate modern | .settemplate card | .settemplate status",
+  select: true,
   async execute({ ctx }) {
-    const a = String(ctx.args?.[0] || "status").toLowerCase();
+    const P = ctx.prefix || ".";
+    const a = String(ctx.args?.[0] || "").toLowerCase();
+    if (!a && typeof ctx.pickList === "function") {
+      const cur0 = template.getTemplate();
+      return ctx.pickList("Gaya balasan", [], {
+        body: `*Gaya balasan bot*\n\nAktif: *${cur0.style}*\nPilih gaya, perubahan langsung tersimpan.`,
+        button: "Pilih gaya",
+        section: "Gaya",
+        rows: Object.entries(template.STYLES).map(([k, v]) => ({
+          title: k,
+          description: v,
+          id: `${P}settemplate ${k}`
+        }))
+      });
+    }
     if (a in template.STYLES) template.setTemplate({ style: a });
     const cur = template.getTemplate();
     const demo = Object.keys(template.KINDS)

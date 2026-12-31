@@ -403,7 +403,26 @@ async function runSub(sock, ctx, { title, table, usage }) {
   const item = table[sub];
   const p = ctx.prefix || ".";
   if (!item) {
-    const rows = Object.entries(table).map(([k, v]) => [`${p}${usage} ${k}`, v.help]);
+    const entries = Object.entries(table);
+    const body =
+      `*${title}*\n\n` + entries.map(([k, v]) => `◦ *${k}* — ${v.help}`).join("\n");
+    // Tombol pilihan (single_select): semua sub-perintah bisa dijalankan tanpa mengetik.
+    if (typeof ctx.pickList === "function") {
+      const PER = 8;
+      const sections = [];
+      for (let i = 0; i < entries.length; i += PER) {
+        sections.push({
+          title: entries.length > PER ? `Bagian ${i / PER + 1}` : title.slice(0, 24),
+          rows: entries.slice(i, i + PER).map(([k, v]) => ({
+            title: k,
+            description: v.help,
+            id: `${p}${usage} ${k}`
+          }))
+        });
+      }
+      return ctx.pickList(title, [], { body, button: "Pilih", sections });
+    }
+    const rows = entries.map(([k, v]) => [`${p}${usage} ${k}`, v.help]);
     return ctx.send.card({
       title,
       text: "Pilih salah satu sub-perintah.",

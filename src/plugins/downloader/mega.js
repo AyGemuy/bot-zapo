@@ -22,7 +22,7 @@ Silakan masukkan tautan berkas Mega.nz yang valid.
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const res = await axios.post(
-        `${app.config?.api?.wudysoft}/api/download/mega/v1`,
+        `${app.config?.api?.wudysoft}/api/download/mega/v2`,
         {
           url,
           output: "base64"

@@ -10,6 +10,7 @@ const ROWS_MAX = 10; // baris per bagian (section) di daftar; lebih banyak → d
 //   "list:Pilih|Seksi A>Menu 1=.m1~deskripsi,Menu 2=.m2;Seksi B>Menu 3=.m3"
 //   { reply:"Ya", id:".ya" } { url:"https://…", text:"Buka" } { copy:"KODE", text:"Salin" } { call:"+62…", text:"Telepon" }
 //   { list:{ title:"Pilih", sections:[{ title, rows:[{ title, id, description }] }] } }   atau raw { name, params }
+//   { name: "" } di AWAL daftar = paksa tombol tampil MENDATAR (datar, sejajar) — juga bisa ditulis "datar" / "flat" di .button
 function J(o) {
   return JSON.stringify(o);
 }
@@ -55,6 +56,9 @@ function parseSections(spec) {
 /** Satu spesifikasi tombol → { name, buttonParamsJson }. Melempar Error bila tidak valid. */
 function parseButton(b) {
   if (b == null || b === "") throw new Error("Tombol kosong.");
+  // penanda susunan MENDATAR: { name: "" } di awal daftar tombol (lihat tidyButtons › finish)
+  if (typeof b === "object" && !Array.isArray(b) && !b.name && !b.buttonParamsJson && !b.params && !b.reply && !b.text && !b.label && !b.title && !b.url && !b.copy && !b.call && !b.phone && !b.list && !b.display_text)
+    return { name: "", buttonParamsJson: "{}" };
   if (Array.isArray(b)) return b; // bentuk lama [teks, param, tipe] — diteruskan ke builder
   if (typeof b === "string") {
     const m = b.match(/^(url|link|copy|salin|call|telp|tel|list|reply|balas):(.*)$/is);
@@ -131,6 +135,10 @@ function btnSpec(input) {
       if (k === "footer") out.footer = m[2];
       else if (k === "title" || k === "judul") out.title = m[2];
       else out.image = m[2];
+      continue;
+    }
+    if (/^(datar|flat|mendatar|\|)$/i.test(ln)) {
+      out.buttons.push({ name: "", buttonParamsJson: "{}" });
       continue;
     }
     if (first && !/^(url|link|copy|salin|call|telp|tel|list|reply|balas):/i.test(ln)) {

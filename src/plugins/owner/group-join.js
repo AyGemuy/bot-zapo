@@ -103,20 +103,31 @@ Bot sudah terdaftar dan aktif di dalam grup tersebut.
             db.ensureGroup(resolvedChatId);
             await db.write?.(app.db).catch(() => {});
           }
-          sock
-            .sendMessage(resolvedChatId, {
-              text: `Hi everyone!
-Terima kasih telah mengundang *${botName}* ke dalam grup *${groupName}*.
+          const greetText = `Halo semua 👋
+Terima kasih sudah mengundang *${botName}* ke *${groupName}*.
 
-–  *I N F O*
+–  *S I A P  D I P A K A I*
 
-┌  ◦  *Prefix* : [ ${prefix} ]
+┌  ◦  *Prefix* : \`${prefix}\`
 │  ◦  *Menu* : ${prefix}menu
-└  ◦  *Status* : Active
+├  ◦  *Semua Fitur* : ${prefix}allmenu
+└  ◦  *Status* : _aktif & siap membantu_
 
-Jadikan bot sebagai admin agar fitur proteksi grup berfungsi maksimal.`
-            })
-            .catch(() => {});
+Jadikan bot *admin* grup supaya fitur proteksi (antilink, antispam, welcome) jalan penuh.`;
+          const greetButtons = [
+            { name: "quick_reply", buttonParamsJson: JSON.stringify({ display_text: "📋 Buka Menu", id: `${prefix}menu` }) },
+            { name: "quick_reply", buttonParamsJson: JSON.stringify({ display_text: "📡 Semua Fitur", id: `${prefix}allmenu` }) },
+            { name: "quick_reply", buttonParamsJson: JSON.stringify({ display_text: "🏓 Cek Ping", id: `${prefix}ping` }) }
+          ];
+          const greetSend = async () => {
+            if (typeof ctx.send?.cta === "function") {
+              try {
+                return await ctx.send.cta(greetText, `${botName} • WhatsApp Bot`, greetButtons, { jid: resolvedChatId });
+              } catch {}
+            }
+            return sock.sendMessage(resolvedChatId, { text: greetText });
+          };
+          greetSend().catch(() => {});
         }
         const successText = `–  *J O I N E D*
 

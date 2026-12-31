@@ -43,6 +43,7 @@ export default {
   aliases: ["richplus", "richtype"],
   description: "Coba tipe rich tambahan (status, kuis, peta, skor, tugas, dan lain-lain)",
   category: "Tools",
+  select: true,
   example: ".richx --tipe status",
   async execute({ sock, ctx, msg, app }) {
     const name = app.config?.name || "bot-zapo";

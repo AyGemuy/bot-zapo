@@ -37,8 +37,11 @@ export default {
       found.sender === ctx.sender
         ? found
         : { ...found, sender: ctx.sender, history: [...found.history], ids: [], ref: { ...found.ref } };
+    // balasan ke pesan AI yang bukan yang terakhir → beri tahu balas pesan terbaru
+    const latestId = found.ids.at(-1);
+    const stale = Boolean(latestId) && Boolean(ctx.quoted?.id) && ctx.quoted.id !== latestId;
     // tidak ditunggu: hook before dibatasi 2 detik, jawaban AI bisa lebih lama
-    callApi(ctx, found.spec, { text, session: own })
+    callApi(ctx, found.spec, { text, session: own, stale })
       .catch(e => console.error("[ai-session]", e?.message || e))
       .finally(() => busy.delete(key));
     return true;

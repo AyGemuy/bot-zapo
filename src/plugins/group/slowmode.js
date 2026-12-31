@@ -9,13 +9,26 @@ export default {
   aliases: ["modelambat", "slow"],
   description: "Batasi kecepatan chat anggota: .slowmode <detik|off>",
   example: ".slowmode 10",
+  select: true,
   category: "Group",
   group: true,
   admin: true,
   async execute({ ctx }) {
     const g = (app.db.group[ctx.id] ||= {});
     const a = String(ctx.arg(0)).toLowerCase();
-    if (!a) return ctx.reply(`Slowmode: *${g.slowmode ? `${g.slowmode} detik` : "mati"}*\nUbah: .slowmode <1-3600|off>`);
+    if (!a) {
+      const P = ctx.prefix || ".";
+      return ctx.pickList("Slowmode", [], {
+        body: `*Slowmode*\n\nStatus: *${g.slowmode ? `${g.slowmode} detik` : "mati"}*\nPilih jeda antar pesan anggota.`,
+        button: "Pilih jeda",
+        section: "Jeda",
+        rows: [
+          [5, "5 detik"], [10, "10 detik"], [30, "30 detik"],
+          [60, "1 menit"], [300, "5 menit"]
+        ].map(([v, t]) => ({ title: t, description: "Anggota hanya boleh kirim 1 pesan per " + t, id: `${P}slowmode ${v}` }))
+          .concat([{ title: "Matikan", description: "Slowmode nonaktif", id: `${P}slowmode off` }])
+      });
+    }
     if (/^(off|mati|0)$/.test(a)) {
       g.slowmode = 0;
       saveDB();

@@ -1,6 +1,19 @@
 import fs from "node:fs";
 import { PARTS as COMBO_PARTS, getCombo, applyCombo } from "@/ui/compose.js";
-import { PACKS, SHAPES, SETS, resolvePack, activePack, applyPack, packSummary } from "@/ui/template-pack.js";
+import {
+  PACKS,
+  SHAPES,
+  SETS,
+  allPacks,
+  customPacks,
+  deletePack,
+  resolvePack,
+  activePack,
+  applyPack,
+  packSummary,
+  saveCurrentPack,
+  savePack
+} from "@/ui/template-pack.js";
 import * as msglogSvc from "@/services/msglog.js";
 import os from "node:os";
 import path from "node:path";
@@ -17,6 +30,7 @@ import * as vault from "@/db/vault.js";
 import * as compress from "@/media/compress.js";
 import * as logger from "@/ui/console.js";
 import { previewMenu } from "@/ui/menu.js";
+import { OFFER_PRESETS, getOffer, setOffer } from "@/ui/offer.js";
 import * as style from "@/ui/style.js";
 import { BAR_STYLES } from "@/ui/status.js";
 import { DATA } from "@/core/paths.js";
@@ -576,6 +590,7 @@ function commands() {
     needs: [].concat(c.needs ?? []),
     cooldown: c.cooldown ?? 0,
     timeout: c.timeout ?? 0,
+    select: Boolean(c.select),
     flags: [
       "owner",
       "premium",
@@ -592,6 +607,7 @@ function commands() {
   return {
     total: list.length,
     categories,
+    selects: list.filter(c => c.select).length,
     commands: list.sort((a, b) => a.name.localeCompare(b.name))
   };
 }
@@ -877,7 +893,8 @@ const packPreviewOf = p =>
 const themeName = id => custom.listThemes().find(t => t.id === id)?.name ?? id;
 const packAll = () => ({
   active: activePack(),
-  packs: Object.entries(PACKS).map(([id, p]) => ({ id, label: p.label, desc: p.desc, info: packSummary(p), theme: themeName(p.theme) })),
+  packs: Object.entries(allPacks()).map(([id, p]) => ({ id, label: p.label, desc: p.desc, info: packSummary(p), theme: themeName(p.theme), custom: Boolean(p.custom) })),
+  mine: Object.entries(customPacks()).map(([id, p]) => ({ id, label: p.label, desc: p.desc, info: packSummary(p), theme: themeName(p.theme) })),
   shapes: Object.entries(SHAPES).map(([id, v]) => ({ id, label: v.label, group: v.group })),
   sets: Object.entries(SETS).map(([id, label]) => ({ id, label }))
 });
@@ -889,6 +906,34 @@ function packPreview({ body }) {
 }
 function packSave({ body }) {
   if (!applyPack(String(body?.id ?? ""))) throw Object.assign(new Error("Template tidak ditemukan."), { status: 404 });
+  return packAll();
+}
+
+/* ---------- offer (label penawaran) + template kustom ---------- */
+function offerSave({ body }) {
+  setOffer({
+    ...(body?.preset !== undefined ? { preset: String(body.preset) } : {}),
+    ...(body?.text !== undefined ? { text: String(body.text) } : {}),
+    ...(body?.code !== undefined ? { code: String(body.code) } : {}),
+    ...(body?.url !== undefined ? { url: String(body.url) } : {}),
+    ...(body?.days !== undefined ? { days: Number(body.days) || 0 } : {}),
+    ...(body?.on !== undefined ? { on: Boolean(body.on) } : {}),
+    ...(body?.scope !== undefined ? { scope: body.scope === "semua" ? "semua" : "menu" } : {})
+  });
+  return customAll();
+}
+
+/** Simpan template kustom: dari setelan sekarang (current=true) atau dari setelan yang dikirim. */
+function packCustomSave({ body }) {
+  const id = String(body?.id ?? "").trim();
+  if (!id) throw Object.assign(new Error("ID template wajib diisi."), { status: 400 });
+  if (body?.current === true) saveCurrentPack({ id, label: body?.label, desc: body?.desc });
+  else savePack({ ...body, id });
+  return packAll();
+}
+
+function packCustomDelete({ params }) {
+  deletePack(String(params?.id ?? ""));
   return packAll();
 }
 
@@ -1162,6 +1207,7 @@ function categoryList() {
       commands: cmds.map(x => ({
         name: x.name,
         description: x.description ?? "",
+        select: Boolean(x.select),
         file: x.filePath ? path.relative(process.cwd(), x.filePath).split(path.sep).join("/") : ""
       }))
     }));
@@ -1176,6 +1222,8 @@ function customAll() {
     activeTheme: custom.activeThemeId(),
     events: Object.keys(custom.EVENT_ACTIONS).map(a => custom.getEvent(a)),
     quote: custom.getQuote(),
+    offer: getOffer(),
+    offerPresets: OFFER_PRESETS,
     respond: custom.getRespond(),
     buttons: custom.getButtons(),
     connection: custom.getConnection(),
@@ -1836,6 +1884,9 @@ export {
   packAll,
   packSave,
   packPreview,
+  packCustomSave,
+  packCustomDelete,
+  offerSave,
   settingSet,
   sendContent,
   send,

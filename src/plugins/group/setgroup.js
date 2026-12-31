@@ -147,6 +147,7 @@ export default {
   ],
   description: "Kelola seluruh setelan fitur dan proteksi otomatisasi grup",
   category: "Group",
+  select: true,
   admin: true,
   group: true,
   example: "setgroup | autolevelup on | welcome on | setwelcome Halo @user | leave off | detect on",

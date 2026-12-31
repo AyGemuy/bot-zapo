@@ -79,7 +79,7 @@ function draw() {
     html += `<div class="ftree-file ${f.catDisabled ? "dim" : ""}"><div class="ftree-fn small">📄 ${esc(f.file)}</div>${f.cmds
       .map(
         x =>
-          `<div class="setrow"><span>.${esc(x.name)}<br><span class="mut small">${esc((x.description || "").slice(0, 80))}</span></span><label class="sw"><input type="checkbox" data-cmd="${esc(x.name)}" ${x.disabled ? "" : "checked"} aria-label="${esc(x.name)}"><span></span></label></div>`
+          `<div class="setrow"><span>.${esc(x.name)}${x.select ? ' <span class="badge b-ok">pilih</span>' : ""}<br><span class="mut small">${esc((x.description || "").slice(0, 80))}</span></span><label class="sw"><input type="checkbox" data-cmd="${esc(x.name)}" ${x.disabled ? "" : "checked"} aria-label="${esc(x.name)}"><span></span></label></div>`
       )
       .join("")}</div>`;
   }

@@ -1,6 +1,7 @@
 import os from "node:os";
 
 import { formatTime } from "@/helper/utils/util.js";
+import { richReport } from "@/ui/rich-info.js";
 
 export default {
   name: "runtime",
@@ -20,15 +21,13 @@ export default {
       ["Server", formatTime(os.uptime() * 1e3)],
       ["Mode", app.config?.self === true ? "self" : "public"]
     ];
-    try {
-      return await ctx.send.card({
-        title: `⏱️ Runtime — ${app.config?.name || "Bot"}`,
-        fields,
-        footer: "Bot aktif & siap melayani"
-      });
-    } catch (e) {
-      console.error("[RUNTIME] card gagal:", e);
-      return ctx.answer(fields.map(([k, v]) => `${k} : ${v}`).join("\n"), { title: "Runtime" });
-    }
+    const sent = await richReport(ctx, {
+      title: `⏱️ Runtime — ${app.config?.name || "Bot"}`,
+      tables: [[["Bagian", "Nilai"], ...fields]],
+      tip: "Bot aktif & siap melayani",
+      footer: app.config?.footer || ""
+    });
+    if (!sent) return ctx.answer(fields.map(([k, v]) => `▸ *${k}* : ${v}`).join("\n"), { title: "Runtime" });
+    return sent;
   }
 };

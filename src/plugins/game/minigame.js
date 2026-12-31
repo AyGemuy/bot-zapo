@@ -45,6 +45,7 @@ export default {
   aliases: ["game", "mg", "htmlgame", "playgame"],
   description: "Mainkan mini game HTML5 interaktif (Sorted A-Z & Realtime)",
   category: "Game",
+  select: true,
   limit: false,
   example: "minigame atau minigame 1 atau minigame -i 5 atau minigame -r atau minigame -s flappy",
   async execute({ sock, ctx, msg, app }) {
@@ -184,7 +185,7 @@ export default {
               { type: "tip", content: searchQuery ? `Pencarian: ${searchQuery} · ${userName}` : botName }
             ]
           },
-          { quoted: msg, native: true }
+          { quoted: msg }
         );
       } catch (e) {
         console.warn("[minigame] rich gagal:", e?.message || e);

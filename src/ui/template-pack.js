@@ -1,8 +1,8 @@
 // Template paket penuh: SATU pilihan mengatur semuanya sekaligus — tema, bingkai balasan, gaya menu, font,
 // header, media, mode & susunan tombol, offer, posisi teks. Dipakai `.setmenu paket` dan dashboard web.
 import * as custom from "@/core/custom.js";
-import { applyCombo, PARTS } from "@/ui/compose.js";
-import { setTemplate } from "@/ui/template.js";
+import { applyCombo, getCombo, PARTS } from "@/ui/compose.js";
+import { STYLES, setTemplate } from "@/ui/template.js";
 import { setLook } from "@/ui/button-look.js";
 
 // [nama, tema, bingkai, gaya, header, mode, offer, posisi teks, susunan tombol, keterangan]
@@ -61,6 +61,37 @@ Object.assign(PACKS, {
   airich: extra("AI Rich", "tech", "klasik", "klasik", "rich", "Rich: tabel kategori + saran")
 });
 
+// Paket modern (gaya nexray/neoxr 2026): judul tebal, isi rapat, tanpa hiasan berlebih.
+// Disediakan lengkap supaya semua jenis header & mode punya pasangan modern, bukan hanya lokasi/gambar/gif.
+const modern = (label, desc, patch) => ({
+  label,
+  desc,
+  theme: "modern",
+  frame: "modern",
+  gaya: "rapi",
+  header: "none",
+  mode: "list",
+  offer: "off",
+  textIn: "body",
+  layout: "horizontal",
+  set: "cepat",
+  ...patch
+});
+Object.assign(PACKS, {
+  modern: modern("Modern", "Judul tebal, tombol cepat, tanpa bingkai", {}),
+  "modern-ringkas": modern("Modern Ringkas", "Tanpa header, tombol cepat, paling ringan", { theme: "minimal", mode: "button" }),
+  "modern-dokumen": modern("Modern Dokumen", "Header dokumen + daftar halaman", { theme: "paper", header: "document", set: "halaman", sheet: "on" }),
+  "modern-produk": modern("Modern Produk", "Kartu produk + offer + daftar", { theme: "neoxr", header: "product", offer: "on", sheet: "on", set: "lengkap" }),
+  "modern-gambar": modern("Modern Gambar", "Gambar + tombol salin", { theme: "glass", header: "image", set: "salin" }),
+  "modern-video": modern("Modern Video", "Video/GIF + tombol cepat", { theme: "trending", header: "video", set: "cepat" }),
+  "modern-lokasi": modern("Modern Lokasi", "Kartu lokasi + offer + panel", { theme: "neoxr", header: "location", offer: "on", sheet: "on" }),
+  "modern-a2ui": modern("Modern A2UI", "Kartu A2UI + tombol tautan", { theme: "zen", header: "a2ui", set: "tautan" }),
+  "modern-poll": modern("Modern Poll", "Kategori dipilih lewat poll", { theme: "retro", mode: "poll", header: "image" }),
+  "modern-rich": modern("Modern Rich", "Tabel rich + saran", { theme: "tech", frame: "plain", mode: "rich" }),
+  "modern-carousel": modern("Modern Carousel", "Kartu geser per kategori", { theme: "modern", mode: "carousel", header: "image", set: "saja" }),
+  "modern-teks": modern("Modern Teks", "Tanpa tombol, aman semua perangkat", { theme: "minimal", frame: "plain", mode: "text" })
+});
+
 PACKS.sapaan = { label: "Sapaan Produk", desc: "Kartu produk + offer + panel halaman", theme: "neoxr", frame: "card", gaya: "sapaan", header: "product", mode: "list", offer: "on", textIn: "body", layout: "horizontal", set: "halaman", sheet: "on" };
 
 const DISTINCT = {
@@ -115,27 +146,117 @@ const SETS = {
   salin: "Salin + saluran", telepon: "Telepon owner", halaman: "Daftar halaman"
 };
 
+/* ======================= TEMPLATE KUSTOM (buatan sendiri) ======================= */
+// Disimpan di app.db.custom.packs: { id: { label, desc, theme, frame, gaya, header, mode, offer, textIn, layout, set, sheet } }
+// Dibuat lewat `.setmenu paket simpan <id> [nama]` (menyimpan tampilan yang sedang aktif) atau dashboard › Template kustom.
+
+const PACK_FIELDS = ["theme", "frame", "gaya", "header", "mode", "offer", "textIn", "layout", "set", "sheet"];
+
+function slugId(v) {
+  return String(v ?? "")
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9_-]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "")
+    .slice(0, 24);
+}
+
+/** Paket kustom tersimpan (id → setelan). */
+function customPacks() {
+  const all = custom.store().packs;
+  const out = {};
+  for (const [id, p] of Object.entries(all && typeof all === "object" ? all : {})) {
+    if (!p || typeof p !== "object") continue;
+    const key = slugId(id);
+    if (!key) continue;
+    out[key] = { ...p, id: key, custom: true };
+  }
+  return out;
+}
+
+/** Semua paket: bawaan + kustom (kustom menang bila id sama). */
+const allPacks = () => ({ ...PACKS, ...customPacks() });
+
+/** Normalisasi setelan paket kustom (tanpa menyimpan). */
+function normalizePack(input = {}) {
+  const id = slugId(input.id || input.label);
+  if (!id) throw Object.assign(new Error("ID template wajib diisi."), { status: 400 });
+  const combo = { ...getCombo(), ...pickCombo(input) };
+  const out = {
+    label: String(input.label ?? id).slice(0, 40) || id,
+    desc: String(input.desc ?? "Template kustom").slice(0, 120),
+    ...combo
+  };
+  for (const k of ["header", "mode", "offer", "textIn", "set", "sheet", "gaya", "tema"]) {
+    if (k === "tema") continue;
+    if (k in PARTS && !(out[k] in PARTS[k].options)) out[k] = getCombo()[k];
+  }
+  if (!["horizontal", "vertical"].includes(out.layout)) out.layout = "horizontal";
+  if (out.theme && !custom.listThemes().some(t => t.id === out.theme)) out.theme = custom.activeThemeId();
+  if (out.frame && !Object.hasOwn(STYLES, out.frame)) out.frame = "modern";
+  out.custom = true;
+  return { id, pack: out };
+}
+
+const pickCombo = input => Object.fromEntries(Object.entries(input ?? {}).filter(([k]) => k in PARTS || k === "layout" || k === "theme" || k === "frame" || k === "tema"));
+
+/** Simpan template kustom (dari setelan sekarang atau setelan yang dikirim). */
+function savePack(input = {}) {
+  const { id, pack } = normalizePack(input);
+  (custom.store().packs ||= {})[id] = pack;
+  custom.save();
+  return { id, ...pack };
+}
+
+/** Simpan tampilan yang SEDANG aktif sebagai template kustom. */
+function saveCurrentPack(input = {}) {
+  const combo = getCombo();
+  return savePack({
+    id: input.id,
+    label: input.label,
+    desc: input.desc || "Disimpan dari tampilan aktif",
+    ...combo,
+    theme: combo.tema,
+    frame: custom.getTemplate?.()?.style || custom.store()?.tpl?.style || "modern"
+  });
+}
+
+/** Hapus template kustom (bawaan tidak bisa dihapus). */
+function deletePack(id) {
+  const key = slugId(id);
+  const packs = custom.store().packs || {};
+  if (!packs[key])
+    throw Object.assign(
+      new Error(Object.hasOwn(PACKS, key) ? "Template bawaan tidak bisa dihapus." : "Template kustom tidak ditemukan."),
+      { status: Object.hasOwn(PACKS, key) ? 403 : 404 }
+    );
+  delete packs[key];
+  if (custom.store().pack === key) custom.store().pack = "";
+  custom.save();
+  return { id: key, removed: true };
+}
+
 /** "tampilan", "tampilan.bentuk" atau "tampilan.bentuk.tombol" → setelan lengkap; null bila tidak ada */
 function resolvePack(id) {
   const [rawLook, shape, set, more] = String(id ?? "").split(".");
   const look = Object.hasOwn(OLD_IDS, rawLook) ? OLD_IDS[rawLook] : rawLook;
-  if (more !== undefined || !Object.hasOwn(PACKS, look)) return null;
+  const packs = allPacks();
+  if (more !== undefined || !Object.hasOwn(packs, look)) return null;
   if (shape && !Object.hasOwn(SHAPES, shape)) return null;
   if (set && !Object.hasOwn(SETS, set)) return null;
   const bentuk = shape ? SHAPES[shape] : null;
   return {
-    ...PACKS[look],
+    ...packs[look],
     ...bentuk?.patch,
     ...(set ? { set } : {}),
     id: [look, shape, set].filter((x, i) => x || (i === 1 && set)).join("."),
-    label: [PACKS[look].label, bentuk?.label, set && SETS[set]].filter(Boolean).join(" · ")
+    label: [packs[look].label, bentuk?.label, set && SETS[set]].filter(Boolean).join(" · ")
   };
 }
 
 /** satu tampilan + satu bentuk secara acak */
 function randomPack() {
   const pick = o => Object.keys(o)[Math.floor(Math.random() * Object.keys(o).length)];
-  return `${pick(PACKS)}.${pick(SHAPES)}`;
+  return `${pick(allPacks())}.${pick(SHAPES)}`;
 }
 
 /** pemasangan pertama: neoxr, kecuali pemilik sudah pernah mengatur tampilan sendiri */
@@ -170,4 +291,21 @@ function applyPack(id) {
 /** keterangan isi paket (untuk bot & web) */
 const packSummary = p => `${PARTS.header.options[p.header]} · ${PARTS.mode.options[p.mode]}${p.offer === "on" ? " · Offer" : ""}`;
 
-export { PACKS, SHAPES, SETS, resolvePack, randomPack, activePack, applyPack, applyDefaultPack, packSummary };
+export {
+  PACKS,
+  SHAPES,
+  SETS,
+  PACK_FIELDS,
+  allPacks,
+  customPacks,
+  normalizePack,
+  savePack,
+  saveCurrentPack,
+  deletePack,
+  resolvePack,
+  randomPack,
+  activePack,
+  applyPack,
+  applyDefaultPack,
+  packSummary
+};

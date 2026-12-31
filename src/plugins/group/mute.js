@@ -7,6 +7,7 @@ export default {
   description: "Bungkam bot di chat ini (mute) atau aktifkan lagi (unmute)",
   category: "Group",
   example: ".mute | .unmute | .mute status",
+  select: true,
   async execute({ ctx, app }) {
     const chatId = ctx.chat || ctx.id;
     const cmd = String(ctx.cmd || "").toLowerCase();
@@ -15,6 +16,20 @@ export default {
     app.db.group ||= {};
     const row = (app.db.group[chatId] ||= {});
     const arg = String(ctx.args?.[0] ?? "").toLowerCase();
+    if (!arg && !cmd.startsWith("unmute") && !cmd.startsWith("mutegc")) {
+      const P = ctx.prefix || ".";
+      const state = row.mute ? "AKTIF (bot diam)" : "mati";
+      return ctx.pickList("Mute chat", [], {
+        body: `*Mute chat*\n\nStatus sekarang: *${state}*\nPilih tindakan di tombol.`,
+        button: "Pilih",
+        section: "Tindakan",
+        rows: [
+          { title: "Mute", description: "Bot diam di chat ini", id: `${P}mute on` },
+          { title: "Unmute", description: "Bot merespon lagi", id: `${P}unmute` },
+          { title: "Status", description: "Lihat status mute & banchat", id: `${P}mute status` }
+        ]
+      });
+    }
     if (arg === "status" || arg === "cek") {
       return ctx.info(
         `Mute: *${row.mute ? "AKTIF (bot diam)" : "mati"}*\nBanchat: *${row.bans ? "AKTIF" : "mati"}*`

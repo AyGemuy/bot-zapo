@@ -1,6 +1,7 @@
 // Kustomisasi bot lewat dashboard web: tema pesan, template event grup, tampilan/mode menu, profil, saklar fitur.
 // Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
 import { mentionSender, tightenTitles } from "@/ui/responsive.js";
+import { polish } from "@/ui/tidy-text.js";
 import { FRAMES } from "@/ui/frame.js";
 import db from "@/db/index.js";
 import * as fakeThumb from "@/media/fake-thumb.js";
@@ -418,7 +419,8 @@ const QUOTE_KINDS = {
   location: "Lokasi",
   order: "Pesanan",
   document: "Dokumen (pdf/docx/xlsx/…)",
-  image: "Gambar (preview)"
+  image: "Gambar (preview)",
+  video: "Video (preview)"
 };
 
 const QUOTE_EXTS = fakeThumb.EXTS;
@@ -709,10 +711,10 @@ function textStyler(text, opts = {}) {
     text = mentionSender(text, store_);
     const th = s.themeOnPlugins ? themeById(s.categoryThemes[cat]) || activeTheme() : null;
     const tpl = store().tpl?.style;
-    return tightenTitles(style.styleText(text, {
+    return polish(tightenTitles(style.styleText(text, {
       message: s.themeOnPlugins
         ? {
-            style: tpl in FRAMES ? tpl : "pong",
+            style: tpl in FRAMES ? tpl : "modern",
             name: app.config?.name || "Bot",
             footer: opts.footer === true,
             dash: th?.dash
@@ -722,7 +724,7 @@ function textStyler(text, opts = {}) {
       font: s.categoryFonts[cat] || s.font,
       tidy: s.tidyText,
       structure: app.config?.structureText !== false // pesan polos pendek → kartu terstruktur (matikan: config.structureText=false)
-    }));
+    })));
   } catch {
     return text;
   }
@@ -1162,6 +1164,15 @@ function cleanFake(f, i = 0) {
     text: str(f.text, 500),
     ext: fakeThumb.cleanExt(f.ext), // untuk kind "document"
     thumb: /^https?:\/\//i.test(String(f.thumb ?? "")) ? str(f.thumb, 300) : "", // URL gambar preview (kosong = bawaan)
+    // ── kustomisasi penuh ──
+    time: /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(f.time ?? ""))
+      ? String(f.time).padStart(5, "0")
+      : "", // jam tampil di kutipan (kosong = sekarang)
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String(f.date ?? "")) ? String(f.date) : "", // tanggal tampil
+    media: /^https?:\/\//i.test(String(f.media ?? "")) ? str(f.media, 300) : "", // gambar/video kutipan
+    pp: /^https?:\/\//i.test(String(f.pp ?? "")) ? str(f.pp, 300) : "", // foto profil pengirim (bila didukung)
+    forwarded: f.forwarded === true,
+    viewOnce: f.viewOnce === true,
     enabled: f.enabled !== false
   };
 }
@@ -1343,7 +1354,8 @@ function setQuote(input = {}) {
 /** Siapkan thumbnail (bawaan + URL kustom preset). Dipanggil saat start dan setelah preset disimpan. */
 function warmFakeThumbs() {
   fakeThumb.warmThumbs().catch(() => {});
-  for (const f of getQuote().fakes) if (f.thumb) fakeThumb.warmThumbUrl(f.thumb).catch(() => {});
+  for (const f of getQuote().fakes)
+    for (const url of [f.thumb, f.media]) if (url) fakeThumb.warmThumbUrl(url).catch(() => {});
 }
 
 function origText(m) {
@@ -1432,8 +1444,33 @@ function buildFakeQuote(f, orig, jid) {
         jpegThumbnail: f.thumb ? fakeThumb.thumbFor("pdf", f.thumb) : fakeThumb.botThumb("pdf")
       }
     };
+  else if (f.kind === "video")
+    message = {
+      videoMessage: {
+        mimetype: "video/mp4",
+        caption: text || name,
+        height: 720,
+        width: 1280,
+        seconds: 12,
+        fileLength: "1258291",
+        jpegThumbnail: f.media || f.thumb ? fakeThumb.thumbFor("mp4", f.media || f.thumb) : fakeThumb.botThumb("mp4")
+      }
+    };
   else message = { conversation: text || name };
   if (f.kind === "order") delete message.orderMessage.thumbnail;
+  // gambar/video: pakai URL media kustom sebagai pratinjau bila ada
+  const mediaUrl = f.media || f.thumb;
+  if (mediaUrl && (f.kind === "image" || f.kind === "video")) {
+    const key = f.kind === "image" ? "imageMessage" : "videoMessage";
+    if (message[key]) message[key].jpegThumbnail = fakeThumb.thumbFor(f.kind === "image" ? "png" : "mp4", mediaUrl);
+  }
+  // diteruskan (forwarded) → contextInfo
+  if (f.forwarded) {
+    const k = Object.keys(message)[0];
+    if (k) message[k] = { ...message[k], contextInfo: { forwardingScore: 999, isForwarded: true } };
+  }
+  const fakeTs = quoteTimestamp(f);
+  const wrapped = f.viewOnce ? { viewOnceMessageV2: { message } } : message;
   return {
     key: {
       remoteJid: jid,
@@ -1441,10 +1478,25 @@ function buildFakeQuote(f, orig, jid) {
       id: rid(),
       ...(jid.endsWith("@g.us") ? { participant: pj } : {})
     },
-    message,
+    message: wrapped,
     pushName: name,
+    ...(fakeTs ? { messageTimestamp: fakeTs } : {}),
     __fake: true
   };
+}
+
+/** Jam + tanggal kustom dari pengaturan fake quote → detik (epoch). Kosong = ikut waktu asli. */
+function quoteTimestamp(f) {
+  try {
+    if (!f?.date && !f?.time) return 0;
+    const base = f.date ? new Date(`${f.date}T00:00:00`) : new Date();
+    if (Number.isNaN(base.getTime())) return 0;
+    const [h, m] = String(f.time || "00:00").split(":").map(Number);
+    base.setHours(h || 0, m || 0, 0, 0);
+    return Math.floor(base.getTime() / 1000);
+  } catch {
+    return 0;
+  }
 }
 
 /** Dipanggil oleh lapisan kirim: ganti `quoted` sesuai mode. Mengembalikan quoted asli bila tidak perlu diganti. */
@@ -1650,6 +1702,7 @@ export {
   RESPOND_MODES,
   warmFakeThumbs,
   buildFakeQuote,
+  quoteTimestamp,
   resolveQuote,
   setReactions,
   setBrandOpts,

@@ -14,6 +14,7 @@ export default {
   description: "Atur tipe tombol per perintah: list / type / legacy / cta / reset",
   example: ".btntype list menu",
   category: "Owner",
+  select: true,
   owner: true,
   async execute({ ctx, app }) {
     const t = (app.db.buttonTypes ||= {});

@@ -583,32 +583,38 @@ function bindRespond() {
 }
 let Q = null;
 function quoteCard() {
-  const rows = Q.fakes
+  const fakes = Q.fakes || [];
+  const sel = Math.min(Math.max(Number(Q.sel) || 0, 0), Math.max(0, fakes.length - 1));
+  const rows = fakes
     .map(
-      (
-        f,
-        i
-      ) => `<div class="qrow" data-i="${i}"><label class="sw"><input type="checkbox" data-k="enabled" ${f.enabled ? "checked" : ""} aria-label="aktif"><span></span></label>
-    <select data-k="kind">${Object.entries(D.quote.kinds)
+      (f, i) =>
+        `<div class="qrow ${i === sel ? "on" : ""}" data-i="${i}" data-sel="${i}"><label class="sw"><input type="checkbox" data-k="enabled" ${f.enabled ? "checked" : ""} aria-label="aktif"><span></span></label>
+    <select data-k="kind" aria-label="jenis">${Object.entries(D.quote.kinds)
       .map(([k, v]) => `<option value="${k}" ${f.kind === k ? "selected" : ""}>${esc(v)}</option>`)
       .join("")}</select>
-    <input data-k="name" placeholder="${f.kind === "document" ? "Nama file (tanpa ekstensi)" : "Nama pengirim"}" value="${esc(f.name)}"><input data-k="number" placeholder="Nomor (kosong = bot)" value="${esc(f.number)}">${
-      f.kind === "document"
-        ? `<select data-k="ext" aria-label="Ekstensi">${(D.quote.exts || [])
-            .map(x => `<option value="${x}" ${f.ext === x ? "selected" : ""}>.${x}</option>`)
-            .join("")}</select>`
-        : ""
-    }${
-      f.kind === "document" || f.kind === "image"
-        ? `<input data-k="thumb" placeholder="URL gambar preview (kosong = bawaan)" value="${esc(f.thumb || "")}">`
-        : ""
-    }<input class="wide" data-k="text" placeholder="${f.kind === "document" || f.kind === "image" ? "Caption (opsional)" : "Isi / teks"}" value="${esc(f.text)}"><button class="btn sm danger" data-del="${i}">×</button></div>`
+    <input data-k="name" placeholder="Nama pengirim" value="${esc(f.name)}"><input class="wide" data-k="text" placeholder="Isi / teks" value="${esc(f.text)}"><button class="btn sm danger" data-del="${i}" aria-label="hapus">×</button></div>`
     )
     .join("");
+  const f = fakes[sel] || {
+    id: "",
+    name: "{bot}",
+    kind: "text",
+    number: "",
+    text: "{text}",
+    ext: "pdf",
+    thumb: "",
+    media: "",
+    time: "",
+    date: "",
+    forwarded: false,
+    viewOnce: false,
+    enabled: true
+  };
+  const docLike = f.kind === "document" || f.kind === "image" || f.kind === "video";
   return kc({
     i: "send",
     t: "Reply / Quote",
-    s: "Berlaku untuk semua balasan bot terhadap perintah",
+    s: "Mode kutipan + fake quote kustom penuh (nama, jam, tanggal, media, diteruskan, sekali lihat)",
     id: "quoteCard",
     actions: `<button class="btn sm" id="qAdd">+ Fake quote</button>`,
     body: `<div class="row" style="flex-wrap:wrap;gap:18px;margin-bottom:14px"><div class="seg" id="qMode">${Object.entries(
@@ -620,11 +626,67 @@ function quoteCard() {
       )
       .join("")}</div>
       <label class="row small" style="gap:10px"><span class="sw"><input type="checkbox" id="qIncl" ${Q.includeNormal ? "checked" : ""}><span></span></span>Mode acak ikut menyertakan reply normal</label></div>
-      <div class="qlist">${rows || '<div class="mut small">Belum ada fake quote.</div>'}</div>
-      <div class="mut small" style="margin:10px 0">Placeholder: ${D.quote.vars.map(v => "<code>{" + v + "}</code>").join(" ")} · Perintah chat: <code>.setquote normal|fake|random</code></div>
-      <button class="btn pri" id="qSave">Simpan</button>`
+      <div class="col2" style="gap:16px;align-items:start">
+        <div class="stack" style="gap:10px">
+          <div class="qlist">${rows || '<div class="mut small">Belum ada fake quote.</div>'}</div>
+          <div class="mut small">Placeholder: ${D.quote.vars.map(v => "<code>{" + v + "}</code>").join(" ")} · Perintah chat: <code>.setquote list</code></div>
+          <div class="card" style="padding:12px;border:1px solid var(--line);border-radius:12px">
+            <div class="mut small" style="margin-bottom:8px">DETAIL FAKE TERPILIH${f.id ? ` · <code>${esc(f.id)}</code>` : ""}</div>
+            <div class="row">${fld("q_dName", "NAMA PENGIRIM", f.name, "{bot}")}${fld("q_dNumber", "NOMOR (kosong = bot)", f.number, "628…")}</div>
+            <label class="field"><span>JENIS</span><select id="q_dKind">${Object.entries(D.quote.kinds)
+              .map(([k, v]) => `<option value="${k}" ${f.kind === k ? "selected" : ""}>${esc(v)}</option>`)
+              .join("")}</select></label>
+            <label class="field"><span>TEKS / CAPTION</span><textarea id="q_dText" rows="2" spellcheck="false">${esc(f.text)}</textarea></label>
+            <div class="row">${fld("q_dTime", "JAM (HH:MM)", f.time, "21:45")}${fld("q_dDate", "TANGGAL (YYYY-MM-DD)", f.date, "2026-12-31")}</div>
+            ${f.kind === "document" ? `<label class="field"><span>EKSTENSI DOKUMEN</span><select id="q_dExt">${(D.quote.exts || [])
+              .map(x => `<option value="${x}" ${f.ext === x ? "selected" : ""}>${esc(x)}</option>`)
+              .join("")}</select></label>` : ""}
+            ${docLike ? fld("q_dMedia", "URL GAMBAR / VIDEO KUTIPAN", f.media || "", "https://…/foto.jpg") : ""}
+            <div class="row" style="gap:14px;flex-wrap:wrap">
+              <label class="row small" style="gap:8px"><span class="sw"><input type="checkbox" id="q_dFwd" ${f.forwarded ? "checked" : ""}><span></span></span>Diteruskan</label>
+              <label class="row small" style="gap:8px"><span class="sw"><input type="checkbox" id="q_dOnce" ${f.viewOnce ? "checked" : ""}><span></span></span>Sekali lihat</label>
+            </div>
+            <div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="q_dApply">Terapkan ke detail</button></div>
+          </div>
+        </div>
+        <div>
+          <div class="mut small" style="margin-bottom:6px">PRATINJAU KUTIPAN</div>
+          <div class="wa-bubble" id="qPrev">${quotePreviewHtml(f)}</div>
+          <div class="mut small" style="margin-top:8px">Kutipan ini menempel di balasan bot saat mode <b>fake</b> / <b>acak</b>.</div>
+          <button class="btn pri" id="qSave" style="margin-top:12px">Simpan</button>
+        </div>
+      </div>`
   });
 }
+
+/** Pratinjau balon kutipan WhatsApp dari satu fake quote. */
+function quotePreviewHtml(f) {
+  const kind = D.quote.kinds[f.kind] || f.kind;
+  const name = fillS(f.name || "{bot}");
+  const text = fillS(f.text || "");
+  const time = f.time || "21.45";
+  const lines = [];
+  if (f.forwarded) lines.push('<div class="mut small" style="font-style:italic">↪ Diteruskan</div>');
+  lines.push(`<div style="font-weight:700;color:#53bdeb">${esc(name)}</div>`);
+  if (f.viewOnce) lines.push('<div class="mut small">📷 Pesan sekali lihat</div>');
+  if (f.kind === "image" || f.kind === "video")
+    lines.push(
+      `<div style="border-radius:10px;overflow:hidden;margin:6px 0;background:#1f2c34;min-height:88px;display:flex;align-items:center;justify-content:center">${
+        f.media
+          ? `<img src="${esc(f.media)}" alt="pratinjau" style="max-width:100%;display:block" onerror="this.replaceWith(document.createTextNode('🖼 pratinjau media'))">`
+          : `<span class="mut small">🖼 ${esc(kind)}</span>`
+      }</div>`
+    );
+  if (f.kind === "document")
+    lines.push(`<div class="mut small" style="margin:6px 0">📄 ${esc(name)}.${esc(f.ext || "pdf")} · 2,4 MB</div>`);
+  if (f.kind === "location") lines.push('<div class="mut small" style="margin:6px 0">📍 Lokasi dibagikan</div>');
+  if (f.kind === "contact") lines.push('<div class="mut small" style="margin:6px 0">👤 Kartu kontak</div>');
+  if (f.kind === "order") lines.push('<div class="mut small" style="margin:6px 0">🧾 Pesanan</div>');
+  if (text) lines.push(`<div>${esc(text).replace(/\n/g, "<br>")}</div>`);
+  lines.push(`<div class="mut small" style="text-align:right">${esc(time)} ✓✓</div>`);
+  return `<div style="border-left:3px solid #53bdeb;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.04)">${lines.join("")}</div>`;
+}
+
 function bindQuote() {
   $$("#qMode button").forEach(
     b =>
@@ -645,10 +707,19 @@ function bindQuote() {
       )
     )
   );
+  $$("[data-sel]").forEach(
+    r =>
+      (r.onclick = ev => {
+        if (ev.target.closest("[data-k],[data-del]")) return; // klik kolom = edit, bukan pilih
+        Q.sel = +r.dataset.sel;
+        draw();
+      })
+  );
   $$("[data-del]").forEach(
     b =>
       (b.onclick = () => {
         Q.fakes.splice(+b.dataset.del, 1);
+        Q.sel = 0;
         draw();
       })
   );
@@ -661,10 +732,48 @@ function bindQuote() {
       text: "{text}",
       ext: "pdf",
       thumb: "",
+      media: "",
+      time: "",
+      date: "",
+      forwarded: false,
+      viewOnce: false,
       enabled: true
     });
+    Q.sel = Q.fakes.length - 1;
     draw();
   };
+  // detail → fake terpilih
+  const sel = Math.min(Number(Q.sel) || 0, Math.max(0, Q.fakes.length - 1));
+  const f = Q.fakes[sel];
+  if (f) {
+    const bind = (id, key, cast = v => v) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener(el.type === "checkbox" ? "change" : "input", () => {
+        f[key] = cast(el.type === "checkbox" ? el.checked : el.value);
+        const pv = $("#qPrev");
+        if (pv) pv.innerHTML = quotePreviewHtml(f);
+      });
+    };
+    bind("#q_dName", "name");
+    bind("#q_dNumber", "number");
+    bind("#q_dText", "text");
+    bind("#q_dTime", "time");
+    bind("#q_dDate", "date");
+    bind("#q_dMedia", "media");
+    bind("#q_dFwd", "forwarded");
+    bind("#q_dOnce", "viewOnce");
+    const k = $("#q_dKind");
+    if (k) k.onchange = () => { f.kind = k.value; draw(); };
+    const ex = $("#q_dExt");
+    if (ex) ex.onchange = () => { f.ext = ex.value; };
+    const apply = $("#q_dApply");
+    if (apply)
+      apply.onclick = () => {
+        $("#qPrev").innerHTML = quotePreviewHtml(f);
+        if (typeof toast === "function") toast("Detail diterapkan — klik Simpan untuk menyimpan");
+      };
+  }
   $("#qSave").onclick = async () => {
     const r = await run(
       () => api("/api/custom/quote", { method: "POST", body: Q }),
@@ -673,10 +782,12 @@ function bindQuote() {
     if (r) {
       D = r;
       Q = structuredClone(r.quote);
+      Q.sel = sel;
       draw();
     }
   };
 }
+
 // ── Gaya font + sinkron tema ke semua plugin ──
 let ST = null;
 function styleCard() {
@@ -983,14 +1094,209 @@ function bindBrand() {
     );
   $("#brReset").onclick = () => send({ reset: true }, "Dikembalikan ke bawaan");
 }
+/* ---------- Gaya offer (kawai / cool / neon / minimal / kustom) ---------- */
+let OF = null;
+function offerCard() {
+  const o = OF;
+  const presets = D.offerPresets || {};
+  return kc({
+    i: "tag",
+    t: "Gaya Offer",
+    s: "Label penawaran di pesan bertombol — preset kawai, cool, neon, minimal, atau tulis sendiri",
+    id: "ofCard",
+    body: `<div class="col2" style="gap:16px;align-items:start">
+      <div class="stack" style="gap:10px">
+        <div><div class="mut small" style="margin-bottom:6px">PRESET</div><div class="tabs" id="ofPreset">${Object.entries(presets)
+          .map(([id, p]) => `<button class="chip ${o.preset === id ? "on" : ""}" data-v="${esc(id)}">${esc(p.label)}</button>`)
+          .join("")}</div><div class="mut small" id="ofDesc" style="margin-top:6px">${esc(presets[o.preset]?.desc || "")}</div></div>
+        <div class="row"><label class="row small" style="gap:10px"><span class="sw"><input type="checkbox" id="ofOn" ${o.on ? "checked" : ""}><span></span></span>Offer aktif</label>
+          <label class="field" style="max-width:220px"><span>BERLAKU UNTUK</span><select id="ofScope"><option value="menu" ${o.scope === "menu" ? "selected" : ""}>Menu saja</option><option value="semua" ${o.scope === "semua" ? "selected" : ""}>Semua pesan bertombol</option></select></label></div>
+        ${fld("ofText", "TEKS OFFER", o.text, "Promo manis buat {name}")}
+        <div class="row">${fld("ofCode", "KODE SALIN", o.code, "PROMO")}${fld("ofDays", "BERAKHIR (HARI, 0 = tanpa batas)", o.days, "", 'type="number" min="0" max="365"')}</div>
+        ${fld("ofUrl", "URL TUJUAN", o.url, "https://…")}
+        <div class="mut small">Placeholder: <code>{name}</code> nama bot · <code>{code}</code> kode otomatis · <code>{link}</code> link saluran</div>
+        <div class="row" style="gap:8px"><button class="btn pri" id="ofSave">Simpan offer</button></div>
+      </div>
+      <div><div class="mut small" style="margin-bottom:6px">PRATINJAU LABEL</div><div class="wa-bubble" id="ofPrev"></div>
+        <div class="mut small" style="margin-top:8px">Label ini muncul di atas tombol (limited_time_offer) pada menu & pesan bertombol.</div></div>
+    </div>`
+  });
+}
+function offerPreview() {
+  const el = $("#ofPrev");
+  if (!el) return;
+  const emoji = (D.offerPresets?.[OF.preset]?.emoji || "").trim();
+  const text = fillS(OF.text || "");
+  const shown = emoji && !text.startsWith(emoji) ? `${emoji} ${text}` : text;
+  el.innerHTML = `<div style="border:1px dashed var(--line);border-radius:12px;padding:10px;text-align:center">
+    <div style="font-weight:700">${esc(shown || "—")}</div>
+    <div class="mut small" style="margin-top:4px">Salin kode: <code>${esc(fillS(OF.code || "—"))}</code>${OF.days ? ` · ${OF.days} hari` : ""}</div>
+    <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><span class="chip on">Menu</span><span class="chip on">All Menu</span><span class="chip on">Owner</span></div>
+  </div>`;
+}
+function bindOffer() {
+  $$("#ofPreset button").forEach(
+    b =>
+      (b.onclick = () => {
+        OF.preset = b.dataset.v;
+        const p = D.offerPresets?.[OF.preset] || {};
+        if (OF.preset !== "custom") {
+          OF.text = String(p.text || "").replaceAll("{name}", SAMPLE.bot);
+          OF.code = String(p.code || "").replaceAll("{code}", SAMPLE.bot);
+          $("#ofText").value = OF.text;
+          $("#ofCode").value = OF.code;
+        }
+        $("#ofDesc").textContent = p.desc || "";
+        $$("#ofPreset button").forEach(x => x.classList.toggle("on", x === b));
+        offerPreview();
+      })
+  );
+  $("#ofOn").onchange = e => (OF.on = e.target.checked);
+  $("#ofScope").onchange = e => (OF.scope = e.target.value);
+  ["ofText", "ofCode", "ofUrl"].forEach(id => {
+    const el = $(id);
+    if (el)
+      el.oninput = () => {
+        OF[id === "ofText" ? "text" : id === "ofCode" ? "code" : "url"] = el.value;
+        if (id !== "ofUrl") offerPreview();
+      };
+  });
+  const days = $("#ofDays");
+  if (days) days.oninput = () => (OF.days = +days.value || 0);
+  $("#ofSave").onclick = async () => {
+    const r = await run(
+      () =>
+        api("/api/custom/offer", {
+          method: "POST",
+          body: { preset: OF.preset, text: OF.text, code: OF.code, url: OF.url, days: OF.days, on: OF.on, scope: OF.scope }
+        }),
+      "Gaya offer disimpan"
+    );
+    if (r) {
+      D = r;
+      OF = structuredClone(r.offer);
+      draw();
+    }
+  };
+  offerPreview();
+}
+
+/* ---------- Template kustom (simpan tampilan sekarang) ---------- */
+let PK = null;
+function packCard() {
+  const mine = PK?.mine || [];
+  const packs = PK?.packs || [];
+  return kc({
+    i: "layers",
+    t: "Template Kustom",
+    s: "Simpan kombinasi tampilan sekarang sebagai template sendiri, lalu pakai kapan saja",
+    id: "pkCard",
+    actions: `<button class="btn sm" id="pkSaveCur">+ Simpan tampilan ini</button>`,
+    body: `<div class="col2" style="gap:16px;align-items:start">
+      <div class="stack" style="gap:10px">
+        <div class="row">${fld("pkId", "ID TEMPLATE", "", "gayaku")}${fld("pkLabel", "NAMA", "", "Gaya Saya")}</div>
+        <div class="mut small">Template menyimpan tema, bingkai pesan, header, mode tombol, offer, posisi teks, susunan & isi tombol.</div>
+        <div class="mut small" style="margin-top:4px">TEMPLATE SAYA (${mine.length})</div>
+        <div class="stack" style="gap:8px">${
+          mine
+            .map(
+              m => `<div class="row" style="gap:8px;justify-content:space-between"><span><b>${esc(m.label)}</b> <span class="mut small">· ${esc(m.info)}</span></span>
+          <span class="row" style="gap:6px"><button class="btn sm" data-pkview="${esc(m.id)}">Lihat</button><button class="btn sm pri" data-pk="${esc(m.id)}">Pakai</button><button class="btn sm danger" data-pkdel="${esc(m.id)}">×</button></span></div>`
+            )
+            .join("") || '<div class="mut small">Belum ada template kustom.</div>'
+        }</div>
+        <div class="mut small" style="margin-top:8px">TEMPLATE BAWAAN (${packs.filter(p => !p.custom).length})</div>
+        <div class="stack" style="gap:6px" id="pkList">${packs
+          .filter(p => !p.custom)
+          .map(
+            p =>
+              `<div class="row" style="gap:8px;justify-content:space-between"><span>${PK?.active === p.id ? "✓ " : ""}<b>${esc(p.label)}</b> <span class="mut small">· ${esc(p.info)}</span></span><span class="row" style="gap:6px"><button class="btn sm" data-pkview="${esc(p.id)}">Lihat</button><button class="btn sm pri" data-pk="${esc(p.id)}">Pakai</button></span></div>`
+          )
+          .join("")}</div>
+      </div>
+      <div><div class="mut small" style="margin-bottom:6px">PRATINJAU TEMPLATE</div><div class="wa-bubble" id="pkPrev"><div class="mut small">Pilih template untuk melihat pratinjau.</div></div>
+        <div class="mut small" style="margin-top:8px">Sama dengan hasil <code>.setmenu paket &lt;id&gt;</code> di chat.</div></div>
+    </div>`
+  });
+}
+function bindPack() {
+  const preview = async id => {
+    const el = $("#pkPrev");
+    if (el) el.innerHTML = '<div class="mut small">Memuat pratinjau…</div>';
+    const r = await run(() => api("/api/custom/pack/preview", { method: "POST", body: { id } }), "");
+    if (el && r?.preview) el.innerHTML = `<div class="mut small" style="margin-bottom:6px"><b>${esc(r.label)}</b></div>${fmtPreview(r.preview)}`;
+  };
+  $$("[data-pk]").forEach(
+    b =>
+      (b.onclick = async () => {
+        const r = await run(() => api("/api/custom/pack", { method: "POST", body: { id: b.dataset.pk } }), `Template ${b.dataset.pk} dipakai`);
+        if (r) {
+          PK = r;
+          draw();
+        }
+      })
+  );
+  $$("[data-pkdel]").forEach(
+    b =>
+      (b.onclick = async () => {
+        const r = await run(
+          () => api(`/api/custom/pack/custom/${encodeURIComponent(b.dataset.pkdel)}`, { method: "DELETE" }),
+          "Template dihapus"
+        );
+        if (r) {
+          PK = r;
+          draw();
+        }
+      })
+  );
+  const save = $("#pkSaveCur");
+  if (save)
+    save.onclick = async () => {
+      const id = $("#pkId").value.trim();
+      if (!id) return toast("Isi ID template dulu", "warn");
+      const r = await run(
+        () =>
+          api("/api/custom/pack/custom", {
+            method: "POST",
+            body: { id, label: $("#pkLabel").value.trim() || id, current: true }
+          }),
+        "Template kustom disimpan"
+      );
+      if (r) {
+        PK = r;
+        draw();
+      }
+    };
+  // tombol "Lihat" = pratinjau; "Pakai" = terapkan
+  $$("[data-pkview]").forEach(b => (b.onclick = () => preview(b.dataset.pk)));
+}
+
+/** pratinjau menu (dari /api/custom/pack/preview) → HTML balon WhatsApp */
+function fmtPreview(d) {
+  const body = String(d?.text ?? "").trim();
+  const footer = d?.footer ?? "";
+  const offer = d?.offer
+    ? `<div style="text-align:center;font-weight:700;margin-bottom:8px">${esc(d.offer)}</div>`
+    : "";
+  const btns = (d?.buttons ?? [])
+    .slice(0, 8)
+    .map(b => `<span class="chip on">${esc(b.label ?? b.text ?? "")}</span>`)
+    .join(" ");
+  return `<div class="wa-bubble pv-bubble">${offer}${esc(body).replace(/\n/g, "<br>")}${
+    footer ? `<div class="wa-foot">${esc(footer)}</div>` : ""
+  }${btns ? `<div class="tabs" style="margin-top:10px">${btns}</div>` : ""}</div>`;
+}
+
 let advOpen = false;
 function draw() {
   advOpen = $("#advBox")?.open ?? advOpen;
   $("#root").innerHTML =
-    `<details class="adv" id="advBox" ${advOpen ? "open" : ""}><summary>Pengaturan lanjutan (tema, detail menu, tombol, font)</summary><div class="stack" style="gap:18px">${themeCard()}${menuCard()}${buttonsCard()}${styleCard()}${brandCard()}</div></details><div class="stack" style="gap:18px;margin-top:18px">${quoteCard()}${respondCard()}${reactionCard()}${connectionCard()}</div>`;
+    `<details class="adv" id="advBox" ${advOpen ? "open" : ""}><summary>Pengaturan lanjutan (tema, detail menu, tombol, font)</summary><div class="stack" style="gap:18px">${themeCard()}${menuCard()}${buttonsCard()}${styleCard()}${brandCard()}</div></details><div class="stack" style="gap:18px;margin-top:18px">${quoteCard()}${offerCard()}${packCard()}${respondCard()}${reactionCard()}${connectionCard()}</div>`;
   hydrateIcons($("#root"));
   bind();
   bindQuote();
+  bindOffer();
+  bindPack();
   bindRespond();
   bindButtons();
   bindConnection();
@@ -998,9 +1304,15 @@ function draw() {
   bindBrand();
   bindStyle();
 }
+api("/api/custom/pack").then(p => {
+  PK = p;
+  if (D) draw();
+}).catch(() => {});
 api("/api/custom").then(d => {
   D = d;
+  OF = structuredClone(d.offer);
   Q = structuredClone(d.quote);
+  Q.sel = 0;
   RS = structuredClone(d.respond);
   BT = structuredClone(d.buttons);
   CN = structuredClone(d.connection);

@@ -152,6 +152,34 @@ export default {
           return ctx.react?.("✅");
         }
       }
+      if (mode === "html" || mode === "htmltabs") {
+        ctx.react?.("⏳");
+        // layar HTML di dalam bubble rich: satu layar (html) atau beberapa tab (htmltabs)
+        const card = (judul, isi, warna) => `
+<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:16px;border-radius:16px;background:${warna};color:#fff">
+  <div style="font-size:13px;opacity:.75;letter-spacing:.08em;text-transform:uppercase">${botName}</div>
+  <div style="font-size:22px;font-weight:700;margin:6px 0 10px">${judul}</div>
+  <div style="font-size:14px;line-height:1.6;opacity:.95">${isi}</div>
+</div>`;
+        const html =
+          mode === "html"
+            ? card("Ping singkat", "Bot siap menerima perintah. Ketuk saran di bawah untuk mencoba fitur lain.", "#0f172a")
+            : [
+                { title: "Ringkas", html: card("Ringkas", "Ringkasan status bot dalam satu layar.", "#0f172a") },
+                { title: "Detail", html: card("Detail", "Rincian teknis: runtime, memori, dan versi.", "#1e293b") }
+              ];
+        const { richReport } = await import("@/ui/rich-info.js");
+        const sent = await richReport(ctx, {
+          title: "🧩 Rich HTML",
+          text: "_Layar HTML dirender di dalam bubble unified response._",
+          html,
+          htmlTitle: "Preview",
+          suggest: ["Coba .ping", "Coba .sc"],
+          footer: botFooter
+        }, { quoted: msg });
+        if (!sent) await ctx.reply("Rich HTML tidak didukung di chat ini.", { quoted: msg });
+        return ctx.react?.("✅");
+      }
       const help = `–  *A I  R I C H  B U I L D E R*
 
 Rancang pesan interaktif kaya fitur langsung via zapo-js:
@@ -160,7 +188,8 @@ Rancang pesan interaktif kaya fitur langsung via zapo-js:
 │  ◦  *Tabel Interaktif* : \`${prefix}airich table\`
 │  ◦  *Progress & Task* : \`${prefix}airich task\`
 │  ◦  *Rumus LaTeX* : \`${prefix}airich latex\`
-└  ◦  *Imagine AI Card* : \`${prefix}airich imagine <prompt>\`
+│  ◦  *Imagine AI Card* : \`${prefix}airich imagine <prompt>\`
+└  ◦  *Rich HTML* : \`${prefix}airich html\` · \`${prefix}airich htmltabs\`
 
 _${botFooter}_`;
       return await ctx.send.to(

@@ -31,6 +31,7 @@ export default {
     if (typeof db?.write === "function") {
       db.write(app.db);
     }
+    const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
     await ctx.react("💤").catch(() => {});
     const timeNow =
       new Date().toLocaleTimeString("id-ID", {
@@ -71,6 +72,19 @@ Sistem akan otomatis memberitahu siapa saja yang menandai kamu.`;
     ];
     sock.presenceSubscribe(ctx.chat).catch(() => {});
     if (userJid) sock.presenceSubscribe(userJid).catch(() => {});
+    const afkButtons = [
+      { name: "quick_reply", buttonParamsJson: JSON.stringify({ display_text: "🔔 Saya Kembali", id: `${prefix}afk off` }) },
+      { name: "quick_reply", buttonParamsJson: JSON.stringify({ display_text: "📋 Menu", id: `${prefix}menu` }) },
+      { name: "quick_reply", buttonParamsJson: JSON.stringify({ display_text: "📡 All Menu", id: `${prefix}allmenu` }) }
+    ];
+    if (typeof ctx.send?.cta === "function") {
+      try {
+        return await ctx.send.cta(text, `${app.config?.name || "bot-zapo"} • Mode AFK`, afkButtons, {
+          quoted: msg,
+          contextInfo: { mentionedJid: cleanMentions }
+        });
+      } catch {}
+    }
     return await ctx.reply(text, {
       quoted: msg,
       mentions: cleanMentions

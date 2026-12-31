@@ -7,6 +7,7 @@ export default {
   description: "Atur jenis respon media: normal / annotation / rich (bawaan atau per perintah)",
   example: ".respon rich sc",
   category: "Owner",
+  select: true,
   owner: true,
   async execute({ ctx }) {
     const cur = custom.getRespond();

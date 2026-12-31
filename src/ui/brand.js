@@ -16,27 +16,24 @@ const LEGACY = /^(\s*[–-]\s*)?(?:wudysoft|bot-zapo)(?=\s*[•·|]|\s*$)/i;
 /* ---------- pesan standar bot (dapat diubah lewat app.config.msg) ---------- */
 // Judul "–  *H U R U F  B E R S P A S I*" sengaja dipertahankan: pola itu ikut tema aktif.
 const MSG_DEFAULTS = {
+  // judul tebal (bukan huruf berjarak) supaya seragam dengan gaya template "modern"
   wait: "⏳ _Sedang diproses, mohon tunggu…_",
   success: "✅ Permintaan berhasil diproses.",
-  owner: "–  *A C C E S S  D E N I E D*\n\nPerintah ini khusus *Owner Bot*.",
+  owner: "–  *Khusus owner*\n\nPerintah ini hanya untuk owner bot.",
   premium:
-    "–  *P R E M I U M  O N L Y*\n\nFitur ini khusus pengguna *Premium*.\n_Info upgrade: ```{prefix}owner```_",
-  group: "–  *G R O U P  O N L Y*\n\nPerintah ini hanya bisa dipakai di *grup*.",
-  private: "–  *P R I V A T E  C H A T*\n\nPerintah ini hanya bisa dipakai di *chat pribadi*.",
-  admin: "–  *A D M I N  O N L Y*\n\nPerintah ini khusus *admin grup*.",
-  botAdmin:
-    "–  *B O T  N O T  A D M I N*\n\nJadikan bot *admin grup* dulu agar fitur ini bisa dipakai.",
-  unreg:
-    "–  *U N R E G I S T E R E D*\n\nKamu belum terdaftar.\nDaftar dulu: ```{prefix}register <nama>```",
-  limit:
-    "–  *O U T  O F  L I M I T*\n\nLimit harian kamu habis.\n_Reset otomatis setiap pukul 00.00 WIB._",
-  nsfw: "–  *N S F W  D I S A B L E D*\n\nMode NSFW (+18) belum aktif di grup ini.\n_Minta admin grup untuk mengaktifkannya._",
+    "–  *Khusus premium*\n\nFitur ini untuk pengguna premium.\n_Info upgrade:_ ```{prefix}owner```",
+  group: "–  *Khusus grup*\n\nPerintah ini hanya bisa dipakai di grup.",
+  private: "–  *Khusus chat pribadi*\n\nPerintah ini hanya bisa dipakai di chat pribadi.",
+  admin: "–  *Khusus admin grup*\n\nPerintah ini hanya untuk admin grup.",
+  botAdmin: "–  *Bot belum admin*\n\nJadikan bot admin grup dulu agar fitur ini bisa dipakai.",
+  unreg: "–  *Belum terdaftar*\n\nDaftar dulu: ```{prefix}register <nama>```",
+  limit: "–  *Limit habis*\n\nLimit harian kamu sudah habis.\n_Reset otomatis setiap pukul 00.00 WIB._",
+  nsfw: "–  *NSFW nonaktif*\n\nMode NSFW (+18) belum aktif di grup ini.\n_Minta admin grup untuk mengaktifkannya._",
   banned:
-    "–  *B A N N E D*\n\nAkses kamu ditangguhkan.\n\n┌  ◦  *Alasan* : {reason}\n└  ◦  *Banding* : hubungi owner",
-  maintenance:
-    "–  *M A I N T E N A N C E*\n\nSistem sedang dalam pemeliharaan.\n_Coba lagi beberapa saat lagi._",
-  error: "–  *E R R O R*\n\nTerjadi kesalahan saat memproses perintah.\n_Coba lagi sebentar lagi._",
-  invalid: "–  *E R R O R*\n\nPlugin *{cmd}* tidak valid."
+    "–  *Akses ditangguhkan*\n\n┌  ◦  *Alasan* : {reason}\n└  ◦  *Banding* : hubungi owner",
+  maintenance: "–  *Pemeliharaan*\n\nSistem sedang dalam pemeliharaan.\n_Coba lagi beberapa saat lagi._",
+  error: "–  *Terjadi kesalahan*\n\nPerintah gagal diproses.\n_Coba lagi sebentar lagi._",
+  invalid: "–  *Plugin tidak valid*\n\nPerintah *{cmd}* tidak bisa dijalankan."
 };
 
 /** Identitas & pesan standar bot (instance tunggal `brand`; fungsi bernama diekspor sebagai alias). */

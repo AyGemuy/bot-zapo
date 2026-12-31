@@ -3563,17 +3563,46 @@ async function smsg(sock, msg) {
     ];
     return ctx.reply(lines.filter(Boolean).join("\n\n") || "-");
   };
-  // Daftar pilihan modern: ctx.pickList("Judul", [{title, description, id}], { body, footer, button, section })
-  ctx.pickList = (title, rows = [], o = {}) =>
-    ctx.sendCta(o.body || title, o.footer || app.config?.footer || "", [
-      {
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: o.button || "Pilih",
-          sections: [{ title: o.section || title, rows: rows.slice(0, 100).map(r => ({ title: String(r.title).slice(0, 24), description: String(r.description ?? "").slice(0, 72), id: String(r.id ?? r.title) })) }]
-        })
+  // Daftar pilihan modern (single_select) untuk SEMUA fitur yang punya opsi:
+  //   ctx.pickList("Judul", [{ title, description, id }], { body, footer, button, section, sections, perSection })
+  // rows > perSection (bawaan 8) otomatis dibagi ke beberapa bagian; `sections` bisa diisi langsung
+  // [{ title, rows }] untuk pengelompokan sendiri. Bila WhatsApp menolak tombol, jatuh ke teks bernomor.
+  ctx.pickList = async (title, rows = [], o = {}) => {
+    const PER = Math.max(1, Math.min(Number(o.perSection) || 8, 10));
+    const mapRow = r => ({
+      title: String(r.title ?? "").slice(0, 24),
+      description: String(r.description ?? "").slice(0, 72),
+      id: String(r.id ?? r.title ?? "")
+    });
+    let sections = Array.isArray(o.sections) && o.sections.length ? o.sections.map(sec => ({
+      title: String(sec.title ?? title).slice(0, 24),
+      rows: (sec.rows ?? []).slice(0, 100).map(mapRow)
+    })) : [];
+    if (!sections.length) {
+      const list = (rows?.length ? rows : (o.rows ?? [])).slice(0, 100).map(mapRow);
+      for (let i = 0; i < list.length; i += PER) {
+        const part = list.slice(i, i + PER);
+        const label = list.length > PER ? `${(o.section || title).slice(0, 18)} ${i / PER + 1}` : o.section || title;
+        sections.push({ title: String(label).slice(0, 24), rows: part });
       }
-    ]);
+    }
+    if (!sections.some(sec => sec.rows.length)) return ctx.reply(o.body || title);
+    const button = {
+      name: "single_select",
+      buttonParamsJson: JSON.stringify({ title: String(o.button || "Pilih").slice(0, 24), sections })
+    };
+    try {
+      const sent = await ctx.sendCta(o.body || title, o.footer ?? app.config?.footer ?? "", [button], {
+        quoted: o.quoted,
+        contextInfo: o.contextInfo
+      });
+      if (sent !== false) return sent;
+    } catch (e) {
+      console.warn("[pickList] tombol gagal, pakai teks:", e?.message || e);
+    }
+    const lines = sections.flatMap(sec => sec.rows.map((r, i) => `${sec.rows.length > 1 ? `${i + 1}. ` : ""}${r.title}${r.description ? ` — ${r.description}` : ""}\n   \`${r.id}\``));
+    return ctx.reply(`${o.body || title}\n\n${lines.join("\n")}`, { noButtons: true });
+  };
   // Hapus pesan setelah durasi (ms) — satu fungsi dipakai semua fitur: ctx.deleteAfter(pesan|key, ms)
   ctx.deleteAfter = (target, ms = 5000) => {
     const key = target?.key ?? target;
