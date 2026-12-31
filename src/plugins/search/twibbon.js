@@ -9,7 +9,7 @@ export default {
   example: "twibbon <keyword>",
   async execute({ sock, ctx, msg, app }) {
     try {
-      const query = (ctx.query || ctx.text || "").trim();
+      const query = (ctx.query ?? ctx.text ?? "").trim();
       if (!query) {
         return ctx.reply(
           `🖼️ *TWIBBON SEARCH*\n\n` +

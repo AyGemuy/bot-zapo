@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { PARTS as COMBO_PARTS, getCombo, applyCombo } from "@/ui/compose.js";
-import { PACKS, activePack, applyPack, packSummary } from "@/ui/template-pack.js";
+import { PACKS, SHAPES, SETS, resolvePack, activePack, applyPack, packSummary } from "@/ui/template-pack.js";
 import * as msglogSvc from "@/services/msglog.js";
 import os from "node:os";
 import path from "node:path";
@@ -872,17 +872,21 @@ function comboSave({ body }) {
 }
 
 /* ---------- template paket: satu pilihan, semua gaya ikut ---------- */
+const packPreviewOf = p =>
+  previewMenu({ compose: true, variant: p.gaya, header: p.header, showBanner: p.header !== "none", mode: p.mode, textIn: p.textIn, theme: p.theme, offerOn: p.offer === "on", buttonSet: p.set, sheet: p.sheet === "on" });
+const themeName = id => custom.listThemes().find(t => t.id === id)?.name ?? id;
 const packAll = () => ({
   active: activePack(),
-  packs: Object.entries(PACKS).map(([id, p]) => ({
-    id,
-    label: p.label,
-    desc: p.desc,
-    info: packSummary(p),
-    theme: custom.listThemes().find(t => t.id === p.theme)?.name ?? p.theme,
-    preview: previewMenu({ compose: true, variant: p.gaya, header: p.header, showBanner: p.header !== "none", mode: p.mode, textIn: p.textIn, theme: p.theme, offerOn: p.offer === "on", buttonSet: p.set, sheet: p.sheet === "on" })
-  }))
+  packs: Object.entries(PACKS).map(([id, p]) => ({ id, label: p.label, desc: p.desc, info: packSummary(p), theme: themeName(p.theme) })),
+  shapes: Object.entries(SHAPES).map(([id, v]) => ({ id, label: v.label, group: v.group })),
+  sets: Object.entries(SETS).map(([id, label]) => ({ id, label }))
 });
+/** pratinjau satu kombinasi tanpa menyimpannya */
+function packPreview({ body }) {
+  const p = resolvePack(String(body?.id ?? ""));
+  if (!p) throw Object.assign(new Error("Template tidak ditemukan."), { status: 404 });
+  return { id: p.id, label: p.label, preview: packPreviewOf(p) };
+}
 function packSave({ body }) {
   if (!applyPack(String(body?.id ?? ""))) throw Object.assign(new Error("Template tidak ditemukan."), { status: 404 });
   return packAll();
@@ -1831,6 +1835,7 @@ export {
   comboSave,
   packAll,
   packSave,
+  packPreview,
   settingSet,
   sendContent,
   send,

@@ -845,6 +845,16 @@ class Button extends BaseBuilder {
   addInApp(params = {}) {
     return this.addButton("inapp_signup", params);
   }
+  /** header kartu produk: gambar diunggah lalu dibungkus productMessage */
+  async setProduct({ image, title = "", description = "", url = "", owner = "0@s.whatsapp.net" } = {}) {
+    try {
+      const { imageMessage } = await wa.prepMedia({ image: Buffer.isBuffer(image) ? image : { url: image } }, { upload: this._client.waUploadToServer });
+      this._data = { productMessage: { product: { productImage: imageMessage, title, description, url, productImageCount: 1 }, businessOwnerJid: owner } };
+    } catch (e) {
+      console.warn("[button] gambar produk gagal diunggah, dikirim tanpa header:", e?.message || e);
+    }
+    return this;
+  }
   addReply(display_text = "", id = "", options = {}) {
     this._buttons.push({
       name: "quick_reply",

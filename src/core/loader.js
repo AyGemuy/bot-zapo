@@ -209,6 +209,7 @@ class CommandLoader {
           this.beforeHandlers.push({
             filePath,
             fn: cmd.before,
+            category: cmd.category,
             fallback: Boolean(cmd.fallback), // dijalankan hanya bila tak ada hook lain yang menangani
             // hook yang "menelan" pesan (jawaban game, balasan AI, saran perintah) mengalah pada perintah
             intercept: cmd.intercept ?? INTERCEPT.test(String(filePath).replaceAll("\\", "/"))

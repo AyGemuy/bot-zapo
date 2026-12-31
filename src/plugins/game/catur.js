@@ -504,7 +504,7 @@ Tantangan catur diterima, permainan dimulai!
   },
   async execute({ sock, ctx, msg }) {
     try {
-      const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const chatId = ctx.id;
       const senderJid = ctx.sender;

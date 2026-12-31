@@ -339,7 +339,7 @@ export default {
         cleanUser === `pilihan ${correctKey}` ||
         cleanUser === correctAnswer ||
         cleanUser.includes(correctAnswer) ||
-        (correctAnswer.includes(cleanUser) && cleanUser.length >= 4);
+        (correctAnswer.includes(cleanUser) && cleanUser.length >= correctAnswer.length * 0.6);
       if (isCorrect) {
         const duration = ((Date.now() - session.startTime) / 1e3).toFixed(1);
         const senderName = ctx?.pushname || ctx?.pushName || "Pemain Cerdas";
@@ -423,7 +423,7 @@ _Ketik \`${ctx?.prefix || "."}tebaklagu\` untuk memainkan musik lainnya!_`;
   },
   async execute({ sock, ctx, msg }) {
     try {
-      const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const chatId = ctx.id;
       const botName = app.config?.name || "bot-zapo";

@@ -1,5 +1,6 @@
 // Kustomisasi bot lewat dashboard web: tema pesan, template event grup, tampilan/mode menu, profil, saklar fitur.
 // Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
+import { mentionSender, tightenTitles } from "@/ui/responsive.js";
 import { FRAMES } from "@/ui/frame.js";
 import db from "@/db/index.js";
 import * as fakeThumb from "@/media/fake-thumb.js";
@@ -385,6 +386,7 @@ const MENU_MODES = {
 
 /** Jenis header pesan menu (gambar / dokumen / lokasi / penawaran terbatas / kartu A2UI / tanpa header). */
 const MENU_HEADERS = {
+  product: "Kartu produk",
   image: "Gambar",
   video: "Video / GIF",
   document: "Dokumen",
@@ -701,11 +703,13 @@ function FONT_LIST() {
 /** Dipasang ke lapisan kirim: tema + font diterapkan ke semua teks/caption keluar. */
 function textStyler(text, opts = {}) {
   const s = getStyle(),
-    cat = style.currentStyle().category;
+    store_ = style.currentStyle(),
+    cat = store_.category;
   try {
+    text = mentionSender(text, store_);
     const th = s.themeOnPlugins ? themeById(s.categoryThemes[cat]) || activeTheme() : null;
     const tpl = store().tpl?.style;
-    return style.styleText(text, {
+    return tightenTitles(style.styleText(text, {
       message: s.themeOnPlugins
         ? {
             style: tpl in FRAMES ? tpl : "pong",
@@ -718,7 +722,7 @@ function textStyler(text, opts = {}) {
       font: s.categoryFonts[cat] || s.font,
       tidy: s.tidyText,
       structure: app.config?.structureText !== false // pesan polos pendek → kartu terstruktur (matikan: config.structureText=false)
-    });
+    }));
   } catch {
     return text;
   }
@@ -967,6 +971,7 @@ function pick(v, map, d) {
 }
 
 const MENU_VARIANTS = {
+  neoxr: "Neoxr — sapaan + info sistem, judul 乂",
   rapi: "Rapi — tanpa bingkai, baris pendek",
   ringkas: "Ringkas — judul bergaris, tanpa bingkai",
   acak: "Acak — ganti gaya tiap kali",
@@ -995,6 +1000,7 @@ const MENU_VARIANTS = {
   awan: "Awan — ☁︎ lembut",
   petir: "Petir — ⚡ tegas",
   permata: "Permata — ◆◇",
+  sapaan: "Sapaan — paragraf huruf kecil-kapital",
   teks: "Teks polos tanpa tombol",
   custom: "Kustom — pakai pengaturan lanjutan"
 };
@@ -1008,7 +1014,7 @@ function cleanMenu(m = {}) {
     header,
     compose: m.compose === true, // true = header/tombol/teks dari "Rakit menu"; gaya hanya mengatur teks
     textIn: m.textIn === "footer" ? "footer" : "body",
-    buttonSet: ["lengkap", "saja", "cepat", "tautan", "salin", "telepon"].includes(m.buttonSet) ? m.buttonSet : "lengkap",
+    buttonSet: ["lengkap", "saja", "cepat", "tautan", "salin", "telepon", "halaman"].includes(m.buttonSet) ? m.buttonSet : "lengkap",
     sheet: m.sheet === true, // panel "Menu" (bottom_sheet): tombol diringkas dalam satu panel
     showBanner: m.showBanner !== false && header !== "none",
     bannerStyle: header === "a2ui" ? "a2ui" : "image",
@@ -1448,7 +1454,7 @@ function resolveQuote(quoted, jid) {
       return quoted;
     if (quoted.key.remoteJid && quoted.key.remoteJid !== jid) return quoted; // forward/kutip lintas chat: biarkan
     const q = getQuote();
-    if (q.mode === "normal") return quoted;
+    if (q.mode === "normal" || /^(game|rpg)$/i.test(style.currentStyle().category ?? "")) return quoted;
     const pool = q.fakes.filter(f => f.enabled);
     if (!pool.length) return quoted;
     if (q.mode === "random") {

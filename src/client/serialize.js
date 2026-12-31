@@ -1,4 +1,5 @@
 import { canRich, toRich } from "@/ui/rich-reply.js";
+import { cleanName, dropListedRows } from "@/ui/responsive.js";
 import "@/ui/offer.js";
 import "@/ui/button-format.js";
 import crypto from "node:crypto";
@@ -1916,6 +1917,7 @@ function buildQuotedObj(
 
 async function smsg(sock, msg) {
   if (!msg) return null;
+  if (msg.pushName) msg.pushName = cleanName(msg.pushName);
   if (msg.key?.id) {
     app.caches.messages.set(msg.key.id, {
       key: msg.key,
@@ -3146,6 +3148,8 @@ async function smsg(sock, msg) {
         });
       }
     }
+    // daftar yang sudah ada di tombol pilihan tidak ditulis ulang di teks
+    if (options.buttonFormat !== "legacy") body = dropListedRows(body, buttons);
     // RPG/Game: pesan diringkas ala level up (teks pendek, satu daftar pilihan)
     if (!bmode && options.__compacted !== true && compactEnabled(app.config ?? {}, options)) {
       const c = compactCta(body, buttons, options);
@@ -3208,6 +3212,7 @@ async function smsg(sock, msg) {
         mode: options.buttonMode,
         raw: options.rawButtons === true // true: tombol dikirim apa adanya (tanpa dilipat / digabung)
       });
+      if (options.product) await btn.setProduct(options.product);
       if (options.inapp) btn.addInApp(options.inapp === true ? {} : options.inapp);
       if (options.params) btn.setParams(options.params);
       const autoDetected =

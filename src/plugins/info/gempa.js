@@ -12,7 +12,7 @@ export default {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const rawQuery = (ctx.query || ctx.text || "").toLowerCase().trim();
+      const rawQuery = (ctx.query ?? ctx.text ?? "").toLowerCase().trim();
       let type = "auto";
       if (
         rawQuery.includes("--terkini") ||

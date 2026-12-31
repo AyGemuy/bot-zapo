@@ -12,7 +12,7 @@ export default {
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
     try {
-      const rawQuery = (ctx.query || ctx.text || "").trim();
+      const rawQuery = (ctx.query ?? ctx.text ?? "").trim();
       if (!rawQuery) {
         const helpText =
           `– *N P M J S*\n\n` +

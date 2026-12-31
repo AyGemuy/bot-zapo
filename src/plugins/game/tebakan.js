@@ -37,6 +37,19 @@ const GAME_TYPES = {
     emoji: "✨"
   }
 };
+// "Chimaera (ikan)" cukup dijawab "Chimaera"
+const stripNote = s => String(s ?? "").replace(/\s*\([^)]*\)/g, "").trim();
+// sensor jawaban yang ikut tertulis di soal / keterangan
+function censor(text, answer) {
+  let out = String(text ?? "");
+  for (const word of stripNote(answer).split(/\s+/).filter(w => w.length > 2))
+    out = out.replace(new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu"), "•••");
+  return out;
+}
+function sourceDown(prefix, name, detail) {
+  const others = Object.keys(GAME_TYPES).filter(k => GAME_TYPES[k].name !== name);
+  return `Sumber soal ${name} sedang tidak bisa diakses${detail ? ` (${detail})` : ""}. Coba lagi nanti, atau mainkan: ${others.map(k => `${prefix}tebak --${k}`).join(", ")}`;
+}
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -397,7 +410,7 @@ export default {
       const isCorrect =
         cleanUser === cleanAns ||
         cleanUser.includes(cleanAns) ||
-        (cleanAns.includes(cleanUser) && cleanUser.length >= 4);
+        (cleanAns.includes(cleanUser) && cleanUser.length >= cleanAns.length * 0.85);
       if (isCorrect) {
         const duration = ((Date.now() - session.startTime) / 1e3).toFixed(1);
         const senderName = ctx?.pushname || ctx?.pushName || "Pemain Cerdas";
@@ -484,7 +497,7 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
   },
   async execute({ sock, ctx, msg }) {
     try {
-      const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const chatId = ctx.id;
       const botName = app.config?.name || "bot-zapo";
@@ -670,18 +683,17 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
       }
       await ctx.react("⏳");
       const gameConfig = GAME_TYPES[selectedKey];
-      const { data } = await axios.get(gameConfig.url, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        },
-        timeout: 3e4,
-        validateStatus(status) {
-          return status < 500;
-        }
-      });
-      if (!data) {
+      const { data } = await axios
+        .get(gameConfig.url, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+          },
+          timeout: 3e4
+        })
+        .catch(e => ({ data: { status: false, message: e.message } }));
+      if (!data || data.status === false || data.error) {
         await ctx.react("❌");
-        return ctx.fail("Gagal memuat soal kuis dari server. Silakan coba lagi.");
+        return ctx.fail(sourceDown(prefix, gameConfig.name, String(data?.message || data?.error || "")));
       }
       let question = "";
       let answer = "";
@@ -714,6 +726,11 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
       if (!answer) {
         throw new Error("Format jawaban kuis dari API tidak valid.");
       }
+      answer = String(answer);
+      if (stripNote(answer) !== answer.trim()) clue = ""; // garis petunjuk dari API ikut menghitung isi kurung
+      answer = stripNote(answer) || answer;
+      question = censor(question, answer);
+      hintMessage = censor(hintMessage, answer);
       const TIMEOUT_SECONDS = 120;
       const gameTitleNeoxr = gameConfig.name.toUpperCase().split("").join(" ");
       const canvasHtml = buildTebakShowcase(

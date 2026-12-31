@@ -40,6 +40,9 @@ function findQuiz(data, depth = 0) {
   return null;
 }
 
+// sebagian sumber (mis. tebak-lirik) mengisi kolom jawaban dengan kata perintah, bukan jawabannya
+const BAD_ANSWER = /^(lengkapi|lengkapilah|jawab|jawaban)$/i;
+
 function parseQuiz(data) {
   const o = findQuiz(data);
   if (!o) return null;
@@ -142,11 +145,17 @@ function quizGame({ name, aliases = [], title, api, map, prompt = "Tebak jawaban
       const s = { game: name, title, ids: new Set() };
       sessions.set(chat, s); // dipesan dulu agar tidak dobel
       try {
-        const res = await http.request({ url: `${apiBase()}/api/${api}`, method: "GET", timeout: 30e3 });
-        const failed = errorOf(res.data); // sebagian endpoint membalas HTTP 200 berisi pesan error
-        if (failed) throw new Error(`API: ${failed}`);
-        const quiz = parseQuiz(map ? map(res.data) : res.data);
-        if (!quiz) throw new Error("format soal dari API tidak dikenali");
+        let quiz;
+        for (let i = 0; i < 4; i++) {
+          const res = await http.request({ url: `${apiBase()}/api/${api}`, method: "GET", timeout: 30e3 });
+          const failed = errorOf(res.data); // sebagian endpoint membalas HTTP 200 berisi pesan error
+          if (failed) throw new Error(`API: ${failed}`);
+          quiz = parseQuiz(map ? map(res.data) : res.data);
+          if (!quiz) throw new Error("format soal dari API tidak dikenali");
+          quiz.answers = quiz.answers.filter(x => !BAD_ANSWER.test(x));
+          if (quiz.answers.length) break;
+        }
+        if (!quiz.answers.length) throw new Error("API mengirim soal tanpa jawaban yang benar, coba lagi");
         Object.assign(s, quiz);
         const P = ctx.prefix || ".";
         const text =

@@ -504,7 +504,7 @@ Silakan cari dan tebak jawaban survei lainnya!`;
       const answerIndex = session.jawaban.findIndex((ans, idx) => {
         if (session.terjawab[idx]) return false;
         const cleanAns = normalizeText(ans);
-        return cleanAns === cleanUser || (cleanAns.includes(cleanUser) && cleanUser.length >= 3);
+        return cleanAns === cleanUser || (cleanAns.includes(cleanUser) && cleanUser.length >= cleanAns.length * 0.6);
       });
       if (answerIndex !== -1) {
         const matchedAnswer = session.jawaban[answerIndex];
@@ -635,7 +635,7 @@ ${updatedBoard}`;
       if (!isGroup) {
         return ctx.msg("group");
       }
-      const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || ctx.pushname || ctx.sender.split("@")[0];
       const chatId = ctx.id;

@@ -746,7 +746,7 @@ Tebakanmu tepat sekali! (+Rp 2.500 | +100 EXP)
       if (!isGroup) {
         return ctx.msg("group");
       }
-      const rawText = (ctx.query || ctx.text || "").trim();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim();
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || ctx.pushname || ctx.sender.split("@")[0];
       const chatId = ctx.id;

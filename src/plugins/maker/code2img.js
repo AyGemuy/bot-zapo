@@ -44,7 +44,7 @@ export default {
     const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || `_${botName}_`;
     try {
-      const rawText = (ctx.query || ctx.text || "").trim();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim();
       const quotedText = ctx.quoted?.text || "";
       const { version, rest, code } = parseBodyFlags(rawText);
       const codeText = code || quotedText.trim();

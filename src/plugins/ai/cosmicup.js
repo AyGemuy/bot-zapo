@@ -45,7 +45,7 @@ export default {
   example: "cosmicup Mobil antik di kota --mode image --image_resolution 1:1",
   async execute({ sock, ctx, msg }) {
     try {
-      const rawText = (ctx.query || ctx.text || "").trim();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim();
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "bot-zapo";
       const botFooter = app.config?.footer || `${botName} • Cosmicup AI`;

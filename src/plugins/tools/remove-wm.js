@@ -15,7 +15,7 @@ export default {
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
-      const text = (ctx.query || ctx.text || "").trim();
+      const text = (ctx.query ?? ctx.text ?? "").trim();
       let imageUrlInput = "";
       if (text.startsWith("http://") || text.startsWith("https://")) {
         imageUrlInput = text;

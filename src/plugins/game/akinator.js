@@ -3,7 +3,55 @@ import { lastSent } from "@/core/scope.js";
 
 import { saveDB } from "@/helper/utils/util.js";
 
-const API_URL = `${app.config?.api?.wudysoft}/api/game/akinator/v1`;
+const API_URL = `${app.config?.api?.wudysoft}/api/game/akinator`;
+const HEADERS = { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" };
+
+async function akiPost(version, body) {
+  try {
+    const { data } = await axios.post(`${API_URL}/${version}`, body, { headers: HEADERS, timeout: 3e4 });
+    return data;
+  } catch (e) {
+    const msg = e.response?.data?.error || e.response?.data?.message || e.message;
+    throw new Error(String(msg));
+  }
+}
+
+// bentuk balasan v4 ({ success, data: sesi }) disamakan dengan v1
+function fromV4(res, fallbackId) {
+  const d = res?.data;
+  if (!res?.success || !d) throw new Error(res?.error || "balasan v4 tidak dikenali");
+  return {
+    id: d.id ?? d._id ?? d.key ?? fallbackId,
+    step: Number(d.currentStep) || 0,
+    question: d.question,
+    progression: Number(d.progress) || 0,
+    choices: Array.isArray(d.answers) ? d.answers.map((text, i) => ({ id: String(i), text })) : [],
+    finished: Boolean(d.akiWin && d.guessed),
+    name_proposition: d.guessed?.name,
+    description_proposition: d.guessed?.description,
+    photo: d.guessed?.photo,
+    engine: "v4"
+  };
+}
+
+/** v1 lebih dulu; bila gagal saat memulai, pakai v4. Sesi tetap di mesin yang sama sampai selesai. */
+async function akiApi(body, engine) {
+  if (engine === "v4") return fromV4(await akiPost("v4", body), body.id);
+  if (engine === "v1") return akiPost("v1", body);
+  let first;
+  try {
+    const data = await akiPost("v1", body);
+    if (data?.id && data?.question) return { ...data, engine: "v1" };
+    first = new Error(data?.error || data?.message || "balasan v1 tidak lengkap");
+  } catch (e) {
+    first = e;
+  }
+  try {
+    const data = fromV4(await akiPost("v4", body));
+    if (data.id && data.question) return data;
+  } catch {}
+  throw first;
+}
 const AKINATOR_AVATAR = "https://en.akinator.com/bundles/elokencesite/images/akitude_defaut.png";
 
 function initDB(chatId = null) {
@@ -220,21 +268,7 @@ Pilihan tidak valid. Ketik angka 0 sampai 4 (atau: ya, tidak, tidak tahu, mungki
         return true;
       }
       if (typeof ctx?.react === "function") await ctx.react("⏳");
-      const { data } = await axios.post(
-        API_URL,
-        {
-          action: "step",
-          id: session.id,
-          answer: choiceId
-        },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-          },
-          timeout: 3e4
-        }
-      );
+      const data = await akiApi({ action: "step", id: session.id, answer: choiceId }, session.engine || "v1");
       if (data?.finished === true) {
         delete app.db.akinator[chatId];
         saveDB();
@@ -308,11 +342,12 @@ Waktu bermain Akinator telah habis karena tidak ada respon.`;
       }
     } catch (e) {
       console.error("[AKINATOR BEFORE ERROR]:", e.message);
+      await ctx.reply(`Akinator gagal memproses jawaban: ${e.message}. Balas soalnya lagi, atau ketik ${ctx.prefix || "."}akinator --end`).catch(() => {});
     }
   },
   async execute({ sock, ctx, msg }) {
     try {
-      const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const chatId = ctx.id;
       const botName = app.config?.name || "bot-zapo";
@@ -347,21 +382,7 @@ Permainan Akinator telah dihentikan.`;
       if (app.db.akinator[chatId] && choiceId !== null) {
         await ctx.react("⏳");
         const session = app.db.akinator[chatId];
-        const { data } = await axios.post(
-          API_URL,
-          {
-            action: "step",
-            id: session.id,
-            answer: choiceId
-          },
-          {
-            headers: {
-              "Content-Type": "application/json",
-              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-            },
-            timeout: 3e4
-          }
-        );
+        const data = await akiApi({ action: "step", id: session.id, answer: choiceId }, session.engine || "v1");
         if (data?.finished === true) {
           delete app.db.akinator[chatId];
           saveDB();
@@ -473,26 +494,17 @@ Balas (reply) pesan soal dengan angka 0-4 atau gunakan tombol di bawah.`;
         });
       }
       await ctx.react("⏳");
-      const { data } = await axios.post(
-        API_URL,
-        {
-          action: "start"
-        },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-          },
-          timeout: 3e4
-        }
-      );
+      const data = await akiApi({ action: "start" }).catch(e => ({ error: e.message }));
       if (!data?.id || !data?.question) {
         await ctx.react("❌");
-        return ctx.fail("Gagal memulai sesi Akinator dari server. Silakan coba lagi.");
+        return ctx.fail(
+          `Sumber Akinator sedang tidak bisa diakses${data?.error ? ` (${data.error})` : ""}. Coba lagi nanti, atau mainkan ${prefix}tebak.`
+        );
       }
       const TIMEOUT_SECONDS = 180;
       app.db.akinator[chatId] = {
         id: data.id,
+        engine: data.engine,
         step: data.step || 0,
         question: data.question,
         progression: data.progression || 0,

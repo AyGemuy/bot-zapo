@@ -333,7 +333,7 @@ Gunakan tombol navigasi di bawah untuk membuka menu atau daftar ulang.`;
         }
         return await ctx.react("✅");
       }
-      let rawQuery = (ctx.query || ctx.text || "").trim();
+      let rawQuery = (ctx.query ?? ctx.text ?? "").trim();
       const firstWord = rawQuery.split(/\s+/)[0].toLowerCase();
       if (["register", "daftar", "reg"].some(a => firstWord.endsWith(a))) {
         rawQuery = rawQuery.slice(firstWord.length).trim();

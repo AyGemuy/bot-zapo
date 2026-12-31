@@ -10,7 +10,7 @@ export default {
   example: "photooxy <teks> [--url <link_photooxy>]",
   async execute({ sock, ctx, msg, app }) {
     try {
-      const rawText = (ctx.query || ctx.text || "").trim();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim();
       const prefix = ctx.prefix || ".";
       if (!rawText) {
         return ctx.reply(`–  *P H O T O  O X Y*

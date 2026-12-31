@@ -768,6 +768,13 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
     opts.rawButtons = true;
     opts.params = { bottom_sheet: { in_thread_buttons_limit: 1, divider_indices: [1], list_title: `${mc.bot.name} • Main Menu`, button_title: cfg.listTitle } };
   }
+  // susunan "halaman": panel dengan 2 tombol di luar, pemisah, dan area ketuk menuju website
+  if (!L && cfg.compose && cfg.buttonSet === "halaman" && mc.kind === "main" && cfg.mode === "list") {
+    const link = app.config?.link;
+    opts.rawButtons = true;
+    if (opts.params?.bottom_sheet) opts.params.bottom_sheet = { ...opts.params.bottom_sheet, in_thread_buttons_limit: 2, divider_indices: [1, 2, 3, 4, 5, 999] };
+    if (link) opts.params = { ...opts.params, tap_target_configuration: { title: mc.bot.name, description: "Menu Bot WhatsApp", canonical_url: link, domain: link, button_index: 0 } };
+  }
   if (L) {
     opts.rawButtons = L.raw; // tombol apa adanya (beberapa daftar terpisah, tombol kosong, dsb.)
     if (L.quote.kind === "none") opts.quoted = undefined;
@@ -816,6 +823,10 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
         })
       : null;
   switch (mc.header) {
+    case "product":
+      opts.product = { image: img, title: `© ${mc.bot.name} v${mc.bot.version}`, url: app.config?.link || "https://wa.me" };
+      opts.quoted = quotedMod.contactQuoted(ctx);
+      break;
     case "a2ui": {
       const a2ui = typeof ctx.a2ui === "function" ? ctx.a2ui() : null;
       if (a2ui) {

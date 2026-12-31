@@ -2,6 +2,8 @@ import { withStanzaNodes } from "@/client/wa/stanza.js";
 import { dedupeWm } from "@/ui/brand.js";
 import { noteSent } from "@/core/scope.js";
 import { registerStyler, tidyText } from "@/helper/utils/util.js";
+import { autoMention } from "@/ui/responsive.js";
+import { currentStyle } from "@/ui/style.js";
 import { stripBrand } from "@/ui/brand.js";
 import { mapReaction } from "@/ui/status.js";
 import * as messages from "@/client/wa/messages.js";
@@ -88,6 +90,7 @@ function splitContext(content, options) {
 
 /* ---------- saluran pengiriman bersama ---------- */
 async function dispatch(sock, jid, zcontent, zopts = {}, extra = {}) {
+  autoMention(zcontent, zopts, currentStyle().sender); // "@nomor" pengirim di teks → benar-benar jadi mention
   return withStanzaNodes(
     extra.additionalNodes,
     () => dispatchRaw(sock, jid, zcontent, zopts, extra),
@@ -389,6 +392,9 @@ async function translate(sock, jid, content, options) {
     if (content.viewOnce || options.viewOnce) zopts.viewOnce = true;
     return res;
   }
+  // gambar gagal dibuat (image/video kosong) tetapi caption ada → tetap terkirim sebagai teks
+  if (content.text === undefined && content.caption && MEDIA.every(k => content[k] == null) && !isRawProto(content))
+    content = { ...content, text: content.caption };
   if (content.text !== undefined) {
     const z = {
       type: "text",

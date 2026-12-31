@@ -15,7 +15,9 @@ export default {
     const text = String(ctx.text || ctx.body || "").trim();
     if (!text) return false; // bentrok dengan perintah sudah diatur handler (commandWins)
     const chat = ctx.id ?? ctx.chat;
-    const found = session.findByReply(chat, ctx.quoted.id, ctx.quoted.text);
+    const found =
+      session.findByReply(chat, ctx.quoted.id, ctx.quoted.text) ??
+      (ctx.quoted.fromMe ? session.fromTitle(chat, ctx.sender, ctx.quoted.text) : null);
     if (!found) return false;
     const key = `${chat}|${ctx.sender}`;
     if (busy.has(key)) return true;

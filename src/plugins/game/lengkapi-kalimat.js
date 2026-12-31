@@ -516,7 +516,7 @@ _Ketik \`${ctx?.prefix || "."}lengkapikalimat\` untuk bermain lagi._`;
       if (!isGroup) {
         return ctx.msg("group");
       }
-      const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || ctx.pushname || ctx.sender.split("@")[0];
       const chatId = ctx.id;

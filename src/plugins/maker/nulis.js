@@ -63,7 +63,7 @@ export default {
   example: "nulis teks tugas panjang di sini atau reply teks tugas dengan .nulis",
   async execute({ sock, ctx, msg }) {
     try {
-      const rawText = (ctx.query || ctx.text || "").trim();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim();
       const quotedText = ctx.quoted?.text || "";
       const prefix = ctx.prefix || ".";
       const { rest, cleanText } = parseBodyFlags(rawText);

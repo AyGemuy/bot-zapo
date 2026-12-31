@@ -91,6 +91,7 @@ const ROUTES = [
   ["GET", "/api/custom", () => api.customAll()],
   ["GET", "/api/custom/pack", () => api.packAll()],
   ["POST", "/api/custom/pack", api.packSave],
+  ["POST", "/api/custom/pack/preview", api.packPreview],
   ["GET", "/api/custom/compose", () => api.comboAll()],
   ["POST", "/api/custom/compose", api.comboSave],
   ["POST", "/api/custom/theme", api.themeSave],

@@ -598,7 +598,7 @@ _Ketik \`${prefix}kahootgame <topik>\` untuk tantangan kuis lainnya!_`;
   },
   async execute({ sock, ctx, msg }) {
     try {
-      const rawText = (ctx.query || ctx.text || "").trim();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim();
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.pushName || ctx.sender.split("@")[0];
       const chatId = ctx.id;

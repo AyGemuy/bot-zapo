@@ -14,7 +14,7 @@ export default {
     const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
-      const text = (ctx.query || ctx.text || "").trim();
+      const text = (ctx.query ?? ctx.text ?? "").trim();
       const targetMedia = ctx.quoted?.isMedia ? ctx.quoted : ctx.isMedia ? ctx : null;
       if (!text && !targetMedia) {
         const helpText =

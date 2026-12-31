@@ -200,7 +200,7 @@ export default {
       const isAdd = ["add", "tambah", "invite", "masukkan"].includes(cmd);
       const actionType = isAdd ? "add" : "remove";
       const actionTitle = isAdd ? "ADD" : "KICK";
-      const rawText = (ctx.query || ctx.text || "").toLowerCase();
+      const rawText = (ctx.query ?? ctx.text ?? "").toLowerCase();
       if (rawText.includes("cancel") || rawText.includes("batal")) {
         const existingTimers = app.db.group[chatId].memberTimers || [];
         const filtered = existingTimers.filter(t => t.action !== actionType);

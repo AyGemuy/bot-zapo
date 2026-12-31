@@ -3564,6 +3564,7 @@ button:has(> .mut) {
 
 /* pemilih template & bagian lanjutan */
 #compose { display: grid; gap: 14px; margin-bottom: 18px; }
-.pack-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.pack-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: 440px; overflow: auto; margin: 10px 0; }
+.tcard[hidden] { display: none; }
 details.adv > summary { cursor: pointer; padding: 12px 4px; font-weight: 600; }
 details.adv[open] > summary { margin-bottom: 8px; }

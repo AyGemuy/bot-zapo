@@ -18,7 +18,7 @@ export default {
     const botFooter = app.config?.footer || `${botName} • Barcode & QR Reader`;
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
-      const rawText = (ctx.query || ctx.text || "").trim();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim();
       const { flags, cleanPrompt } = parseFlags(rawText, {
         raw: true,
         alias: { url: ["url", "link", "u"] }

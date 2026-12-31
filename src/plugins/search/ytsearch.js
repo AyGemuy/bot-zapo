@@ -13,7 +13,7 @@ export default {
     const botName = app.config?.name || "bot-zapo";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
-      const query = (ctx.query || ctx.text || "").trim();
+      const query = (ctx.query ?? ctx.text ?? "").trim();
       if (!query) {
         const helpText =
           `– *Y O U T U B E*\n\n` +

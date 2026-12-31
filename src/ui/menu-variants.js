@@ -22,6 +22,12 @@ const wide = t => sc(t).split("").join(" ");
 const spacedUp = t => String(t).toUpperCase().split("").join(" ");
 
 const VARIANTS = {
+  // gaya neoxr-bot: sapaan, info sistem ringkas, judul 乂 dengan kotak ┌ │ └
+  neoxr: {
+    neoxr: true,
+    block: (title, rows) =>
+      [`乂  *${spacedUp(title)}*`, "", ...rows.map((r, i) => `${i === rows.length - 1 ? "└" : i ? "│" : "┌"}  ◦  ${r}`)].join("\n")
+  },
   // tanpa bingkai samping & baris pendek: tidak berantakan saat teks turun baris di HP
   rapi: {
     short: true,
@@ -132,6 +138,11 @@ const VARIANTS = {
   permata: {
     block: (title, rows) => [`◆━━━ *${sc(title)}* ━━━◆`, ...rows.map(r => `◇ ${r}`), "◆━━━━━━━━━━◆"].join("\n")
   },
+  // paragraf sapaan huruf kecil-kapital; daftar kategori ada di tombol
+  sapaan: {
+    para: true,
+    block: (title, rows) => [`*${sc(title)}*`, ...rows.map(r => `  ◦ ${r}`)].join("\n")
+  },
   teks: {
     block: (title, rows) => [`*${title.toUpperCase()}*`, ...rows.map(r => `• ${r}`)].join("\n")
   }
@@ -168,7 +179,19 @@ function uptime(sec) {
 }
 
 function variantText(name, { vars, user, bot, total, prefix }) {
-  const { block, mono: isMono, kv, caps, short, join = b => b.join("\n\n") } = VARIANTS[name];
+  const { block, mono: isMono, kv, caps, short, para, neoxr, join = b => b.join("\n\n") } = VARIANTS[name];
+  if (para) {
+    const say = t => t.split(/(@\d+)/).map((x, i) => (i % 2 ? x : sc(x))).join("");
+    const site = app.config?.link;
+    return say(`Halo @${user.num} 🫟,\nSaya ${bot.name}, asisten WhatsApp yang siap membantu kamu. Untuk melihat semua menu, kirim ${prefix}allmenu. Saat ini versi ${bot.version} dengan ${total} fitur. Jangan lupa hubungi owner untuk sewa atau donasi.`) + (site ? `\n\n*${sc("website")}* : ${site}` : "");
+  }
+  if (neoxr) {
+    const up = uptime(process.uptime()).replace(/^0h /, "").replace(/^0j /, "");
+    const info = [["Database", "Turso"], ["Library", "zapo-js"], ["Versi", bot.version], ["Fitur", total], ["Prefix", prefix], ["Runtime", up]];
+    const me = [["Status", user.status], ["Limit", user.limit], ["Level", user.level]];
+    const list = rows => rows.map(([k, v]) => `◦  *${k}* : ${v}`).join("\n");
+    return `Hi @${user.num} 🪸\nSaya sistem otomatis (WhatsApp Bot) yang bisa membantu kamu mencari, mengunduh, dan mengolah data langsung lewat WhatsApp.\n\n${list(info)}\n\n${list(me)}\n\nKalau menemukan error atau mau upgrade premium, hubungi owner.`;
+  }
   // gaya terminal memakai blok monospace sehingga titik dua bisa sejajar
   const row = (k, v) => (kv ? kv(k, v) : isMono ? `${k.padEnd(8)}: ${v}` : `${sc(k)} : ${v}`);
   const now = new Date().toLocaleString("id-ID", {
@@ -283,7 +306,8 @@ const BUTTON_SETS = {
   cepat: ["all", "ownerCmd", "ping"],
   tautan: ["channel", "owner"],
   salin: ["copy", "channel"],
-  telepon: ["call", "channel"]
+  telepon: ["call", "channel"],
+  halaman: ["multi", "callPermission", "site", "chat", "pages"]
 };
 
 function setButtons(set, { select, prefix, copyCode }) {
@@ -298,10 +322,16 @@ function setButtons(set, { select, prefix, copyCode }) {
     channel: () => link && open("⌕ saluran", link),
     owner: () => owner && open("☏ chat owner", `https://wa.me/${owner}`),
     copy: () => (copyCode || link) && { name: "cta_copy", params: { display_text: "⧉ salin kode", copy_code: copyCode || link } },
+    multi: () => ({ name: "single_select", params: { has_multiple_buttons: true } }),
+    callPermission: () => ({ name: "call_permission_request", params: { has_multiple_buttons: true } }),
+    site: () => link && { name: "cta_url", params: { display_text: "website", url: link, merchant_url: link, has_multiple_buttons: true } },
+    chat: () => owner && { name: "cta_url", params: { display_text: "chat owner", url: `https://wa.me/${owner}`, merchant_url: `https://wa.me/${owner}`, has_multiple_buttons: true } },
+    // tiap kategori jadi bagian sendiri, seperti daftar "next page"
+    pages: () => ({ name: "single_select", params: { title: "next page", sections: (select?.params?.sections ?? []).flatMap(x => x.rows).map(r => ({ rows: [r] })), has_multiple_buttons: true } }),
     call: () => owner && { name: "cta_call", params: { display_text: "✆ telepon owner", phone_number: owner, id: owner } }
   };
   const rest = (BUTTON_SETS[set] ?? BUTTON_SETS.lengkap).map(k => make[k]()).filter(Boolean);
-  return [{ name: "", params: {} }, select, ...rest];
+  return set === "halaman" ? rest : [{ name: "", params: {} }, select, ...rest];
 }
 
 export { VARIANTS, pickVariant, variantText, variantList, variantButtons, BUTTON_SETS, setButtons };

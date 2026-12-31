@@ -187,16 +187,30 @@ function fieldsOf(body) {
     .map(([k, v]) => [human(k), short(String(v), 200)]);
 }
 
+const BAD_TEXT = /^(invalid request|something went wrong\b.{0,60}|message has error\b.{0,60}|no answer received|karakter tidak ditemukan\.?)$/i;
+const redact = s => String(s).replace(/\bsk-[\w-]{16,}/g, "sk-•••").replace(/\beyJ[\w-]{10,}\.[\w-]+\.[\w-]+/g, "•••");
+
 /** Pesan error dari berbagai bentuk respons API: {status:false,error}, {success:false,message}, {error:{message}}, {status:"error"}. */
 export function errorOf(data) {
   const EMPTY_MSG = "API tidak mengembalikan hasil";
   if (Array.isArray(data)) return data.length ? null : EMPTY_MSG;
   if (!data || typeof data !== "object") return null;
-  const text = v => (typeof v === "string" ? v : (v?.message ?? v?.error ?? v?.msg ?? v?.[0] ?? null));
+  const text = (v, d = 0) => {
+    if (typeof v === "string") return v;
+    const x = v?.message ?? v?.error ?? v?.msg ?? v?.[0] ?? null;
+    return x && typeof x === "object" && d < 3 ? text(x, d + 1) : x;
+  };
   // sebagian endpoint membalas HTTP 200 berisi kegagalan dalam berbagai bentuk
   const inner = data.result && typeof data.result === "object" ? data.result : null;
   if (inner?.success === false) return String(text(inner.error) ?? text(inner.errors) ?? "API mengembalikan error");
   if (typeof data.result === "string" && /^Error\b\s*:/.test(data.result)) return data.result.slice(0, 300);
+  // kalimat gagal yang dikirim di kolom jawaban, atau halaman web di dalam JSON
+  for (const v of [data.result, data.answer, data.result?.data, data.data?.reply]) {
+    if (typeof v !== "string") continue;
+    if (BAD_TEXT.test(v.trim())) return v.trim().slice(0, 300);
+    if (/^\s*<(!doctype html|html[\s>])/i.test(v) && data.result === v) return "Server API membalas halaman web, bukan jawaban";
+  }
+  if (Number(data.code) >= 400 && Number(data.code) < 600 && (data.err || data.msg)) return String(data.msg || data.err).slice(0, 300);
   const failed =
     data.status === false ||
     data.success === false ||
@@ -209,7 +223,7 @@ export function errorOf(data) {
     const msg =
       text(data.error) ?? text(data.error_message) ?? text(data.message) ?? text(data.msg) ?? text(data.detail) ??
       (typeof data.result === "string" ? data.result : null);
-    return String(msg ?? "API mengembalikan error").slice(0, 300);
+    return redact(String(msg || "API mengembalikan error")).slice(0, 300);
   }
   const meta = /^(status|success|ok|code|status_?code|message_?id|mode|token|state|history)$/i;
   const blank = v => v == null || v === "" || (typeof v === "object" && Object.values(v).every(blank));
@@ -217,7 +231,7 @@ export function errorOf(data) {
 }
 
 /** Rahasia (token, state sesi, kunci) tidak boleh ikut tampil di chat. */
-const SECRET = /^(token|state|api_?key|auth|authorization|cookies?|password|(access|refresh|id)_?token)$/i;
+const SECRET = /^(token|state|key_?used|api_?key|auth|authorization|cookies?|password|(access|refresh|id)_?token)$/i;
 const scrub = (v, depth = 0) => {
   if (!v || typeof v !== "object" || depth > 6) return v;
   if (Array.isArray(v)) return v.map(x => scrub(x, depth + 1));
@@ -372,6 +386,26 @@ async function sendBySpec(ctx, data, f) {
   return false;
 }
 
+/** Bentuk jawaban yang tidak memakai nama field umum (dari hasil tes API). */
+function oddText(data) {
+  const love = data?.conversationMessages?.messages;
+  const found = [
+    data?.generations?.[0]?.text, // ai-horde
+    data?.candidates?.[0]?.raw_content, // cai
+    data?.textContent, // aigirl, neko-mori
+    ...["text", "message", "body", "content"].map(k => data?.result?.ai_reply?.[k]), // romantic-ai
+    Array.isArray(love) ? love.filter(m => m?.senderId).at(-1)?.body : null // love-scape
+  ].find(v => typeof v === "string" && v.trim());
+  return found ? found.trim() : "";
+}
+
+// penyesuaian per endpoint: parameter bawaan yang diwajibkan server, atau nama parameter lain untuk pesan
+const EXTRA = {
+  "ai/char-ai": { defaults: { provider: "herai" } },
+  "ai/ai-chatbot-assistant": { defaults: { mode: "chat" } },
+  "ai/olmo": { alias: "content" }
+};
+
 /** Jawaban obrolan berupa teks murni (tanpa media) beserta data mentahnya; null = sajikan seperti biasa. */
 function chatReply(res, f) {
   if (/^(image|video|audio)\//.test(String(res.headers?.["content-type"] ?? ""))) return null;
@@ -384,8 +418,9 @@ function chatReply(res, f) {
   }
   if (errorOf(data)) return null;
   const body = data?.result ?? data?.data ?? data;
-  if (harvest(body, f.resp).urls.some(u => u.kind !== "link")) return null;
-  let text = choiceText(data);
+  // suara/tautan pelengkap tidak menghalangi balasan teks; gambar & video tetap disajikan sebagai media
+  if (harvest(body, f.resp).urls.some(u => u.kind === "image" || u.kind === "video")) return null;
+  let text = choiceText(data) || oddText(data);
   if (text) return { text, data };
   for (const key of TEXT_FIELDS) {
     text = textIn(fieldAt(data, key));
@@ -412,7 +447,7 @@ async function present(ctx, res, f, raw) {
   } catch {
     return ctx.answer(short(str.trim() || "(kosong)"), { title: f.title });
   }
-  if (raw) return ctx.reply("```" + short(JSON.stringify(data, null, 2)) + "```");
+  if (raw) return ctx.reply("```" + short(redact(JSON.stringify(data, null, 2))) + "```");
   const apiError = errorOf(data);
   if (apiError) return ctx.fail(apiError);
   if (await sendBySpec(ctx, data, f)) return;
@@ -522,7 +557,17 @@ export async function callApi(ctx, spec, { text: follow, session: resumed } = {}
   const version = flags.ver || flags.version || flags.v || 0;
   const vArg = follow ? undefined : ctx.flag("v", { value: true });
   const route = routeOf(spec.id, version);
-  const f = adapt(spec, route);
+  let f = adapt(spec, route);
+  // AI ber-action "chat": parameter utamanya prompt, sesi server (bila ada) lewat state
+  const talk = chat.CHATS[spec.id];
+  const typedAction = follow ? "" : String(ctx.flag("action", { value: true }) ?? "");
+  const firstWord = String((follow ? "" : ctx.query) ?? "").split(/\s+/)[0]?.toLowerCase();
+  const chatting =
+    Boolean(talk?.action) && (follow ? true : typedAction ? typedAction === "chat" : firstWord === "chat" || !spec.actions?.includes(firstWord));
+  if (chatting) {
+    const main = f.params.includes("prompt") ? "prompt" : ["question", "query", "message"].find(p => f.params.includes(p)) ?? "prompt";
+    f = { ...f, primary: main, params: [...new Set([...f.params, main, ...(talk.state ? ["state"] : [])])], required: f.required.filter(r => r === "action" || r === main), perAction: undefined, anyOf: undefined };
+  }
   const primary = f.primary;
   const imageParam = f.image;
   if (flags.list || vArg === "list" || vArg === "?")
@@ -539,6 +584,7 @@ export async function callApi(ctx, spec, { text: follow, session: resumed } = {}
       body = body.slice(first.length).trim();
     }
   }
+  if (chatting) params.action = "chat";
   if (!body && ctx.quoted?.text) body = ctx.quoted.text;
   // saat lanjutan sesi, gambar/tautan milik pesan bot yang dibalas tidak ikut diambil
   const typedInReply = follow ? /https?:\/\/\S+/.exec(follow)?.[0] : undefined;
@@ -562,23 +608,26 @@ export async function callApi(ctx, spec, { text: follow, session: resumed } = {}
   const typedUrl = isUrl(body) ? body : linkOf();
   if (typedUrl && f.params.includes("url") && !params.url && primary !== imageParam) params.url = typedUrl;
   // nilai bawaan endpoint yang mewajibkan mode/type (bisa ditimpa: --mode, --type, …)
-  for (const [k, v] of Object.entries(f.defaults ?? {})) params[k] ??= v;
+  for (const [k, v] of Object.entries({ ...EXTRA[f.id]?.defaults, ...f.defaults })) params[k] ??= v;
   const problem = invalidInput(f, params);
   if (problem) return ctx.usage(`${problem}\n\n${usage(f, name, ctx.prefix ?? ".")}`);
   await ctx.react("⏳");
   const download = f.id.startsWith("download/");
   const session =
-    !flags.raw && chat.isChat(f) && !(imageParam && params[imageParam])
+    !flags.raw && (chatting || chat.isChat(f)) && !(imageParam && params[imageParam])
       ? (resumed ?? chat.getSession(ctx.id ?? ctx.chat, ctx.sender, spec, { fresh: !!flags.baru }))
       : null;
   const question = params[primary];
   const explicit = /(^|\s)--(v|ver|version)\b/.test((ctx.args ?? []).join(" "));
   // downloader tanpa --v: coba versi terbaru, lalu mundur (maks 4) sampai ada media
   const queue = download && !explicit && f.versions?.length ? [...f.versions].reverse().slice(0, 4) : [version];
+  const knownOf = ver => [...(routeOf(spec.id, ver)?.p ?? f.params), ...(talk?.state ? ["state"] : [])];
   const call = async (ver, extra) => {
     const fitted = { ...fitParams(params, routeOf(spec.id, ver), f), ...extra };
     const main = session && (mainParam(routeOf(spec.id, ver), f) ?? primary);
-    const sent = session ? chat.withHistory(fitted, session, main, routeOf(spec.id, ver)?.p ?? f.params) : fitted;
+    const sent = session ? chat.withHistory(fitted, session, main, knownOf(ver)) : fitted;
+    const alias = EXTRA[f.id]?.alias;
+    if (alias && main && sent[main]) sent[alias] ??= sent[main];
     const asPost = flags.post || f.method === "post" || JSON.stringify(sent).length > 1500;
     const res = await http.request({
       url: `${apiBase()}/api/${f.id}${ver ? `/v${ver}` : ""}`,
@@ -595,7 +644,17 @@ export async function callApi(ctx, spec, { text: follow, session: resumed } = {}
     try {
       let res;
       try {
-        res = await call(ver);
+        try {
+          res = await call(ver);
+          // id server diterima tetapi jawabannya kosong → ulangi dengan riwayat
+          if (session && Object.keys(session.ref).length && !chatReply(res, adapt(spec, routeOf(spec.id, ver))))
+            throw new Error("sesi server tidak memberi jawaban");
+        } catch (e) {
+          // sesi di server kedaluwarsa/ditolak → ulangi dengan sesi baru, riwayat disisipkan ke prompt
+          if (!session || !Object.keys(session.ref).length) throw e;
+          session.ref = {};
+          res = await call(ver);
+        }
       } catch (e) {
         // server menyebut parameter yang kurang → isi dengan masukan pengguna, coba sekali lagi
         const need = askedParam(httpErrorMessage(e));
@@ -612,7 +671,7 @@ export async function callApi(ctx, spec, { text: follow, session: resumed } = {}
           footer: "Balas pesan ini untuk melanjutkan · --baru untuk mulai ulang"
         });
         session.v = ver;
-        const known = routeOf(spec.id, ver)?.p ?? f.params;
+        const known = knownOf(ver);
         chat.record(session, question, reply.text, out?.key?.id ?? out?.id, chat.refsFrom(reply.data, known));
       } else out = await present(ctx, res, adapted, flags.raw);
       await ctx.react(ctx._failedReply ? "❌" : "✅");

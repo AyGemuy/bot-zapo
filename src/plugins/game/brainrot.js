@@ -5,6 +5,34 @@ import { normalizeText, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/game/brainrot/v3?mode=random`;
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+
+// v2 membalas daftar karakter; disusun jadi satu soal 4 pilihan seperti bentuk v3
+function fromList(list) {
+  const unique = [...new Map((list || []).filter(x => x?.answer && (x.revealed || x.silhouette || x.image)).map(x => [x.answer.toLowerCase(), x])).values()];
+  if (unique.length < 4) return null;
+  const characters = shuffle(unique)
+    .slice(0, 4)
+    .map(x => ({ name: x.answer, image: x.revealed || x.silhouette || x.image, short_audio: x.audio || null }));
+  return { characters, selection: Math.floor(Math.random() * 4) };
+}
+
+/** v3 lebih dulu, lalu v2 (photo-sound, image) bila sumber v3 gagal. */
+async function loadRound() {
+  const get = url =>
+    axios
+      .get(url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }, timeout: 3e4 })
+      .then(r => r.data)
+      .catch(e => ({ error: true, message: e.message }));
+  const first = await get(API_URL);
+  if (!first?.error && first?.result?.characters?.length) return first.result;
+  for (const mode of ["photo-sound", "image"]) {
+    const data = await get(`${app.config?.api?.wudysoft}/api/game/brainrot/v2?mode=${mode}`);
+    const round = !data?.error && fromList(data?.result);
+    if (round) return round;
+  }
+  throw new Error(`sumber soal sedang tidak bisa diakses (${first?.message || "tanpa data"}). Coba lagi nanti, atau mainkan .tebak`);
+}
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -354,7 +382,7 @@ _Silakan dengarkan audio kembali dan coba tebak karakter lainnya!_`;
   },
   async execute({ sock, ctx, msg }) {
     try {
-      const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim().toLowerCase();
       const botName = app.config?.name || "bot-zapo";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
@@ -469,18 +497,9 @@ _Silakan selesaikan sesi ini terlebih dahulu._`;
         });
       }
       await ctx.react("⏳");
-      const { data } = await axios.get(API_URL, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        },
-        timeout: 3e4
-      });
-      if (!data || data.error || !data.result?.characters?.length) {
-        await ctx.react("❌");
-        return ctx.fail("Gagal memuat database kuis Brainrot dari server.");
-      }
-      const characters = data.result.characters;
-      const selection = data.result.selection ?? 0;
+      const round = await loadRound();
+      const characters = round.characters;
+      const selection = round.selection ?? 0;
       const targetChar = characters[selection] || characters[0];
       const targetImage = cleanMediaUrl(targetChar.image);
       const targetAudio = cleanMediaUrl(targetChar.short_audio);

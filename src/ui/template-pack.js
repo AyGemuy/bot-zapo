@@ -20,7 +20,6 @@ const RAW = {
   neon: ["Neon", "neon", "neon", "neon", "image", "list", "on", "body", "horizontal", "Blok tebal mencolok"],
   cyber: ["Cyber", "cyber", "terminal", "terminal", "location", "list", "off", "footer", "horizontal", "Monospace terminal"],
   sakura: ["Sakura", "sakura", "sakura", "sakura", "image", "list", "off", "body", "horizontal", "Hiasan bunga"],
-  bintang: ["Bintang", "stellar", "bintang", "bintang", "image", "list", "off", "body", "horizontal", "Bingkai bintang"],
   nexray: ["Nexray", "zen", "nexray", "nexray", "location", "list", "off", "body", "horizontal", "Huruf kecil-kapital"],
   kutip: ["Kutip", "glass", "kutip", "kutip", "image", "list", "off", "body", "horizontal", "Gambar + teks berkutip"],
   welcome: ["Welcome", "aurora", "welcome", "welcome", "document", "list", "off", "body", "horizontal", "〔 bagian 〕 bergaris samping"],
@@ -30,10 +29,8 @@ const RAW = {
   istana: ["Istana", "royal", "istana", "istana", "location", "list", "on", "body", "horizontal", "Bingkai mahkota + offer"],
   gelombang: ["Gelombang", "ocean", "gelombang", "gelombang", "video", "list", "off", "body", "horizontal", "Garis bergelombang"],
   panah: ["Panah", "arrow", "panah", "panah", "document", "list", "off", "body", "horizontal", "➠ judul, ↳ butir"],
-  monokrom: ["Monokrom", "pixel", "monokrom", "monokrom", "image", "list", "off", "footer", "horizontal", "Hitam putih, huruf mono"],
   klasik: ["Klasik", "classic", "klasik", "klasik", "legacy", "list", "off", "body", "horizontal", "Menu legacy ┌─「 」"],
   ninja: ["Ninja", "cyberblok", "ninja", "ninja", "location", "list", "off", "body", "horizontal", "⫷ judul ⫸ ringkas"],
-  awan: ["Awan", "soft", "awan", "awan", "image", "button", "off", "body", "vertical", "Lembut, tombol cepat menurun"],
   petir: ["Petir", "flame", "petir", "petir", "video", "list", "on", "body", "horizontal", "Tegas, offer aktif"],
   permata: ["Permata", "stellar", "permata", "permata", "document", "list", "on", "footer", "horizontal", "Bingkai ◆◇, dokumen"],
   teks: ["Teks saja", "minimal", "plain", "minimal", "none", "text", "off", "body", "horizontal", "Tanpa tombol, aman di semua perangkat"]
@@ -48,18 +45,44 @@ const PACKS = Object.fromEntries(
 
 // gaya ala bot nexray / neoxr: header + offer + panel Menu dalam satu pesan
 Object.assign(PACKS.nexray, { header: "document", offer: "on", sheet: "on", desc: "Dokumen + offer + panel Menu" });
-PACKS.neoxr = { label: "Neoxr", desc: "Lokasi + offer + panel Menu", theme: "neoxr", frame: "card", gaya: "ringkas", header: "location", mode: "list", offer: "on", textIn: "body", layout: "horizontal", set: "cepat", sheet: "on" };
+PACKS.neoxr = { label: "Neoxr (default)", desc: "Lokasi + offer + panel Menu", theme: "neoxr", frame: "card", gaya: "neoxr", header: "location", mode: "list", offer: "on", textIn: "body", layout: "horizontal", set: "cepat", sheet: "on" };
+// turunan neoxr: susunan yang belum ada di paket lain
+const neo = (label, desc, patch) => ({ ...PACKS.neoxr, label, desc, ...patch });
+Object.assign(PACKS, {
+  "neoxr-dokumen": neo("Neoxr Dokumen", "Dokumen + offer + panel, tombol tautan", { header: "document", set: "tautan" }),
+  "neoxr-produk": neo("Neoxr Produk", "Kartu produk + daftar halaman, tanpa offer", { header: "product", offer: "off", set: "halaman" }),
+  "neoxr-gambar": neo("Neoxr Gambar", "Gambar + tombol salin, tanpa offer", { header: "image", offer: "off", sheet: "off", set: "salin" }),
+  "neoxr-video": neo("Neoxr Video", "Video + tombol telepon owner", { header: "video", offer: "off", textIn: "footer", set: "telepon" })
+});
 
 const extra = (label, theme, frame, gaya, mode, desc) => ({ label, desc, theme, frame, gaya, header: "image", mode, offer: "off", textIn: "body", layout: "horizontal" });
 Object.assign(PACKS, {
   katalog: extra("Katalog", "modern", "card", "card", "carousel", "Carousel: kartu geser per kategori"),
-  galeri: extra("Galeri", "aurora", "permata", "permata", "carousel", "Carousel bingkai permata"),
-  airich: extra("AI Rich", "tech", "klasik", "klasik", "rich", "Rich: tabel kategori + saran"),
-  konsol: extra("Konsol", "terminal", "terminal", "terminal", "rich", "Rich bergaya terminal")
+  airich: extra("AI Rich", "tech", "klasik", "klasik", "rich", "Rich: tabel kategori + saran")
 });
 
+PACKS.sapaan = { label: "Sapaan Produk", desc: "Kartu produk + offer + panel halaman", theme: "neoxr", frame: "card", gaya: "sapaan", header: "product", mode: "list", offer: "on", textIn: "body", layout: "horizontal", set: "halaman", sheet: "on" };
+
+const DISTINCT = {
+  sirkuit: { set: "cepat" },
+  pohon: { set: "saja" },
+  sakura: { offer: "on" },
+  kutip: { textIn: "footer" },
+  welcome: { set: "tautan" },
+  kapsul: { sheet: "on" },
+  panah: { set: "salin" },
+  neon: { sheet: "on" },
+  ninja: { set: "telepon" },
+  gelombang: { set: "cepat" },
+  istana: { sheet: "on" },
+  permata: { set: "cepat" }
+};
+for (const [id, patch] of Object.entries(DISTINCT)) Object.assign(PACKS[id], patch);
+// id lama yang dihapus karena kembar tetap dikenali
+const OLD_IDS = { galeri: "katalog", konsol: "airich", bintang: "permata", awan: "vertikal", monokrom: "cyber" };
+
 /** Bentuk kiriman menu; bisa dipasangkan dengan SEMUA tampilan di atas: "neon.lokasi-offer". */
-const SHAPE_HEADERS = { gambar: ["image", "Gambar"], lokasi: ["location", "Lokasi"], legacy: ["legacy", "Legacy"], dokumen: ["document", "Dokumen"], video: ["video", "Video"], polos: ["none", "Tanpa header"] };
+const SHAPE_HEADERS = { produk: ["product", "Produk"], gambar: ["image", "Gambar"], lokasi: ["location", "Lokasi"], legacy: ["legacy", "Legacy"], dokumen: ["document", "Dokumen"], video: ["video", "Video"], polos: ["none", "Tanpa header"] };
 const SHAPE_EXTRAS = {
   "": ["", {}],
   offer: ["Offer", { offer: "on" }],
@@ -68,7 +91,9 @@ const SHAPE_EXTRAS = {
   tombol: ["tombol cepat", { mode: "button" }],
   "tombol-offer": ["tombol cepat, Offer", { mode: "button", offer: "on" }],
   panel: ["panel Menu", { sheet: "on" }],
-  "offer-panel": ["Offer, panel Menu", { offer: "on", sheet: "on" }]
+  "offer-panel": ["Offer, panel Menu", { offer: "on", sheet: "on" }],
+  halaman: ["daftar halaman", { sheet: "on", set: "halaman" }],
+  "offer-halaman": ["Offer, daftar halaman", { offer: "on", sheet: "on", set: "halaman" }]
 };
 const SHAPES_BUILDER = {
   carousel: { label: "Carousel kartu geser", group: "Builder lain", patch: { header: "image", mode: "carousel", offer: "off", textIn: "body", sheet: "off" } },
@@ -84,19 +109,42 @@ const SHAPES = Object.fromEntries(
 );
 Object.assign(SHAPES, SHAPES_BUILDER);
 
-/** "look" atau "look.bentuk" → setelan lengkap; null bila tidak ada */
+/** isi tombol yang bisa dipilih terpisah (bagian ketiga id) */
+const SETS = {
+  lengkap: "Lengkap", saja: "Daftar saja", cepat: "Menu cepat", tautan: "Saluran + owner",
+  salin: "Salin + saluran", telepon: "Telepon owner", halaman: "Daftar halaman"
+};
+
+/** "tampilan", "tampilan.bentuk" atau "tampilan.bentuk.tombol" → setelan lengkap; null bila tidak ada */
 function resolvePack(id) {
-  const [look, shape, more] = String(id ?? "").split(".");
+  const [rawLook, shape, set, more] = String(id ?? "").split(".");
+  const look = Object.hasOwn(OLD_IDS, rawLook) ? OLD_IDS[rawLook] : rawLook;
   if (more !== undefined || !Object.hasOwn(PACKS, look)) return null;
-  if (shape === undefined) return { id: look, ...PACKS[look] };
-  if (!Object.hasOwn(SHAPES, shape)) return null;
-  return { ...PACKS[look], ...SHAPES[shape].patch, id: `${look}.${shape}`, label: `${PACKS[look].label} · ${SHAPES[shape].label}` };
+  if (shape && !Object.hasOwn(SHAPES, shape)) return null;
+  if (set && !Object.hasOwn(SETS, set)) return null;
+  const bentuk = shape ? SHAPES[shape] : null;
+  return {
+    ...PACKS[look],
+    ...bentuk?.patch,
+    ...(set ? { set } : {}),
+    id: [look, shape, set].filter((x, i) => x || (i === 1 && set)).join("."),
+    label: [PACKS[look].label, bentuk?.label, set && SETS[set]].filter(Boolean).join(" · ")
+  };
 }
 
 /** satu tampilan + satu bentuk secara acak */
 function randomPack() {
   const pick = o => Object.keys(o)[Math.floor(Math.random() * Object.keys(o).length)];
   return `${pick(PACKS)}.${pick(SHAPES)}`;
+}
+
+/** pemasangan pertama: neoxr, kecuali pemilik sudah pernah mengatur tampilan sendiri */
+function applyDefaultPack() {
+  const s = custom.store();
+  if (s.pack || s.defaultApplied || s.menu || s.tpl || s.activeTheme) return false;
+  s.defaultApplied = true;
+  applyPack("neoxr");
+  return true;
 }
 
 const activePack = () => (resolvePack(custom.store().pack) ? custom.store().pack : "");
@@ -122,4 +170,4 @@ function applyPack(id) {
 /** keterangan isi paket (untuk bot & web) */
 const packSummary = p => `${PARTS.header.options[p.header]} · ${PARTS.mode.options[p.mode]}${p.offer === "on" ? " · Offer" : ""}`;
 
-export { PACKS, SHAPES, resolvePack, randomPack, activePack, applyPack, packSummary };
+export { PACKS, SHAPES, SETS, resolvePack, randomPack, activePack, applyPack, applyDefaultPack, packSummary };

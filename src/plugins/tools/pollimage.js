@@ -13,7 +13,7 @@ export default {
   category: "Tools",
   example: ".pollimage Pilih menu --anon | Ping>.ping | Menu>.menu | Santai",
   async execute({ sock, ctx }) {
-    const { flags, rest } = parseFlags(String(ctx.query || ctx.text || ""), { raw: true });
+    const { flags, rest } = parseFlags(String(ctx.query ?? ctx.text ?? ""), { raw: true });
     const parts = rest
       .split("|")
       .map(s => s.trim())

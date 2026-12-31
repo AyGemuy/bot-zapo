@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { applyDefaultPack } from "@/ui/template-pack.js";
 import os from "node:os";
 import path from "node:path";
 import util from "node:util";
@@ -550,6 +551,7 @@ async function zipSession(sessionDir) {
   customCfg.applyButtons?.(); // pengaturan tombol dari web diterapkan saat start
   ui.setTheme(customCfg.getStyle().consoleTheme); // tema konsol dari dashboard
   setTextStyler(customCfg.textStyler); // tema + font dashboard berlaku untuk semua balasan plugin // mode reply normal/fake/random untuk semua balasan
+  applyDefaultPack(); // pemasangan baru langsung bergaya neoxr
   let selectedPairing = null;
   let reconnector = null;
   async function start() {

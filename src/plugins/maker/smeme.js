@@ -64,7 +64,7 @@ export default {
   example: "smeme atas|bawah atau reply stiker/gambar dengan caption .smeme teks atas|teks bawah",
   async execute({ sock, ctx, msg }) {
     try {
-      const rawText = (ctx.query || ctx.text || "").trim();
+      const rawText = (ctx.query ?? ctx.text ?? "").trim();
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
       const { rest, cleanText } = parseFlags(rawText);

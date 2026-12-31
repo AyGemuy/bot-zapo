@@ -38,6 +38,25 @@ function to24(t = "") {
   return `${String(h).padStart(2, "0")}:${m[2]}`;
 }
 
+/** tombol pengingat: lihat jadwal, nyala/mati, dan menu */
+function prayerButtons(p, enabled) {
+  const reply = (display_text, id) => ({ name: "quick_reply", buttonParamsJson: JSON.stringify({ display_text, id }) });
+  return [
+    reply("🕌 Jadwal Hari Ini", `${p}jadwalsholat`),
+    enabled ? reply("🔕 Matikan Pengingat", `${p}jadwalsholat off`) : reply("🔔 Nyalakan Pengingat", `${p}jadwalsholat on`),
+    reply("📋 Menu", `${p}menu`)
+  ];
+}
+
+async function sendPrayer(ctx, body, enabled) {
+  const p = ctx.prefix || ".";
+  try {
+    const sent = await ctx.sendCta(body, app.config?.footer || app.config?.name || "", prayerButtons(p, enabled), { quoted: null, buttonType: "type" });
+    if (sent) return sent;
+  } catch {}
+  return ctx.reply(`${body}\n\n_Atur pengingat: ${p}jadwalsholat on/off_`);
+}
+
 async function getSchedule(city) {
   const key = `${city.toLowerCase()}|${clock().today}`;
   const hit = cache.get(key);
@@ -77,9 +96,10 @@ export default {
       for (const k of Object.keys(s.sentLocks)) if (!k.startsWith(today)) delete s.sentLocks[k];
       s.sentLocks[lock] = true;
       saveDB();
-      await ctx.reply(
-        `–  *P R A Y E R  T I M E*\n\nWaktu *Sholat ${waktu}* telah tiba untuk wilayah ${city} dan sekitarnya.\n\n` +
-          `┌  ◦  *Pukul* : ${time} WITA\n└  ◦  *Wilayah* : ${city}\n\n_Matikan pengingat di chat ini: ${ctx.prefix || "."}jadwalsholat off_`
+      await sendPrayer(
+        ctx,
+        `–  *Waktu Sholat ${waktu}*\n\nSudah masuk waktu *${waktu}* untuk ${city} dan sekitarnya.\n\n┌  ◦  *Pukul* : ${time} WITA\n└  ◦  *Wilayah* : ${city}`,
+        true
       );
     } catch {}
   },
@@ -91,15 +111,18 @@ export default {
       if (ctx.isGroup && !ctx.isAdmin && !isOwner && !ctx.isOwner) return ctx.msg("admin");
       (s.chats[chat] ||= {}).enabled = arg === "on";
       saveDB();
-      return ctx.reply(`Pengingat sholat di chat ini: *${arg === "on" ? "aktif" : "nonaktif"}*.`);
+      return sendPrayer(ctx, `✅ Pengingat sholat di chat ini: *${arg === "on" ? "aktif" : "nonaktif"}*.`, arg === "on");
     }
     const city = s.chats[chat]?.city || s.settings.city;
     const rows = Object.entries(await getSchedule(city));
     if (!rows.length) return ctx.fail(`Jadwal sholat ${city} belum bisa diambil. Coba lagi nanti.`);
-    return ctx.reply(
-      `–  *J A D W A L  S H O L A T*\n\nWilayah : *${city}*\n\n` +
-        rows.map(([w, j], i) => `${i === rows.length - 1 ? "└" : "┌"}  ◦  *${w}* : ${j} WITA`).join("\n") +
-        `\n\nPengingat : *${s.chats[chat]?.enabled === false ? "nonaktif" : "aktif"}* (${ctx.prefix || "."}jadwalsholat on/off)`
+    const enabled = s.chats[chat]?.enabled !== false;
+    return sendPrayer(
+      ctx,
+      `–  *Jadwal Sholat*\n\nWilayah : *${city}*\n\n` +
+        rows.map(([w, j], i) => `${i === 0 ? "┌" : i === rows.length - 1 ? "└" : "│"}  ◦  *${w}* : ${j} WITA`).join("\n") +
+        `\n\nPengingat : *${enabled ? "aktif" : "nonaktif"}*`,
+      enabled
     );
   }
 };

@@ -15,7 +15,7 @@ export default {
     "• Generate Lagu: soniva sad lofi song in the club\n• Parameter: soniva lagu romantis --genre Pop --mood Romantic\n• Library: soniva --library <user_id>",
   async execute({ sock, ctx, msg }) {
     try {
-      let text = (ctx.query || ctx.text || "").trim();
+      let text = (ctx.query ?? ctx.text ?? "").trim();
       const prefix = ctx.prefix || ".";
       if (!text) {
         const guideText = `–  *S O N I V A  A I  M U S I C*

@@ -1026,7 +1026,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
   if (beforeHandlers.length) {
     const runHooks = list =>
       Promise.all(
-        list.map(({ fn }) => {
+        list.map(({ fn, category }) => {
         const hookCtx = {
           sock,
           ctx,
@@ -1042,7 +1042,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
         // gaya baru before({ sock, ctx, msg, ... }); gaya lama before(msg, { ... }) tetap jalan
         return typeof fn === "function"
           ? Promise.race([
-              fn.length >= 2 ? fn(msg, hookCtx) : fn(hookCtx),
+              runWithStyle({ category, sender: ctx.sender, name: ctx.pushName }, () => (fn.length >= 2 ? fn(msg, hookCtx) : fn(hookCtx))),
               new Promise(r => setTimeout(() => r(false), 2e3))
             ]).catch(e => {
               console.error(chalk.red("[BEFORE HANDLER ERROR]"), e.message);
@@ -1285,7 +1285,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     const autoReact = rx.enabled && rx.auto && command.noReact !== true;
     if (autoReact) ctx.react("wait"); // tanpa await: tidak menunda perintah (mode edit → pesan loading)
     const runOnce = () =>
-      runWithStyle({ category: command.category, command: command.name }, () =>
+      runWithStyle({ category: command.category, command: command.name, sender: ctx.sender, name: ctx.pushName }, () =>
         command.obj
           ? execFn.call(command, { ...ctx, ...extra }) // run({ sock, ctx, msg, reply, args, ... }): semua anggota ctx bisa langsung didestruktur
           : execFn.call(command, sock, ctx, msg, extra)

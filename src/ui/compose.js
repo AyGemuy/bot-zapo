@@ -7,10 +7,10 @@ import { getFormat, setFormat } from "@/ui/button-format.js";
 import { LAYOUTS, LABELS, getLook, setLook } from "@/ui/button-look.js";
 
 const PARTS = {
-  header: { label: "Header", options: { location: "Lokasi", legacy: "Lokasi legacy (buttonsMessage)", image: "Gambar", document: "Dokumen", video: "Video / GIF", a2ui: "Kartu A2UI", none: "Tanpa header" } },
+  header: { label: "Header", options: { product: "Kartu produk", location: "Lokasi", legacy: "Lokasi legacy (buttonsMessage)", image: "Gambar", document: "Dokumen", video: "Video / GIF", a2ui: "Kartu A2UI", none: "Tanpa header" } },
   mode: { label: "Tombol", options: { list: "Single list", button: "Tombol cepat", poll: "Poll", text: "Teks saja", carousel: "Carousel", rich: "Rich (tabel)" } },
   offer: { label: "Offer", options: { off: "Mati", on: "Aktif" } },
-  set: { label: "Isi tombol", options: { lengkap: "Daftar + All Menu + Saluran + Owner", saja: "Daftar saja", cepat: "Daftar + All Menu + Owner + Ping", tautan: "Daftar + Saluran + Chat owner", salin: "Daftar + Salin kode + Saluran", telepon: "Daftar + Telepon owner + Saluran" } },
+  set: { label: "Isi tombol", options: { lengkap: "Daftar + All Menu + Saluran + Owner", saja: "Daftar saja", cepat: "Daftar + All Menu + Owner + Ping", tautan: "Daftar + Saluran + Chat owner", salin: "Daftar + Salin kode + Saluran", telepon: "Daftar + Telepon owner + Saluran", halaman: "Izin telepon + link + daftar halaman" } },
   sheet: { label: "Panel Menu (bottom sheet)", options: { off: "Mati", on: "Aktif" } },
   scope: { label: "Berlaku untuk", options: { menu: "Menu saja", semua: "Semua pesan bertombol" } },
   textIn: { label: "Isi menu di", options: { body: "Body", footer: "Footer" } },
@@ -21,7 +21,7 @@ const PARTS = {
   gaya: { label: "Gaya teks", options: Object.fromEntries(Object.entries(custom.MENU_VARIANTS).filter(([k]) => k !== "teks").map(([k, v]) => [k, k === "custom" ? "Ikut tema aktif" : v.split(" — ")[0]])) }
 };
 
-const MEDIA = { loc: "location", lokasi: "location", location: "location", legacy: "legacy", img: "image", image: "image", gambar: "image", doc: "document", dokumen: "document", document: "document", video: "video", gif: "video", a2ui: "a2ui", none: "none", noheader: "none", tanpa: "none" };
+const MEDIA = { produk: "product", product: "product", loc: "location", lokasi: "location", location: "location", legacy: "legacy", img: "image", image: "image", gambar: "image", doc: "document", dokumen: "document", document: "document", video: "video", gif: "video", a2ui: "a2ui", none: "none", noheader: "none", tanpa: "none" };
 const MODE = { list: "list", singlelist: "list", single: "list", select: "list", button: "button", tombol: "button", quick: "button", poll: "poll", text: "text", teks: "text", carousel: "carousel", geser: "carousel", rich: "rich" };
 const KEYS = { header: "header", offer: "offer", tombol: "mode", mode: "mode", teks: "textIn", textin: "textIn", isi: "textIn", format: "format", btn: "format", gaya: "gaya", style: "gaya", susunan: "susunan", layout: "susunan", ikon: "ikon", label: "ikon", tema: "tema", theme: "tema", set: "set", sheet: "sheet", panel: "sheet", scope: "scope", cakupan: "scope" };
 
@@ -86,7 +86,7 @@ function getCombo() {
 function applyCombo(patch, { full = false } = {}) {
   const cur = custom.getMenu();
   const next = { ...getCombo(), ...(full ? { offer: "off", textIn: "body", format: "auto", set: "lengkap", sheet: "off" } : {}), ...patch };
-  for (const [k, part] of Object.entries(PARTS)) if (!(next[k] in part.options)) next[k] = Object.keys(part.options)[0];
+  for (const [k, part] of Object.entries(PARTS)) if (!(next[k] in part.options)) next[k] = k === "header" ? "location" : Object.keys(part.options)[0];
   custom.setMenu({
     ...cur,
     compose: true,
