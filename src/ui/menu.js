@@ -258,7 +258,17 @@ function chunk(arr, n) {
   return out;
 }
 
-function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
+const PAGE_ROWS = 100;
+
+/** "ai 2" → { cat: "ai", page: 2 }; nama kategori yang memang berakhiran angka tetap utuh. */
+function splitPage(cat, names) {
+  const raw = String(cat || "").trim();
+  const has = v => names.some(n => n.toLowerCase() === v.toLowerCase());
+  const m = raw.match(/^(.*\S)\s+(\d{1,3})$/);
+  return m && !has(raw) && has(m[1]) ? { cat: m[1], page: Number(m[2]) } : { cat: raw, page: 1 };
+}
+
+function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown, page = 1 }) {
   if (kind === "cat") {
     const S = cfg.sub ?? {};
     const fillRow = (t, c, n = "") =>
@@ -276,7 +286,10 @@ function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
         .replaceAll("{n}", String(n))
         .replaceAll(/\s+/g, " ")
         .trim();
-    const rows = (cats[cat] ?? []).map(catCmd).map(c => ({
+    const all = cats[cat] ?? [];
+    const pages = Math.max(1, Math.ceil(all.length / PAGE_ROWS));
+    const now = Math.min(Math.max(page, 1), pages);
+    const rows = all.slice((now - 1) * PAGE_ROWS, now * PAGE_ROWS).map(catCmd).map(c => ({
       title: fillRow(S.rowTitle ?? "{prefix}{cmd} {badges}", c).slice(0, 60),
       description: fillRow(S.rowDesc ?? "{desc}", c).slice(0, 100),
       id: `${prefix}${c.name}`
@@ -289,6 +302,13 @@ function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
         : `${bot.name} • ${upper(cat)}`,
       rows: r
     }));
+    if (pages > 1) {
+      const next = (now % pages) + 1;
+      sections.unshift({
+        title: `Halaman ${now}/${pages}`,
+        rows: [{ title: `➡️ Halaman ${next}`, description: `Total ${all.length} perintah`, id: `${prefix}allmenu ${cat} ${next}` }]
+      });
+    }
     return [
       { name: "", params: {} },
       { name: "single_select", params: { title: `📂 Pilih Perintah`, sections, icon: "DEFAULT" } },
@@ -520,7 +540,7 @@ function composeMenu({
     footer: th.footer || bot.footer,
     date: new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: app.config?.timezone || "Asia/Jakarta" })
       .format(new Date())
-      .replace(/^(\S+),? (\d+) (\S+) (\d+)$/, "$1, $2 - $3 - $4"),
+      .replace(/^([^\s,]+),? (\d+) (\S+) (\d+)$/, "$1, $2 - $3 - $4"),
     time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: app.config?.timezone || "Asia/Jakarta" })
   };
   // "premium" bukan kategori asli: kumpulkan semua perintah bertanda premium
@@ -529,7 +549,9 @@ function composeMenu({
     cats = { ...cats, Premium: premium };
     names.push("Premium");
   }
-  const matched = cat ? names.find(n => n.toLowerCase() === String(cat).toLowerCase()) : null;
+  const paged = splitPage(cat, names);
+  cat = paged.cat;
+  const matched = cat ? names.find(n => n.toLowerCase() === cat.toLowerCase()) : null;
   const k = kind === "main" ? "main" : matched ? "cat" : "all";
   let text =
     k === "main"
@@ -550,7 +572,7 @@ function composeMenu({
     L && k === "main" && cfg.mode !== "button"
       ? layoutButtons({ L, cats, shown, vars, prefix, cfg, sty })
       : k === "main" || k === "cat"
-        ? buildButtons({ kind: k, cat: matched, cats, cfg, prefix, bot, shown })
+        ? buildButtons({ kind: k, cat: matched, cats, cfg, prefix, bot, shown, page: paged.page })
         : buildButtons({ kind: "main", cats, cfg, prefix, bot, shown })
   );
   const styled = variant && !cfg.compose; // gaya siap pakai menentukan tampilan; saat dirakit, gaya hanya mengubah teks

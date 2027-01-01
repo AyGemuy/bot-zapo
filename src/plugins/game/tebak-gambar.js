@@ -1,19 +1,17 @@
-// @generated wudysoft-api — /api/game/tebak-gambar (bentuk hasil belum dikenali: dirender otomatis)
-import { callApi } from "@/api/wudysoft.js";
-
-const API = {"id":"game/tebak-gambar","name":"tebak-gambar","params":[],"required":[],"method":"get","primary":null,"image":null,"title":"Tebak Gambar"};
+// Pintasan ke mesin .tebak --gambar: soal punya sesi, jawaban tidak ikut tampil.
+import tebak from "./tebakan.js";
 
 export default {
   name: "tebak-gambar",
   aliases: ["tebakgambar"],
-  description: "Tebak Gambar (API game)",
+  description: "Tebak Gambar: jawab dengan membalas (reply) soal",
   example: "tebak-gambar",
   category: "Game",
   limit: false,
   nsfw: false,
   cooldown: 5,
-  hidden: true,
-  async execute({ ctx }) {
-    return callApi(ctx, API);
+  async execute({ sock, ctx, msg }) {
+    ctx.query = "--gambar";
+    return tebak.execute({ sock, ctx, msg });
   }
 };

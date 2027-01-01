@@ -1,5 +1,15 @@
 # Changelog
 
+## Perbaikan: sesi game, kutipan, struktur pesan, daftar menu (1 Jan 2027)
+
+1. `auto/game-session.js`: penjaga "sesi sudah berakhir" kini berjalan paling akhir (`fallback`) dan mengenali sesi `.tebak`, kuis (memori), serta game dengan nama simpanan berbeda.
+2. `core/handler.js`: hook yang masih bekerja (>2 dtk) tidak lagi membuat penjaga menyela.
+3. `game/tebakan.js`: balasan ke petunjuk/umpan balik diterima, sesi kedaluwarsa dibersihkan, soal tidak dobel, petunjuk huruf dipisah per kata.
+4. `.tebak-logo/-gambar/-hewan/-kabupaten/-hero-ml/-hero-genshin` memakai mesin `.tebak`; `.tebak-bendera/-anime/-jkt48/-dana/-hero-ff` memakai mesin kuis.
+5. Kutipan: `cardQuote: true`, `.setquote` berlaku untuk pesan bertombol, kutipan palsu tidak lagi diubah, LID grup tidak dibuang.
+6. `ui/compact.js`: pesan berbingkai ┌ │ └ tidak dipotong.
+7. Menu kategori: 100 perintah per halaman; tanggal tidak lagi berkoma ganda.
+
 ## Perbaikan: "Cannot set property meta of #<Object> which has only a getter" (1 Jan 2027)
 
 Penyebab: `src/core/magic.js` membuat `ctx.meta` sebagai getter ringkasan tanpa setter, sementara

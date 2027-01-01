@@ -1,18 +1,17 @@
-// @generated wudysoft-api — /api/game/tebak-hero-ml
-import { callApi } from "@/api/wudysoft.js";
-
-const API = {"id":"game/tebak-hero-ml","name":"tebak-hero-ml","params":[],"required":[],"primary":null,"image":null,"title":"Tebak Hero Ml","kind":"image","resp":["status","creator","question","answer","image","quiz","hint","meta","details"]};
+// Pintasan ke mesin .tebak --heroml: soal punya sesi, jawaban tidak ikut tampil.
+import tebak from "./tebakan.js";
 
 export default {
   name: "tebak-hero-ml",
   aliases: ["tebakheroml"],
-  description: "Tebak Hero Ml (API game)",
+  description: "Tebak Hero MLBB: jawab dengan membalas (reply) soal",
   example: "tebak-hero-ml",
   category: "Game",
   limit: false,
   nsfw: false,
   cooldown: 5,
-  async execute({ ctx }) {
-    return callApi(ctx, API);
+  async execute({ sock, ctx, msg }) {
+    ctx.query = "--heroml";
+    return tebak.execute({ sock, ctx, msg });
   }
 };

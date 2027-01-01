@@ -1,18 +1,17 @@
-// @generated wudysoft-api — /api/game/tebak-kabupaten
-import { callApi } from "@/api/wudysoft.js";
-
-const API = {"id":"game/tebak-kabupaten","name":"tebak-kabupaten","params":[],"required":[],"primary":null,"image":null,"title":"Tebak Kabupaten","kind":"text","resp":["status","creator","question","answer","logo","portrait_images","hint","details","error"]};
+// Pintasan ke mesin .tebak --kabupaten: soal punya sesi, jawaban tidak ikut tampil.
+import tebak from "./tebakan.js";
 
 export default {
   name: "tebak-kabupaten",
   aliases: ["tebakkabupaten"],
-  description: "Tebak Kabupaten (API game)",
+  description: "Tebak Kabupaten: jawab dengan membalas (reply) soal",
   example: "tebak-kabupaten",
   category: "Game",
   limit: false,
   nsfw: false,
   cooldown: 5,
-  async execute({ ctx }) {
-    return callApi(ctx, API);
+  async execute({ sock, ctx, msg }) {
+    ctx.query = "--kabupaten";
+    return tebak.execute({ sock, ctx, msg });
   }
 };

@@ -85,6 +85,7 @@ function tidyMentions(list = []) {
 
 function cleanQuote(msg, targetJid, isGroup) {
   if (!msg || !msg.key) return msg;
+  if (msg.__fake || msg.key.remoteJid === "status@broadcast") return msg;
   let participant = msg.key.participant || msg.participant;
   if (participant?.endsWith("@lid")) {
     const lidNum = participant.split("@")[0].split(":")[0];
@@ -98,11 +99,7 @@ function cleanQuote(msg, targetJid, isGroup) {
     key: {
       ...msg.key,
       remoteJid: !isGroup ? targetJid : msg.key.remoteJid,
-      participant: isGroup
-        ? participant && !participant.endsWith("@lid")
-          ? participant
-          : undefined
-        : undefined
+      participant: isGroup ? participant : undefined
     }
   };
   if (!isGroup) {
@@ -1103,6 +1100,9 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     h => !(commandWins && h.intercept)
   );
   if (beforeHandlers.length) {
+    // SLOW = hook masih bekerja (mis. merender kartu pemenang): hook cadangan tidak boleh menyela
+    const SLOW = Symbol("hook-lambat");
+    const handled = r => Boolean(r) && r !== SLOW;
     const runHooks = list =>
       Promise.all(
         list.map(({ fn, category }) => {
@@ -1124,7 +1124,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
                 runWithStyle({ category, sender: ctx.sender, name: ctx.pushName }, () =>
                   fn.length >= 2 ? fn(msg, hookCtx) : fn(hookCtx)
                 ),
-                new Promise(r => setTimeout(() => r(false), 2e3))
+                new Promise(r => setTimeout(() => r(SLOW), 2e3))
               ]).catch(e => {
                 console.error(chalk.red("[BEFORE HANDLER ERROR]"), e.message);
                 return false;
@@ -1134,7 +1134,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
       );
     let results = await runHooks(beforeHandlers.filter(h => !h.fallback));
     if (!results.some(Boolean)) results = await runHooks(beforeHandlers.filter(h => h.fallback));
-    if (results.some(Boolean)) return;
+    if (results.some(handled)) return;
   }
   if (!ctx.cmd || !command) return;
   {

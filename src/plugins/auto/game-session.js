@@ -1,6 +1,16 @@
 // Sesi game yang sudah berakhir: ketika seseorang membalas pesan game lama (yang sesinya sudah
 // tidak aktif), bot menjelaskan keadaannya + tombol untuk mulai lagi, bukan diam saja.
 // Berlaku untuk semua game (kategori Game & RPG) tanpa perlu diubah satu per satu.
+import { sessions as quizSessions } from "@/game/quiz.js";
+
+// perintah yang menyimpan sesinya dengan nama lain di app.db
+const STORES = {
+  "tebak-logo": "tebak", "tebak-gambar": "tebak", "tebak-hewan": "tebak", "tebak-kabupaten": "tebak",
+  "tebak-hero-ml": "tebak", "tebak-hero-genshin": "tebak",
+  connect: "connect4", catur: "chess", bomb: "bombs", dadu: "dice", "suit-pvp": "suit",
+  "ular-tangga": "snakes", mathgame: "mathAdventure", monopoli: "monopoly"
+};
+
 const SMALL = {
   "ᴀ": "a", "ʙ": "b", "ᴄ": "c", "ᴅ": "d", "ᴇ": "e", "ꜰ": "f", "ɢ": "g", "ʜ": "h", "ɪ": "i", "ᴊ": "j",
   "ᴋ": "k", "ʟ": "l", "ᴍ": "m", "ɴ": "n", "ᴏ": "o", "ᴘ": "p", "ǫ": "q", "ʀ": "r", "ꜱ": "s", "ᴛ": "t",
@@ -31,9 +41,11 @@ function gameCommands() {
 
 /** Sesi game masih hidup? Cek wadah app.db bernama perintahnya (pola semua game: db.<game>[chatId]). */
 function stillRunning(chat, cmd) {
+  // mesin kuis (quizGame) menyimpan sesinya di memori, bukan di app.db
+  if (quizSessions.has(chat)) return true;
   const db = app.db ?? {};
-  const keys = [cmd, cmd.replaceAll(/\W/g, "")];
-  for (const key of keys) {
+  const wanted = [STORES[cmd], cmd, cmd.replaceAll(/\W/g, "")].filter(Boolean).map(k => k.toLowerCase());
+  for (const key of Object.keys(db).filter(k => wanted.includes(k.toLowerCase()))) {
     const store = db[key];
     if (!store || typeof store !== "object" || Array.isArray(store)) continue;
     const entry =
@@ -51,6 +63,8 @@ export default {
   description: "Beri tahu bila sesi game yang dibalas sudah berakhir",
   category: "Auto",
   hidden: true,
+  // jalan PALING AKHIR: hanya bila tidak ada game yang menangani balasan ini
+  fallback: true,
   before({ msg, ctx }) {
     if (msg?.key?.fromMe || ctx?.isFromMe) return false;
     if (!ctx?.quoted?.fromMe) return false; // hanya balasan ke pesan bot

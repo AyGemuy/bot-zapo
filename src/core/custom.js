@@ -1509,7 +1509,8 @@ function buildFakeQuote(f, orig, jid) {
       remoteJid: jid,
       fromMe: false,
       id: rid(),
-      ...(jid.endsWith("@g.us") ? { participant: pj } : {})
+      // juga di chat pribadi, supaya kutipan palsu tidak tampil atas nama pengguna
+      participant: pj
     },
     message: wrapped,
     pushName: name,

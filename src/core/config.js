@@ -92,6 +92,8 @@ app.config = {
   //         mode "list" = semua tombol balasan dilipat jadi satu daftar pilihan.
   //   horizontal: true → 2–3 tombol diberi penanda { name: "" } agar WhatsApp menjajarkannya mendatar
   //   sheet: true → params.bottom_sheet dari plugin dihormati (daftar di dalam daftar, mis. TeleSticker)
+  // true: balasan bertombol ikut mengutip pesan (dan mengikuti .setquote); false: tanpa blok kutipan
+  cardQuote: true,
   buttons: {
     mode: "type",
     // lebih dari 2 tombol pilihan → otomatis satu daftar (single_select); 0 = matikan

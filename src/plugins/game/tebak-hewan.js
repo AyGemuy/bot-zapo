@@ -1,18 +1,17 @@
-// @generated wudysoft-api — /api/game/tebak-hewan
-import { callApi } from "@/api/wudysoft.js";
-
-const API = {"id":"game/tebak-hewan","name":"tebak-hewan","params":[],"required":[],"primary":null,"image":null,"title":"Tebak Hewan","kind":"image","resp":["status","creator","question","answer","image","hint","details","error"]};
+// Pintasan ke mesin .tebak --hewan: soal punya sesi, jawaban tidak ikut tampil.
+import tebak from "./tebakan.js";
 
 export default {
   name: "tebak-hewan",
   aliases: ["tebakhewan"],
-  description: "Tebak Hewan (API game)",
+  description: "Tebak Hewan: jawab dengan membalas (reply) soal",
   example: "tebak-hewan",
   category: "Game",
   limit: false,
   nsfw: false,
   cooldown: 5,
-  async execute({ ctx }) {
-    return callApi(ctx, API);
+  async execute({ sock, ctx, msg }) {
+    ctx.query = "--hewan";
+    return tebak.execute({ sock, ctx, msg });
   }
 };

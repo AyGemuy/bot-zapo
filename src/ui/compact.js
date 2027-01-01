@@ -43,6 +43,8 @@ class CompactService {
     const src = String(body ?? "");
     const lines0 = src.split("\n");
     if (BOARD.test(src) || lines0.filter(l => l.trim()).length <= 6) return src;
+    // pesan yang sudah berbingkai ┌ │ └ dikirim utuh (tidak dipotong, petunjuk "Balas…" tidak dibuang)
+    if (/^[ \t]*[┌│├└╭╰]/m.test(src)) return src;
     // pecah per bagian: judul "–  *T I T L E*"
     const secs = [];
     let cur = { head: "", lines: [] };

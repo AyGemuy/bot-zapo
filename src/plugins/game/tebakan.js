@@ -51,6 +51,25 @@ function sourceDown(prefix, name, detail) {
   const others = Object.keys(GAME_TYPES).filter(k => GAME_TYPES[k].name !== name);
   return `Sumber soal ${name} sedang tidak bisa diakses${detail ? ` (${detail})` : ""}. Coba lagi nanti, atau mainkan: ${others.map(k => `${prefix}tebak --${k}`).join(", ")}`;
 }
+/** Garis petunjuk dengan batas kata yang jelas: "C _ s _ m _ n / C _ s _ n _". */
+function buildClue(apiClue, answer) {
+  const words = String(answer).trim().split(/\s+/).map(w => [...w]);
+  const given = [...String(apiClue ?? "").replace(/\s+/g, "")];
+  const usable = given.length === words.reduce((n, w) => n + w.length, 0);
+  let i = 0;
+  return words
+    .map(w => w.map(ch => (usable ? given[i++] : /[\p{L}\p{N}]/u.test(ch) ? "_" : ch)).join(" "))
+    .join("  /  ");
+}
+const loading = new Set(); // chat yang soalnya sedang dimuat
+function remember(session, sent) {
+  const id = sent?.key?.id ?? sent?.id;
+  if (session && id) {
+    (session.msgIds ??= []).push(id);
+    saveDB();
+  }
+  return sent;
+}
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -222,7 +241,8 @@ export default {
       }
       const quotedStanzaId =
         ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      if (!quotedStanzaId || quotedStanzaId !== session.questionMsgId) {
+      // balasan ke soal, petunjuk, atau umpan balik ronde ini sama-sama dihitung
+      if (!quotedStanzaId || (quotedStanzaId !== session.questionMsgId && !session.msgIds?.includes(quotedStanzaId))) {
         return;
       }
       const userText = (
@@ -309,15 +329,7 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
           name: ctx?.pushName || ctx?.pushname || "Pemain"
         });
         if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await ctx.send.to(
-          chatId,
-          {
-            text: fb.text
-          },
-          {
-            quoted: msg
-          }
-        );
+        remember(session, await ctx.send.to(chatId, { text: fb.text }, { quoted: msg }));
         return true;
       }
     } catch (e) {
@@ -333,6 +345,11 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
       const botFooter = `${app.config?.footer || botName}`;
       const userName = ctx.pushname || ctx.pushName || ctx.sender.split("@")[0];
       initDB();
+      // sesi lama yang timer-nya hilang (mis. bot restart) tidak boleh mengunci chat
+      if (app.db.tebak[chatId] && Date.now() > app.db.tebak[chatId].expireTime) {
+        delete app.db.tebak[chatId];
+        saveDB();
+      }
       if (app.db.tebak[chatId]) {
         const session = app.db.tebak[chatId];
         if (rawText.includes("--clue") || rawText.includes("--hint") || rawText.includes("hint")) {
@@ -355,10 +372,10 @@ Berikut petunjuk untuk ${session.gameName}.
 └  ◦  *Info Tambahan* : ${session.hintMessage || "Perhatikan detail visual yang diberikan."}
 
 _Balas (reply) pesan visual kuis langsung dengan tebakanmu!_`;
-          return await ctx.send.cta(hintBody, botFooter, hintButtons, {
+          return remember(session, await ctx.send.cta(hintBody, botFooter, hintButtons, {
             title: `✦ ${session.gameName} • Hint ✦`,
             quoted: msg
-          });
+          }));
         }
         if (
           rawText.includes("--nyerah") ||
@@ -439,10 +456,10 @@ _Gunakan tombol di bawah jika kamu memerlukan petunjuk atau ingin menyerah._`;
             })
           }
         ];
-        return await ctx.send.cta(activeWarningBody, botFooter, activeButtons, {
+        return remember(session, await ctx.send.cta(activeWarningBody, botFooter, activeButtons, {
           title: `✦ ${session.gameName} ✦`,
           quoted: msg
-        });
+        }));
       }
       let selectedKey = null;
       if (
@@ -510,6 +527,8 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
           quoted: msg
         });
       }
+      if (loading.has(chatId)) return ctx.reply("Soal sedang disiapkan, tunggu sebentar.");
+      loading.add(chatId);
       await ctx.react("⏳");
       const gameConfig = GAME_TYPES[selectedKey];
       const { data } = await axios
@@ -558,6 +577,7 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
       answer = String(answer);
       if (stripNote(answer) !== answer.trim()) clue = ""; // garis petunjuk dari API ikut menghitung isi kurung
       answer = stripNote(answer) || answer;
+      clue = buildClue(clue, answer);
       question = censor(question, answer);
       hintMessage = censor(hintMessage, answer);
       const TIMEOUT_SECONDS = 120;
@@ -565,7 +585,7 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
       const canvasHtml = buildTebakShowcase(
         gameConfig.name,
         rawImageUrl,
-        clue || answer.replaceAll(/[a-zA-Z0-9]/g, "_ "),
+        clue,
         question,
         "QUESTION"
       );
@@ -576,7 +596,7 @@ Perhatikan visual yang ditampilkan dan tebak jawabannya!
 –  *${gameTitleNeoxr}*
 
 ┌  ◦  *Pertanyaan* : ${question || "Tebak objek pada gambar terlampir"}
-│  ◦  *Petunjuk Huruf* : ${clue || answer.replaceAll(/[a-zA-Z0-9]/g, "_ ")}
+│  ◦  *Petunjuk Huruf* : ${clue}
 │  ◦  *Timeout* : ${TIMEOUT_SECONDS} Detik
 └  ◦  *Reward* : +250 EXP
 
@@ -614,7 +634,7 @@ _Balas (reply) pesan visual ini langsung dengan jawabanmu!_`;
         gameKey: selectedKey,
         gameName: gameConfig.name,
         answer: answer.trim(),
-        clue: clue || answer.replaceAll(/[a-zA-Z0-9]/g, "_ "),
+        clue,
         question,
         hintMessage,
         rawImageUrl,
@@ -695,6 +715,8 @@ _Gunakan perintah \`${prefix}tebak\` untuk bermain lagi!_`;
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
       ctx.fail(`Tebak Game Error: ${errMsg}`);
+    } finally {
+      loading.delete(ctx.id);
     }
   }
 };

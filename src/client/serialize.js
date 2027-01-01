@@ -1002,23 +1002,20 @@ async function sendSafe(sock, jid, content, options = {}, retries = 2) {
 }
 function cleanQuoted(quoted, targetJid) {
   if (!quoted || !quoted.key) return quoted;
+  if (quoted.__fake || quoted.key.remoteJid === "status@broadcast") return quoted;
   const isTargetGroup = String(targetJid).endsWith("@g.us");
   let participant = quoted.key.participant || quoted.participant;
   if (participant?.endsWith("@lid")) {
     const lidNum = participant.split("@")[0].split(":")[0];
     const cachedNum = app.caches.lidToPhone?.get(lidNum);
-    participant = cachedNum ? `${cachedNum}@s.whatsapp.net` : undefined;
+    if (cachedNum) participant = `${cachedNum}@s.whatsapp.net`;
   }
   const sanitized = {
     ...quoted,
     key: {
       ...quoted.key,
       remoteJid: targetJid,
-      participant: isTargetGroup
-        ? participant && !participant.endsWith("@lid")
-          ? participant
-          : undefined
-        : undefined
+      participant: isTargetGroup ? participant : undefined
     }
   };
   if (!isTargetGroup) {
@@ -3233,10 +3230,12 @@ async function smsg(sock, msg) {
         mentionedJid: uniqueCtaMentions
       };
       btn.setContextInfo(ctaContextInfo);
-      // Kartu bertombol tidak membawa blok kutipan "Anda · teks" (tampak dobel di dalam kartu).
-      // Aktifkan kembali per pesan dengan { quote: true } atau global lewat app.config.cardQuote = true.
+      // Kutipan pada kartu bertombol diatur app.config.cardQuote (atau per pesan dengan { quote: true }).
       const wantQuote = options.quote === true || app.config?.cardQuote === true;
-      const targetQuoted = wantQuote ? cleanQuoted(options.quoted || (msg?.key ? msg : undefined), jid) : undefined;
+      // mode .setquote fake/random juga berlaku untuk pesan bertombol
+      const targetQuoted = wantQuote
+        ? cleanQuoted(customMod.resolveQuote(options.quoted || (msg?.key ? msg : undefined), jid), jid)
+        : undefined;
       const { quote: _q, quoted: _qq, ...sendOpts } = options;
       return await btn.send(jid, {
         ...(targetQuoted ? { quoted: targetQuoted } : {}),
