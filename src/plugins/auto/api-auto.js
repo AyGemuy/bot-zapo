@@ -260,7 +260,10 @@ export default {
     // dipanggil lewat nama keluarga otomatis (mis. .ythub <url>)
     const MINE = new Set(["apisync", "apisinkron", "syncapi", "apiwudy"]);
     if (!MINE.has(cmd)) {
-      const id = ctx.meta?.family ?? discovery.families().find(f => commandName(f.id) === cmd)?.id;
+      const id =
+        ctx.meta?.family ??
+        ctx.commandMeta?.family ??
+        discovery.families().find(f => commandName(f.id) === cmd)?.id;
       const api = id ? descriptor(id) : null;
       if (!api) return ctx.fail(`Endpoint *${cmd}* tidak dikenal. Coba *.apisync cari ${cmd}*.`);
       if (String(ctx.flag("v", { value: true }) ?? "") === "list")

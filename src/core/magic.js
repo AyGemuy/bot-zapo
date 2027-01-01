@@ -14,7 +14,6 @@ import { TtlMap } from "@/helper/ttlmap.js";
 // Opsi deklaratif (dicek handler SEBELUM execute): owner, admin, botAdmin, group, private, premium, limit, register,
 // nsfw, cooldown(dtk), plus yang baru → needs, args, timeout(dtk), retry.
 
-
 const NUM_RE = /(?<![\w.])-?\d+(?:[.,]\d+)?(?![\w])/;
 
 /** Cooldown per kunci (mis. per user+fitur). Mengembalikan sisa detik (0 = boleh jalan, sekaligus menandai terpakai). */
@@ -239,9 +238,17 @@ function installMagic(ctx, { sock, app } = {}) {
    * Ringkasan terkelompok & rapi dari ctx (read-only, dihitung saat diakses; tidak ikut tercetak/ter-spread).
    * ctx.meta.chat · .sender · .bot · .message · .command — nama lama (ctx.sender, ctx.isGroup, ...) tetap berlaku.
    */
+  // `ctx.meta` dibaca sebagai ringkasan (chat/sender/bot/message/command), tetapi handler juga
+  // menulis `ctx.meta = command.meta` (info plugin, mis. keluarga endpoint API). Karena itu
+  // properti ini butuh setter: tanpa setter, penulisan di modul ESM melempar
+  // "Cannot set property meta of #<Object> which has only a getter".
+  let pluginMeta = null;
   Object.defineProperty(ctx, "meta", {
     configurable: true,
     enumerable: false,
+    set: value => {
+      pluginMeta = value && typeof value === "object" ? value : null;
+    },
     get: () =>
       Object.freeze({
         chat: Object.freeze({
@@ -289,7 +296,9 @@ function installMagic(ctx, { sock, app } = {}) {
           name: ctx.command ?? ctx.cmd ?? "",
           args: ctx.args ?? [],
           text: ctx.q ?? ctx.query ?? ctx.text ?? ""
-        })
+        }),
+        // info dari definisi plugin (mis. { family: "download/tiktok" }); tidak pernah menimpa kunci di atas
+        ...(pluginMeta ?? {})
       })
   });
 
@@ -404,8 +413,7 @@ async function runSub(sock, ctx, { title, table, usage }) {
   const p = ctx.prefix || ".";
   if (!item) {
     const entries = Object.entries(table);
-    const body =
-      `*${title}*\n\n` + entries.map(([k, v]) => `◦ *${k}* — ${v.help}`).join("\n");
+    const body = `*${title}*\n\n` + entries.map(([k, v]) => `◦ *${k}* — ${v.help}`).join("\n");
     // Tombol pilihan (single_select): semua sub-perintah bisa dijalankan tanpa mengetik.
     if (typeof ctx.pickList === "function") {
       const PER = 8;

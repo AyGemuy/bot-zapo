@@ -1386,8 +1386,14 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
         return typeof sock.order === "function" ? sock.order() : null;
       }
     };
-    // info tambahan dari plugin (mis. keluarga endpoint API untuk perintah otomatis)
-    ctx.meta = command.meta ?? null;
+    // info tambahan dari plugin (mis. keluarga endpoint API untuk perintah otomatis).
+    // `ctx.meta` punya getter ringkasan; bila suatu saat properti itu read-only, pakai jalur cadangan
+    // supaya perintah tidak ikut gagal hanya karena metadata.
+    try {
+      ctx.meta = command.meta ?? null;
+    } catch {
+      ctx.commandMeta = command.meta ?? null;
+    }
     withUsage(ctx, command);
     const rx = getReactions();
     const autoReact = rx.enabled && rx.auto && command.noReact !== true;

@@ -1,5 +1,25 @@
 # Changelog
 
+## Perbaikan: "Cannot set property meta of #<Object> which has only a getter" (1 Jan 2027)
+
+Penyebab: `src/core/magic.js` membuat `ctx.meta` sebagai getter ringkasan tanpa setter, sementara
+`src/core/handler.js` menulis `ctx.meta = command.meta`. Di modul ESM penulisan ke properti tanpa
+setter melempar TypeError, sehingga setiap perintah berhenti di kartu *Terjadi kesalahan · Perintah
+gagal diproses*.
+
+1. `magic.js`: `ctx.meta` kini punya getter **dan** setter. Setter menyimpan info plugin; getter
+   mengembalikan ringkasan (chat/sender/bot/message/command) yang digabung info plugin tersebut,
+   jadi `ctx.meta.family` tetap terbaca oleh `plugins/auto/api-auto.js` dan `ctx.meta.chat.id` tetap
+   berfungsi untuk plugin lain.
+2. `handler.js`: penulisan metadata dibungkus `try/catch` dengan jalur cadangan `ctx.commandMeta`,
+   supaya metadata tidak pernah menggagalkan perintah.
+3. `plugins/auto/api-auto.js`: membaca `ctx.meta?.family` lalu `ctx.commandMeta?.family` sebelum
+   menebak dari nama perintah.
+4. Uji sandbox: penulisan `ctx.meta = { family: "download/tiktok" }` lolos dan ringkasan tetap utuh
+   (`ctx.meta.chat.id`, `ctx.meta.sender.jid`), jalur cadangan juga lolos saat `meta` dibuat
+   read-only. Audit `Object.getOwnPropertyDescriptors(ctx)` setelah `installMagic`: tidak ada lagi
+   properti getter-only. 2.077 plugin termuat tanpa gagal. Belum diuji di WhatsApp sungguhan.
+
 ## Proteksi jadi satu setelan: `.setgroup` + `.setbot proteksi` (1 Jan 2027)
 
 Plugin `src/plugins/group/protect.js` dihapus — tidak perlu plugin sendiri karena `.setgroup` dan
