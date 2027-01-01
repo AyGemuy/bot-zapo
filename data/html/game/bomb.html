@@ -1,0 +1,215 @@
+
+  <!DOCTYPE html>
+  <html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap');
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        width: 750px;
+        height: 500px;
+        background: #090b0e;
+        font-family: 'Rajdhani', sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+      }
+      .scene {
+        position: relative;
+        width: 710px;
+        height: 460px;
+        background: ${bgOverlay};
+        border-radius: 18px;
+        border: 2px solid #242c38;
+        box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .c4-packs {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        right: 20px;
+        height: 110px;
+        display: flex;
+        gap: 15px;
+        z-index: 1;
+      }
+      .brick {
+        flex: 1;
+        background: linear-gradient(135deg, #8c6743 0%, #54391e 100%);
+        border-radius: 8px;
+        box-shadow: inset 0 0 15px rgba(0,0,0,0.65), 0 6px 12px rgba(0,0,0,0.4);
+        border: 1px solid #412c17;
+        position: relative;
+        overflow: hidden;
+      }
+      .brick::after {
+        content: "C-4 HIGH EXPLOSIVE • COMP-B";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: rgba(15, 10, 5, 0.4);
+        white-space: nowrap;
+      }
+      .tape {
+        position: absolute;
+        width: 100%;
+        height: 22px;
+        background: #141414;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      }
+      .tape-top { top: 18px; }
+      .tape-btm { bottom: 18px; }
+      .device-core {
+        position: relative;
+        z-index: 2;
+        margin-top: 45px;
+        background: #13171f;
+        border-radius: 12px;
+        border: 1px solid #232b38;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        padding: 16px 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .timer-box {
+        background: #07090c;
+        padding: 10px 24px;
+        border-radius: 8px;
+        border: 1px solid #1f2733;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .timer-display {
+        font-family: 'Orbitron', monospace;
+        font-size: 42px;
+        font-weight: 900;
+        color: ${displayColor};
+        letter-spacing: 4px;
+        text-shadow: 0 0 16px ${displayColor};
+      }
+      .status-badge {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: ${displayColor};
+        margin-top: -3px;
+      }
+      .info-box {
+        text-align: right;
+        color: #94a3b8;
+        font-size: 15px;
+        line-height: 1.4;
+      }
+      .info-box b {
+        color: #f8fafc;
+        font-size: 16px;
+      }
+      .wires-bay {
+        position: relative;
+        z-index: 2;
+        background: #10141b;
+        border-radius: 12px;
+        border: 1px solid #1c232f;
+        padding: 14px 20px;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        box-shadow: inset 0 0 15px rgba(0,0,0,0.7);
+      }
+      .wire-channel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      .terminal {
+        width: 20px;
+        height: 10px;
+        background: linear-gradient(90deg, #d4af37, #997310);
+        border-radius: 2px;
+      }
+      .wire-body {
+        width: 14px;
+        height: 75px;
+        background: var(--wire-color);
+        border-radius: 6px;
+        box-shadow: inset -2px 0 4px rgba(0,0,0,0.4), inset 2px 0 4px rgba(255,255,255,0.4), 0 0 8px var(--wire-color);
+        position: relative;
+      }
+      .wire-body.cut {
+        background: transparent;
+        box-shadow: none;
+      }
+      .wire-body.cut::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 14px;
+        height: 22px;
+        background: var(--wire-color);
+        border-radius: 6px 6px 2px 2px;
+      }
+      .wire-body.cut::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 14px;
+        height: 22px;
+        background: var(--wire-color);
+        border-radius: 2px 2px 6px 6px;
+      }
+      .spark {
+        position: absolute;
+        top: 28px;
+        left: -2px;
+        font-size: 15px;
+        color: #ffeb3b;
+        filter: drop-shadow(0 0 4px #ff9800);
+      }
+      .wire-label {
+        font-size: 13px;
+        font-weight: 700;
+        color: #64748b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene">
+      <div class="c4-packs">
+        <div class="brick"><div class="tape tape-top"></div><div class="tape tape-btm"></div></div>
+        <div class="brick"><div class="tape tape-top"></div><div class="tape tape-btm"></div></div>
+        <div class="brick"><div class="tape tape-top"></div><div class="tape tape-btm"></div></div>
+      </div>
+      <div class="device-core">
+        <div class="timer-box">
+          <div class="timer-display">${displayTime}</div>
+          <div class="status-badge">${statusText}</div>
+        </div>
+        <div class="info-box">
+          <div>TERRORIST : <b>${game?.planterName || "Secret"}</b></div>
+          <div>BET POOL : <b style="color: #4ade80;">Rp ${(game?.bet ? game.bet * 2 : 0).toLocaleString()}</b></div>
+          <div>CIRCUIT : <b>5 MODULAR WIRES</b></div>
+        </div>
+      </div>
+      <div class="wires-bay">
+        ${wiresHtml}
+      </div>
+    </div>
+  </body>
+  </html>
+  

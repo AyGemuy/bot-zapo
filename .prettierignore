@@ -1,6 +1,0 @@
-session
-node_modules
-src/storage
-database
-*.min.js
-public/src/vendor

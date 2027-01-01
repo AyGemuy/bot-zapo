@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/aoi (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/aoi","name":"aoi","params":["prompt","mode"],"required":["prompt"],"primary":"prompt","image":null,"title":"Aoi","resp":["success","error","buffer","contentType"],"defaults":{"mode":"chat"}};
+const API = {"id":"ai/aoi","name":"aoi","params":[],"required":[],"primary":null,"image":null,"title":"Aoi","resp":["success","error","buffer","contentType"]};
 
 export default {
   name: "aoi",

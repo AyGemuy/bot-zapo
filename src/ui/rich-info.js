@@ -24,6 +24,7 @@
 //   richWithButtons → rich + tombol pilihan (single_select / CTA) dalam satu panggilan
 
 import { renderCard, shrink, linesFromSpec, themeOf } from "@/ui/card-image.js";
+import { render as renderHtml } from "@data/html/index.js";
 
 function table(rows) {
   if (!Array.isArray(rows) || !rows.length) return null;
@@ -50,8 +51,9 @@ function htmlToPlainText(html) {
 }
 
 function esc(value) {
-  return String(value ?? "").replaceAll(/[&<>"']/g, c =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
+  return String(value ?? "").replaceAll(
+    /[&<>"']/g,
+    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
   );
 }
 
@@ -69,40 +71,44 @@ function htmlCard({
   ink = "#e8f4e5",
   label = ""
 } = {}) {
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-*{box-sizing:border-box}html,body{margin:0;background:transparent;font-family:Arial,Helvetica,sans-serif}
-body{padding:6px;background:radial-gradient(circle at 50% 4%,${esc(bg1)},${esc(bg2)} 72%)}
-.card{padding:14px;border:2px solid ${esc(accent)};border-radius:16px;background:linear-gradient(145deg,${esc(bg1)},${esc(bg2)} 60%);color:${esc(ink)};box-shadow:inset 0 0 0 3px rgba(255,255,255,.04),0 7px 18px #000b}
-.title{text-align:center;color:${esc(accent)};font:bold 16px Arial Black,Arial,sans-serif;letter-spacing:.6px}
-.rule{height:2px;margin:9px 0;background:linear-gradient(90deg,transparent,${esc(accent)},transparent)}
-.body{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.45 monospace}
-.footer{margin-top:11px;text-align:center;color:${esc(accent)};opacity:.8;font:10px monospace}
-</style></head><body><div class="card">
-${title ? `<div class="title">${esc(title)}</div><div class="rule"></div>` : ""}
-<div class="body">${esc(text)}</div>
-${footer ? `<div class="footer">${esc(footer)}</div>` : ""}
-</div>${label ? `<!-- ${esc(label)} -->` : ""}</body></html>`;
+  // Template ada di data/html/rich/card.html — bisa diedit tanpa menyentuh kode ini.
+  return renderHtml(
+    "rich/card",
+    { title, text, footer, accent, bg1, bg2, ink, label },
+    { fallback: `<!doctype html><html><body><div class="card">${esc(title)}\n${esc(text)}\n${esc(footer)}</div></body></html>` }
+  );
 }
 
-/** Spesifikasi rich → teks WhatsApp rapi (dipakai sebagai cadangan). */
+/** Spesifikasi rich → teks WhatsApp rapi & terstruktur (dipakai sebagai cadangan semua plugin). */
 function specToText(spec = {}) {
   const out = [];
-  if (spec.title) out.push(`*${spec.title}*`);
+  if (spec.title) out.push(`–  *${String(spec.title).replaceAll(/[*_~]/g, "").toUpperCase()}*`);
   for (const t of [spec.text].flat().filter(Boolean)) out.push(String(t));
   for (const tb of [spec.tables ?? spec.table].flat().filter(Boolean)) {
     const rows = table(tb) ?? [];
-    if (rows.length) out.push(rows.map(r => r.join(" : ")).join("\n"));
+    if (!rows.length) continue;
+    const head =
+      rows[0].length <= 2 && /^(nilai|value|keterangan|info|detail)$/i.test(rows[0][1] ?? "");
+    const body = head ? rows.slice(1) : rows;
+    if (!body.length) continue;
+    // judul tabel jadi judul bagian, sisanya kolom "Label : nilai" yang disejajarkan
+    if (head && rows[0][0]) out.push(`–  *${String(rows[0][0]).toUpperCase()}*`);
+    out.push(
+      body.map(r => (r.length >= 2 ? `${r[0]} : ${r.slice(1).join(" ")}` : r[0])).join("\n")
+    );
   }
   for (const c of [spec.codes ?? spec.code].flat().filter(Boolean)) {
     const code = typeof c === "string" ? c : (c.content ?? c.code ?? "");
-    if (code) out.push("```" + String(code) + "```");
+    const lang = typeof c === "string" ? "" : (c.language ?? c.lang ?? "");
+    if (code) out.push(`\`\`\`${lang}\n${String(code).replaceAll(/\n+$/g, "")}\n\`\`\``);
   }
   if (spec.html && typeof spec.html === "string") {
     const t = htmlToPlainText(spec.html);
     if (t) out.push(t);
   }
-  for (const l of [spec.links].flat().filter(Boolean))
-    out.push(`🔗 ${l.text ? `${l.text}: ` : ""}${l.url ?? l}`);
+  const links = [spec.links].flat().filter(Boolean);
+  if (links.length)
+    out.push(links.map(l => `🔗 ${l.text ? `*${l.text}* — ` : ""}${l.url ?? l}`).join("\n"));
   if (spec.copy) out.push(`📋 ${spec.copy.text ?? spec.copy}`);
   if (spec.tip) out.push(`_${spec.tip}_`);
   if (spec.footer) out.push(`_${spec.footer}_`);
@@ -164,8 +170,9 @@ async function richReport(ctx, spec = {}, options = {}) {
     if (!r) return false;
     await r.send(options.jid || ctx.chat || ctx.id, {
       quoted: options.quoted ?? ctx.msg,
-      // unified response: pakai `unifiedResponse` (bukan submessage native), tanpa banner verifikasi
-      native: options.native ?? false,
+      // default NATIVE (submessages: teks, tabel, kode) → tampil langsung, tanpa banner verifikasi.
+      // Hanya layar HTML yang butuh wadah unifiedResponse (ditangani builder; tetap tanpa botMetadata).
+      native: options.native ?? true,
       ...options
     });
     return true;
@@ -237,9 +244,14 @@ async function sendCardImage(ctx, spec = {}, options = {}) {
     }
     if (list?.length && typeof ctx.sendCta === "function")
       await ctx
-        .sendCta(String(options.buttonBody ?? caption ?? "Pilih salah satu."), spec.footer ?? "", list, {
-          quoted: options.quoted ?? ctx.msg
-        })
+        .sendCta(
+          String(options.buttonBody ?? caption ?? "Pilih salah satu."),
+          spec.footer ?? "",
+          list,
+          {
+            quoted: options.quoted ?? ctx.msg
+          }
+        )
         .catch(() => null);
     return true;
   } catch (e) {

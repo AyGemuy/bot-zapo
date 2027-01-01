@@ -1,6 +1,7 @@
 import chalk from "chalk";
 
 import { sameUser } from "@/client/wa/index.js";
+import * as protect from "@/core/protect.js";
 
 export default {
   name: "antivideo",
@@ -12,7 +13,7 @@ export default {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;
       const groupData = app.db?.group?.[ctx.chat] || {};
-      const isAntiVideo = groupData?.antivideo === true || app.config?.antivideo === true;
+      const isAntiVideo = protect.settings(groupData, app.config).antivideo;
       if (!isAntiVideo) return;
       const rawMsgObj = msg?.message || ctx.rawMessage || {};
       const innerMessage =

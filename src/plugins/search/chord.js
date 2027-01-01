@@ -2,6 +2,7 @@ import axios from "axios";
 
 import { parseFlags, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
+import { render as htmlFile } from "@data/html/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/chord/v4`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -30,112 +31,7 @@ function renderHtmlToImage(html) {
 
 function genChordCanvasHtml(title, singer, chordText) {
   const cleanChord = chordText.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #0b0c10;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      display: flex;
-      justify-content: center;
-      padding: 40px;
-    }
-    .chord-card {
-      width: 760px;
-      background: linear-gradient(145deg, #14171f, #0d0f14);
-      border-radius: 28px;
-      padding: 40px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 30px 60px rgba(0,0,0,0.6);
-      color: #ffffff;
-    }
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding-bottom: 24px;
-      margin-bottom: 30px;
-    }
-    .tag {
-      font-size: 11px;
-      font-weight: 700;
-      color: #f59e0b;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      margin-bottom: 6px;
-    }
-    .title {
-      font-size: 26px;
-      font-weight: 800;
-      color: #ffffff;
-      line-height: 1.25;
-    }
-    .singer {
-      font-size: 16px;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.6);
-      margin-top: 4px;
-    }
-    .badge {
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      color: #f59e0b;
-      padding: 8px 16px;
-      border-radius: 99px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-    .chord-area {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 15px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      color: rgba(255, 255, 255, 0.88);
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid rgba(255, 255, 255, 0.04);
-      border-radius: 18px;
-      padding: 28px;
-    }
-    .footer {
-      margin-top: 30px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      padding-top: 20px;
-      font-size: 12px;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.35);
-    }
-  </style>
-</head>
-<body>
-  <div class="chord-card">
-    <div class="header">
-      <div>
-        <div class="tag">Guitar Chords & Lyrics</div>
-        <div class="title">${title}</div>
-        <div class="singer">Artis / Penyanyi: ${singer || "-"}</div>
-      </div>
-      <div class="badge">Official Chord</div>
-    </div>
-
-    <div class="chord-area">${cleanChord}</div>
-
-    <div class="footer">
-      <span>bot-zapo Chord Canvas Engine</span>
-      <span>Music Archive & Sheet</span>
-    </div>
-  </div>
-</body>
-</html>`;
+  return htmlFile("search/chord", { title, singer, cleanChord });
 }
 async function requestChord(params = {}) {
   const { data } = await axios.get(API_URL, {

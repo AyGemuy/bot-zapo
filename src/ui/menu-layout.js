@@ -46,6 +46,50 @@ const MENU_PRESETS = {
     menu: { mode: "list", header: "image" }
   },
 
+  "gif.icon": {
+    group: "Media",
+    desc: "Video/GIF di header, seluruh isi menu di footer, dua daftar ikon tanpa teks, tombol CTA ikon + label offer.",
+    label: "GIF + ikon — isi di footer, daftar ikon",
+    menu: {
+      mode: "list",
+      header: "video",
+      gif: true,
+      textIn: "footer",
+      layout: {
+        enabled: true,
+        textIn: "footer",
+        emptyButton: true,
+        raw: true,
+        forward: { score: 99, forwarded: true },
+        offer: { enabled: true, text: "", url: "", code: "", days: 7 },
+        list: {
+          button: "",
+          section: "{bot} • MENU CATEGORIES",
+          highlight: "MENU CATEGORIES",
+          icon: "DEFAULT",
+          rowTitle: "⌁  {Name}",
+          rowDesc: "» ʙᴜᴋᴀ ᴍᴇɴᴜ {name}",
+          rowHeader: "",
+          perSection: 0,
+          font: "sansitalic"
+        },
+        selects: [
+          {
+            title: "",
+            section: "MENU UTAMA",
+            highlight: "",
+            icon: "REVIEW",
+            rows: [
+              { title: "⌁  All Menu", description: "» ʙᴜᴋᴀ ꜱᴇᴍᴜᴀ ᴄᴏᴍᴍᴀɴᴅ", id: "{prefix}allmenu" },
+              { title: "⌁  Information", description: "» ɪɴꜰᴏʀᴍᴀꜱɪ ʙᴏᴛ", id: "{prefix}menu" }
+            ]
+          }
+        ],
+        buttons: [{ type: "cta_url", text: "", url: "", icon: "PROMOTION" }]
+      }
+    }
+  },
+
   // ===== Template modern (gelombang 2): lokasi, dokumen, A2UI, select/daftar bertingkat, tombol klik =====
   "loc.list": {
     group: "Lokasi",
@@ -525,6 +569,7 @@ function cleanLayout(l = {}) {
       rowTitle: s(L.rowTitle, 60) || "{icon} {NAME}",
       rowDesc: s(L.rowDesc, 100) || "Koleksi {count} menu perintah",
       rowHeader: s(L.rowHeader, 20),
+      font: s(L.font, 16), // font khusus baris daftar (mis. "sansitalic" = 𝘈𝘥𝘮𝘪𝘯); "" = ikut font menu
       perSection: n(L.perSection, 0, 50, 0), // 0 = satu section; >0 = kategori dibagi per N baris (section.title memakai {n})
       icons: Object.fromEntries(
         Object.entries(L.icons && typeof L.icons === "object" ? L.icons : {})
@@ -543,10 +588,11 @@ function cleanLayout(l = {}) {
     })),
     buttons: (Array.isArray(l.buttons) ? l.buttons : []).slice(0, 60).map(b => ({
       type: oneOf(b?.type, Object.keys(BUTTON_TYPES), "quick_reply"),
-      text: s(b?.text, 40),
+      text: s(b?.text, 40), // "" = tanpa teks (tombol ikon bawaan WhatsApp)
       id: s(b?.id, 100),
       url: s(b?.url, 300),
-      code: s(b?.code, 100)
+      code: s(b?.code, 100),
+      icon: oneOf(b?.icon, ICONS, "") // DEFAULT | REVIEW | PROMOTION | DOCUMENT | PRODUCT | LIST
     })),
     raw: l.raw !== false // true = tombol dikirim apa adanya (tanpa dilipat/digabung oleh perapi tombol)
   };

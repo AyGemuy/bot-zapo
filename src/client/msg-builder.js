@@ -254,7 +254,10 @@ class ToolkitService {
   }
   /** JSON.stringify dengan karakter non-ASCII di-escape (\\uXXXX) — dipakai unifiedResponse. */
   stringifyEscaped(obj) {
-    return JSON.stringify(obj).replace(/[\u007f-\uffff]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+    return JSON.stringify(obj).replace(
+      /[\u007f-\uffff]/g,
+      c => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`
+    );
   }
   constructor() {}
   extractIE(text, { extract = true, hyperlink = true, citation = true, latex = true } = {}) {
@@ -737,9 +740,12 @@ class Button extends BaseBuilder {
     this._extraPayload = extraPayload;
 
     this._buttons = Array.isArray(nativeFlow.buttons)
-      ? nativeFlow.buttons.map((button) => ({
+      ? nativeFlow.buttons.map(button => ({
           ...button,
-          buttonParamsJson: typeof button.buttonParamsJson === "string" ? button.buttonParamsJson : JSON.stringify(button.buttonParamsJson || {}),
+          buttonParamsJson:
+            typeof button.buttonParamsJson === "string"
+              ? button.buttonParamsJson
+              : JSON.stringify(button.buttonParamsJson || {})
         }))
       : [];
 
@@ -765,7 +771,9 @@ class Button extends BaseBuilder {
       this._params = { ...nativeFlow.messageParamsJson };
     }
 
-    this._currentSelectionIndex = this._buttons.findLastIndex((button) => button.name === "single_select");
+    this._currentSelectionIndex = this._buttons.findLastIndex(
+      button => button.name === "single_select"
+    );
 
     this._currentSectionIndex = -1;
 
@@ -846,10 +854,24 @@ class Button extends BaseBuilder {
     return this.addButton("inapp_signup", params);
   }
   /** header kartu produk: gambar diunggah lalu dibungkus productMessage */
-  async setProduct({ image, title = "", description = "", url = "", owner = "0@s.whatsapp.net" } = {}) {
+  async setProduct({
+    image,
+    title = "",
+    description = "",
+    url = "",
+    owner = "0@s.whatsapp.net"
+  } = {}) {
     try {
-      const { imageMessage } = await wa.prepMedia({ image: Buffer.isBuffer(image) ? image : { url: image } }, { upload: this._client.waUploadToServer });
-      this._data = { productMessage: { product: { productImage: imageMessage, title, description, url, productImageCount: 1 }, businessOwnerJid: owner } };
+      const { imageMessage } = await wa.prepMedia(
+        { image: Buffer.isBuffer(image) ? image : { url: image } },
+        { upload: this._client.waUploadToServer }
+      );
+      this._data = {
+        productMessage: {
+          product: { productImage: imageMessage, title, description, url, productImageCount: 1 },
+          businessOwnerJid: owner
+        }
+      };
     } catch (e) {
       console.warn("[button] gambar produk gagal diunggah, dikirim tanpa header:", e?.message || e);
     }
@@ -1385,13 +1407,21 @@ class Button extends BaseBuilder {
         replies++;
         buttons.push({
           buttonId: String(p.id ?? p.display_text ?? i),
-          buttonText: { displayText: lookProvider ? lookProvider.label(p.display_text ?? "") : String(p.display_text ?? "") },
+          buttonText: {
+            displayText: lookProvider
+              ? lookProvider.label(p.display_text ?? "")
+              : String(p.display_text ?? "")
+          },
           type: 1
         });
       } else if (b.name === "single_select" && p.sections?.length) {
         buttons.push({
           buttonId: `list_${i}`,
-          buttonText: { displayText: lookProvider ? lookProvider.label(p.title || "Pilih") : String(p.title || "Pilih") },
+          buttonText: {
+            displayText: lookProvider
+              ? lookProvider.label(p.title || "Pilih")
+              : String(p.title || "Pilih")
+          },
           type: 2,
           nativeFlowInfo: { name: "single_select", paramsJson: b.buttonParamsJson }
         });
@@ -1508,16 +1538,19 @@ class ButtonV2 extends BaseBuilder {
     this._extraPayload = extraPayload;
 
     this._buttons = Array.isArray(bM.buttons)
-      ? bM.buttons.map((button) => ({
+      ? bM.buttons.map(button => ({
           ...button,
           ...(button.nativeFlowInfo
             ? {
                 nativeFlowInfo: {
                   ...button.nativeFlowInfo,
-                  paramsJson: typeof button.nativeFlowInfo.paramsJson === "string" ? button.nativeFlowInfo.paramsJson : JSON.stringify(button.nativeFlowInfo.paramsJson || {}),
-                },
+                  paramsJson:
+                    typeof button.nativeFlowInfo.paramsJson === "string"
+                      ? button.nativeFlowInfo.paramsJson
+                      : JSON.stringify(button.nativeFlowInfo.paramsJson || {})
+                }
               }
-            : {}),
+            : {})
         }))
       : [];
 
@@ -1532,7 +1565,17 @@ class ButtonV2 extends BaseBuilder {
     }
 
     this._data = Object.keys(bM).reduce((data, key) => {
-      if (!["contentText", "footerText", "contextInfo", "buttons", "headerType", "locationMessage", "viewOnce"].includes(key)) {
+      if (
+        ![
+          "contentText",
+          "footerText",
+          "contextInfo",
+          "buttons",
+          "headerType",
+          "locationMessage",
+          "viewOnce"
+        ].includes(key)
+      ) {
         data[key] = bM[key];
       }
       return data;
@@ -1547,7 +1590,9 @@ class ButtonV2 extends BaseBuilder {
   /** Thumbnail JPEG siap pakai (Buffer / base64) — dikirim apa adanya, tanpa resize. */
   setRawThumbnail(thumbnail) {
     if (!thumbnail) throw new Error("Thumbnail needed");
-    this._rawThumb = Buffer.isBuffer(thumbnail) ? thumbnail : Buffer.from(String(thumbnail), "base64");
+    this._rawThumb = Buffer.isBuffer(thumbnail)
+      ? thumbnail
+      : Buffer.from(String(thumbnail), "base64");
     this._image = this._rawThumb;
     return this;
   }
@@ -1568,7 +1613,8 @@ class ButtonV2 extends BaseBuilder {
   _setHeader(kind, source, options) {
     if (!source) throw new Error("Url or buffer needed");
     // sudah berupa pesan media jadi (hasil unggah) → pakai apa adanya
-    if (source.directPath) this._data = { headerType: HEADER_TYPE[kind], [`${kind}Message`]: source };
+    if (source.directPath)
+      this._data = { headerType: HEADER_TYPE[kind], [`${kind}Message`]: source };
     else
       this._data = {
         [kind]: Buffer.isBuffer(source) || typeof source === "object" ? source : { url: source },
@@ -1619,20 +1665,20 @@ class ButtonV2 extends BaseBuilder {
     const _thumbnail = this._rawThumb
       ? this._rawThumb
       : this._image
-      ? await Toolkit.resize(
-          Buffer.isBuffer(this._image)
-            ? this._image
-            : await Toolkit.fetchBuffer(
-                this._image,
-                {},
-                {
-                  silent: true
-                }
-              ),
-          150,
-          150
-        )
-      : null;
+        ? await Toolkit.resize(
+            Buffer.isBuffer(this._image)
+              ? this._image
+              : await Toolkit.fetchBuffer(
+                  this._image,
+                  {},
+                  {
+                    silent: true
+                  }
+                ),
+            150,
+            150
+          )
+        : null;
     const contextInfo = {
       ...this._contextInfo
     };
@@ -1682,7 +1728,11 @@ class ButtonV2 extends BaseBuilder {
     } else if (d?.text) {
       card._title = d.text;
     } else if (!d) {
-      await card.setLocation(this._rawThumb ?? this._image, this._title ?? "", this._subtitle ?? "");
+      await card.setLocation(
+        this._rawThumb ?? this._image,
+        this._title ?? "",
+        this._subtitle ?? ""
+      );
     }
     for (const b of this._buttons) {
       if (b.nativeFlowInfo)
@@ -1760,31 +1810,36 @@ class Carousel extends BaseBuilder {
     this._extraPayload = extraPayload;
 
     this._cards = Array.isArray(carousel.cards)
-      ? carousel.cards.map((card) => ({
+      ? carousel.cards.map(card => ({
           ...card,
           header: {
             ...(card.header || {}),
             hasMediaAttachment: !!card.header?.hasMediaAttachment,
             ...(card.header?.imageMessage ? { imageMessage: card.header.imageMessage } : {}),
-            ...(card.header?.videoMessage ? { videoMessage: card.header.videoMessage } : {}),
+            ...(card.header?.videoMessage ? { videoMessage: card.header.videoMessage } : {})
           },
           body: {
-            text: card.body?.text || "",
+            text: card.body?.text || ""
           },
           footer: {
-            text: card.footer?.text || "",
+            text: card.footer?.text || ""
           },
           nativeFlowMessage: {
             ...(card.nativeFlowMessage || {}),
             buttons: Array.isArray(card.nativeFlowMessage?.buttons)
-              ? card.nativeFlowMessage.buttons.map((button) => ({
+              ? card.nativeFlowMessage.buttons.map(button => ({
                   ...button,
-                  buttonParamsJson: typeof button.buttonParamsJson === "string" ? button.buttonParamsJson : JSON.stringify(button.buttonParamsJson || {}),
+                  buttonParamsJson:
+                    typeof button.buttonParamsJson === "string"
+                      ? button.buttonParamsJson
+                      : JSON.stringify(button.buttonParamsJson || {})
                 }))
               : [],
             messageParamsJson:
-              typeof card.nativeFlowMessage?.messageParamsJson === "string" ? card.nativeFlowMessage.messageParamsJson : JSON.stringify(card.nativeFlowMessage?.messageParamsJson || {}),
-          },
+              typeof card.nativeFlowMessage?.messageParamsJson === "string"
+                ? card.nativeFlowMessage.messageParamsJson
+                : JSON.stringify(card.nativeFlowMessage?.messageParamsJson || {})
+          }
         }))
       : [];
 
@@ -2674,6 +2729,7 @@ class AIRich extends BaseBuilder {
     this._botResponseId = crypto.randomUUID();
     this._lastMessageKey = null;
     this._needsUnified = false; // widget dll. hanya tampil di unifiedResponse
+    this._needsBloks = false; // widget bloks: satu-satunya yang tetap memakai jalur lama (botMetadata + edit)
     this._dynamic = true; // id respons baru tiap build()
   }
   // ───────── API ID / edit / muat ulang (porting AIRich 4.7) ─────────
@@ -2711,7 +2767,8 @@ class AIRich extends BaseBuilder {
     if (typeof id !== "string" || !id) throw new TypeError("Target harus id atau [id, offset]");
     if (!Number.isInteger(offset)) throw new TypeError("Offset harus bilangan bulat");
     const sec = this._ids.get(id);
-    if (!sec) throw new Error(`Item "${id}" tidak ditemukan (ada: ${this.getIds().join(", ") || "-"})`);
+    if (!sec)
+      throw new Error(`Item "${id}" tidak ditemukan (ada: ${this.getIds().join(", ") || "-"})`);
     const base = this._sections.indexOf(sec);
     if (base < 0) throw new Error(`Item "${id}" sudah tidak ada di daftar section`);
     const index = base + offset;
@@ -2780,7 +2837,8 @@ class AIRich extends BaseBuilder {
     }
     if (id) {
       if (typeof id !== "string") throw new TypeError("Id harus string");
-      if (this._ids.has(id) && this._ids.get(id) !== newS[0]) throw new Error(`Id "${id}" sudah dipakai`);
+      if (this._ids.has(id) && this._ids.get(id) !== newS[0])
+        throw new Error(`Id "${id}" sudah dipakai`);
       if (newS[0]) this._ids.set(id, newS[0]);
     }
     return this;
@@ -2825,7 +2883,9 @@ class AIRich extends BaseBuilder {
   addMetadata(text) {
     if (typeof text !== "string") throw new TypeError("Text must be a string");
     this._submessages.push({ messageType: 2, messageText: text });
-    this._sections.push(richKit.newLayout("Single", { text, __typename: "GenAIMetadataTextPrimitive" }));
+    this._sections.push(
+      richKit.newLayout("Single", { text, __typename: "GenAIMetadataTextPrimitive" })
+    );
     return this;
   }
   /** Widget (GenAI3PExtWidget): data = objek atau array objek { title, header, sections, actions:[{label,id,state,kind,toast}], body }. */
@@ -2858,9 +2918,14 @@ class AIRich extends BaseBuilder {
       }
     }));
     this._needsUnified = true;
+    this._needsBloks = true;
     this._submessages.push(this.createAlert("GenAI3PExtWidgetStandardHeader"));
     this._sections.push(
-      richKit.newLayout(layout ?? (isArray ? "HScroll" : "Single"), isArray ? widgets : widgets[0], options)
+      richKit.newLayout(
+        layout ?? (isArray ? "HScroll" : "Single"),
+        isArray ? widgets : widgets[0],
+        options
+      )
     );
     return this;
   }
@@ -3347,6 +3412,158 @@ class AIRich extends BaseBuilder {
     this._sections.push(richKit.newLayout("HScroll", primitives));
     return this;
   }
+  /** Markdown ringan: judul "# ", butir "- "/"* ", tebal **x**, miring _x_, kode `x`. */
+  addMarkdown(markdown, { hyperlink = true, citation = true, latex = true } = {}) {
+    if (typeof markdown !== "string") throw new TypeError("Markdown must be a string");
+    const lines = markdown.replaceAll("\r\n", "\n").split("\n");
+    let buffer = [];
+    const flush = () => {
+      if (!buffer.length) return;
+      const block = buffer.join("\n").trim();
+      buffer = [];
+      if (block) this.addText(block, { hyperlink, citation, latex });
+    };
+    for (const raw of lines) {
+      const line = raw.replaceAll(/\*\*(.+?)\*\*/g, "*$1*").replaceAll(/__(.+?)__/g, "_$1_");
+      const heading = /^(#{1,6})\s+(.*)$/.exec(line);
+      if (heading) {
+        flush();
+        this.addHeading(heading[2].trim());
+        continue;
+      }
+      const bullet = /^\s*[-*+]\s+(.*)$/.exec(line);
+      if (bullet) {
+        flush();
+        this.addText(`▸ ${bullet[1].trim()}`, { hyperlink, citation, latex });
+        continue;
+      }
+      if (!line.trim()) {
+        flush();
+        continue;
+      }
+      buffer.push(line);
+    }
+    flush();
+    return this;
+  }
+  /** Daftar centang: [{ text|label, done|checked }] atau string. */
+  addChecklist(items, { done = "✓", todo = "▢" } = {}) {
+    const list = Array.isArray(items) ? items : [items];
+    for (const item of list) {
+      if (item == null) continue;
+      const label = typeof item === "string" ? item : String(item.text ?? item.label ?? "");
+      if (!label) continue;
+      const checked =
+        typeof item === "string" ? false : Boolean(item.done ?? item.checked ?? false);
+      this.addText(`${checked ? done : todo} ${label}`);
+    }
+    return this;
+  }
+  /** Pasangan kunci–nilai: { a: 1, b: 2 } atau [{ label, value }]. */
+  addKeyValue(pairs) {
+    const rows = Array.isArray(pairs)
+      ? pairs.map(p => [String(p?.label ?? p?.key ?? ""), String(p?.value ?? "")])
+      : Object.entries(pairs && typeof pairs === "object" ? pairs : {}).map(([k, v]) => [
+          k,
+          String(v)
+        ]);
+    for (const [label, value] of rows) if (label) this.addText(`*${label}* : ${value}`);
+    return this;
+  }
+  /** Bar progres: addProgressBar("Unduh", 3, 10). */
+  addProgressBar(label, value, max = 100, { size = 10, filled = "▰", empty = "▱" } = {}) {
+    const total = Number(max) || 0;
+    const done = Math.max(0, Math.min(Number(value) || 0, total || Number(value) || 0));
+    const ratio = total > 0 ? done / total : 0;
+    const full = Math.round(ratio * size);
+    const bar = filled.repeat(full) + empty.repeat(Math.max(0, size - full));
+    return this.addText(`${label ? `*${label}*\n` : ""}${bar} ${Math.round(ratio * 100)}%`);
+  }
+  /** Kartu profil ringkas: { name, description|bio, image, links[] }. */
+  addProfileCard(data = {}) {
+    const name = String(data.name ?? data.title ?? "").trim();
+    if (!name) throw new TypeError("addProfileCard needs a name");
+    if (data.image) this.addImage(data.image);
+    this.addHeading(name);
+    const bio = data.description ?? data.bio ?? data.subtitle;
+    if (bio) this.addText(String(bio));
+    if (Array.isArray(data.links) && data.links.length) this.addFooterAction(data.links);
+    return this;
+  }
+  /** Primitif mentah: addRawPrimitive("FOATextPrimitive", { text: "x" }). */
+  addRawPrimitive(typename, props = {}, options = {}) {
+    if (typeof typename !== "string" || !typename)
+      throw new TypeError("addRawPrimitive(typename, props) requires a non-empty typename");
+    return this.addPrimitive(
+      richKit.newLayout(options.layout ?? "Single", { __typename: typename, ...props }, options),
+      props.text
+    );
+  }
+  /** ViewModel: kumpulan primitif dalam satu layout. */
+  addViewModel(typename, primitives = [], options = {}) {
+    if (typeof typename !== "string" || !typename)
+      throw new TypeError("addViewModel(typename, primitives) requires a non-empty typename");
+    return this.addPrimitive(
+      richKit.newLayout(
+        options.layout ?? "Single",
+        { __typename: typename, primitives: Array.isArray(primitives) ? primitives : [primitives] },
+        options
+      ),
+      "•"
+    );
+  }
+  /** Tawaran kuota / langganan: { title, body, action }. */
+  addQuotaUpsell(data = {}) {
+    const title = String(data.title ?? data.label ?? "Kuota");
+    this.addHeading(title);
+    if (data.body ?? data.description) this.addText(String(data.body ?? data.description));
+    if (data.action) this.addFooterAction(data.action);
+    return this;
+  }
+  /** Bloks/A2UI di dalam rich: { data|uuid, type, wrapped }. */
+  addBloks(bloks = {}) {
+    const payload = bloks.data ?? bloks;
+    if (!payload || typeof payload !== "object")
+      throw new TypeError("addBloks needs an A2UI payload object");
+    this._needsBloks = true;
+    this._needsUnified = true;
+    return this.addWidget(
+      {
+        title: bloks.title ?? "",
+        sections: [{ __typename: "GenAI3PExtBloksSection", bloksWidget: payload }]
+      },
+      { layout: bloks.layout ?? "Single" }
+    );
+  }
+  /** Entitas sosial (kanal, komunitas): { name, handle, url }. */
+  addSocialEntity(data = {}) {
+    const name = String(data.name ?? data.title ?? "").trim();
+    if (!name) throw new TypeError("addSocialEntity needs a name");
+    this.addText(
+      `*${name}*${data.handle ? ` · ${data.handle}` : ""}${data.url ? `\n${data.url}` : ""}`
+    );
+    return this;
+  }
+  /** Penanda video sebaris (media dikirim terpisah). */
+  addInlineVideo(data = {}) {
+    this.addText(data.caption ? `▶ ${data.caption}` : "▶ Video");
+    if (data.url) this._attachments.push({ video: data.url, caption: data.caption });
+    return this;
+  }
+  /** Item konten bebas: string atau { text, image, link }. */
+  addContentItems(items) {
+    for (const item of Array.isArray(items) ? items : [items]) {
+      if (item == null) continue;
+      if (typeof item === "string") {
+        this.addText(item);
+        continue;
+      }
+      if (item.image) this.addImage(item.image);
+      if (item.text ?? item.title) this.addText(String(item.text ?? item.title));
+      if (item.link ?? item.url) this.addSource([String(item.link ?? item.url)]);
+    }
+    return this;
+  }
   addTip(text) {
     this._submessages.push({
       messageType: 2,
@@ -3645,14 +3862,23 @@ class AIRich extends BaseBuilder {
       this.refreshResponseId();
       this.refreshBotResponseId();
     }
-    if (native && !this._needsUnified) {
+    // Primitif lanjutan (HTML, grid, imagine, dll.) ikut jalur native + unifiedResponse sebagai wadah:
+    // tanpa botMetadata/signature/edit susulan → tidak memicu banner "tidak bisa memverifikasi". Widget bloks tetap jalur lama.
+    const needsBloks = Boolean(this._needsBloks);
+    if (native && !needsBloks) {
       // NATIVE (.ping/.sc): tanpa botMetadata, signature, dan edit. HTML tetap butuh unifiedResponse sebagai wadahnya.
-      const html = this._extraUnified || sectionsHaveHtml(sections);
-      const subs = await awaitAll(this._submessages);
+      const html = this._extraUnified || this._needsUnified || sectionsHaveHtml(sections);
+      // gaya penuh: tema + font dari dashboard ikut ke teks rich (judul, paragraf, footer); tabel & kode dibiarkan utuh
+      const sty = t => (options.noStyle === true || this._noStyle ? t : styleOutgoing(t));
+      const subs = (await awaitAll(this._submessages)).map(m =>
+        m?.messageType === 2 && typeof m.messageText === "string"
+          ? { ...m, messageText: sty(m.messageText) }
+          : m
+      );
       const out = [];
-      if (this._title) out.push({ messageType: 2, messageText: `**${this._title}**` });
+      if (this._title) out.push({ messageType: 2, messageText: `**${sty(this._title)}**` });
       out.push(...subs);
-      if (this._footer) out.push({ messageType: 2, messageText: `_${this._footer}_` });
+      if (this._footer) out.push({ messageType: 2, messageText: `_${sty(this._footer)}_` });
       if (!out.length) out.push({ messageType: 2, messageText: " " });
       return {
         messageContextInfo: {
@@ -3665,7 +3891,15 @@ class AIRich extends BaseBuilder {
             richResponseMessage: {
               messageType: 1,
               submessages: out,
-              ...(html ? { unifiedResponse: { data: Buffer.from(Toolkit.stringifyEscaped({ response_id: this._responseId, sections })).toString("base64") } } : {}),
+              ...(html
+                ? {
+                    unifiedResponse: {
+                      data: Buffer.from(
+                        Toolkit.stringifyEscaped({ response_id: this._responseId, sections })
+                      ).toString("base64")
+                    }
+                  }
+                : {}),
               contextInfo: { ...forward, ...qObj, ...this._contextInfo }
             }
           }

@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/news/kompas (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"news/kompas","name":"kompas","versions":[1,2],"params":[],"required":[],"primary":null,"image":null,"title":"Kompas"};
+const API = {"id":"news/kompas","name":"kompas","versions":[1,2],"params":["action"],"required":[],"actions":["channels","home","channel","subchannel","indeks","terpopuler","headline","latest","topik_pilihan","search","tag","detail","videos","clips","video_detail","photos","photo_detail","kolom","kolumnis","author_profile","cuaca","jadwal_sholat","sitemap","most_commented"],"options":{"action":["channels","home","channel","subchannel","indeks","terpopuler","headline","latest","topik_pilihan","search","tag","detail","videos","clips","video_detail","photos","photo_detail","kolom","kolumnis","author_profile","cuaca","jadwal_sholat","sitemap","most_commented"]},"primary":null,"image":null,"title":"Kompas","resp":["action"]};
 
 export default {
   name: "kompas",

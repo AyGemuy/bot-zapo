@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 960px;
+      height: 540px;
+      background: #06120e;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .apothecary-frame {
+      width: 960px;
+      height: 540px;
+      background: radial-gradient(circle at 50% 20%, #0e3025 0%, #071712 65%, #020705 100%);
+      border: 8px solid #0f3d2f;
+      outline: 2px solid #38b2ac;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 30px;
+      box-shadow: inset 0 0 100px rgba(0,0,0,0.95);
+      position: relative;
+    }
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid rgba(56, 178, 172, 0.4);
+      padding-bottom: 12px;
+    }
+    .title {
+      font-size: 24px;
+      font-weight: 900;
+      color: #81e6d9;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 0 0 14px rgba(56, 178, 172, 0.6);
+    }
+    .status-badge {
+      background: rgba(0,0,0,0.7);
+      border: 1.5px solid #38b2ac;
+      color: #e6fffa;
+      padding: 5px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 26px;
+      align-items: center;
+      margin: 10px 0;
+    }
+
+    /* Left Item Card */
+    .item-card {
+      background: rgba(10, 31, 24, 0.9);
+      border: 2px solid rgba(56, 178, 172, 0.45);
+      border-radius: 18px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+      position: relative;
+    }
+    .item-glow {
+      font-size: 64px;
+      filter: drop-shadow(0 0 20px rgba(72, 187, 120, 0.7));
+      margin-bottom: -6px;
+    }
+    .item-title { font-size: 20px; font-weight: 900; color: #f0fff4; text-align: center; }
+    .item-pill {
+      background: linear-gradient(135deg, #285e61, #319795);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 4px 16px;
+      border-radius: 12px;
+      letter-spacing: 0.8px;
+    }
+    .stock-chip {
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #b2f5ea;
+      margin-top: 4px;
+    }
+
+    /* Right Recovery Progress */
+    .recovery-panel {
+      background: rgba(9, 27, 21, 0.85);
+      border: 1.5px solid rgba(56, 178, 172, 0.35);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-header { font-size: 13px; font-weight: 800; color: #81e6d9; letter-spacing: 1.2px; text-transform: uppercase; }
+
+    .bar-box { display: flex; flex-direction: column; gap: 4px; }
+    .bar-lbl { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; }
+    .bar-shell {
+      width: 100%;
+      height: 16px;
+      background: #06140f;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.15);
+      overflow: hidden;
+    }
+    .hp-fill { height: 100%; background: linear-gradient(90deg, #e53e3e, #48bb78); border-radius: 8px; }
+    .mp-fill { height: 100%; background: linear-gradient(90deg, #3182ce, #63b3ed); border-radius: 8px; }
+
+    .gain-pill-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 4px;
+    }
+    .gain-pill {
+      background: rgba(0,0,0,0.55);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .gain-hp { color: #68d391; border-color: #38a169; }
+    .gain-mp { color: #63b3ed; border-color: #3182ce; }
+
+    .bottom-bar {
+      background: rgba(0,0,0,0.7);
+      border: 1px solid rgba(56, 178, 172, 0.35);
+      border-radius: 12px;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="apothecary-frame">
+    <div class="top-header">
+      <div class="title">🧪 APOTHECARY & RECOVERY VAULT 🧪</div>
+      <div class="status-badge">KONSUMSI SUKSES</div>
+    </div>
+
+    <div class="main-grid">
+      <!-- Left Item Card -->
+      <div class="item-card">
+        <div class="item-glow">${itemIcon}</div>
+        <div class="item-title">${itemName}</div>
+        <div class="item-pill">DIKONSUMSI: ${qtyUsed} BUAH</div>
+        <div class="stock-chip">📦 Sisa di Tas: ${remainingQty} Buah</div>
+      </div>
+
+      <!-- Right Recovery Bars -->
+      <div class="recovery-panel">
+        <div class="panel-header">PEMULIHAN STATUS VITAL</div>
+
+        <div class="bar-box">
+          <div class="bar-lbl"><span style="color: #feb2b2;">HEALTH (HP)</span><span>${hpBefore} ➔ ${hpAfter} / ${hpMax} (${hpPct}%)</span></div>
+          <div class="bar-shell"><div class="hp-fill" style="width: ${hpPct}%;"></div></div>
+        </div>
+
+        <div class="bar-box">
+          <div class="bar-lbl"><span style="color: #bee3f8;">MANA (MP)</span><span>${manaBefore} ➔ ${manaAfter} / ${manaMax} (${mpPct}%)</span></div>
+          <div class="bar-shell"><div class="mp-fill" style="width: ${mpPct}%;"></div></div>
+        </div>
+
+        <div class="gain-pill-row">
+          <div class="gain-pill gain-hp">💖 +${realHpGained} HP Dipulihkan</div>
+          <div class="gain-pill gain-mp">🔷 +${realManaGained} MP Dipulihkan</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <span>Petualang: <b>${playerName}</b></span>
+      <span style="color: #68d391; font-weight: 800;">TUBUH KEMBALI PRIMA UNTUK BERTARUNG</span>
+    </div>
+  </div>
+</body>
+</html>

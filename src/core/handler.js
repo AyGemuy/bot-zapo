@@ -1,9 +1,11 @@
 import { sendSystem } from "@/ui/system-msg.js";
+import { buildInput } from "@/ui/ai-input.js";
 import { runScoped } from "@/core/scope.js";
 import { applyInputFlags } from "@/core/input-flags.js";
 import { noteDevice } from "@/client/wa/rich-compat.js";
 import { take as takeToken } from "@/services/ratelimit.js";
 import * as antilink from "@/core/antilink.js";
+import * as protect from "@/core/protect.js";
 import chalk from "chalk";
 
 import * as serialize from "@/client/serialize.js";
@@ -430,7 +432,9 @@ function exampleRows(command, P) {
     .map(x => x.trim().replaceAll(/<(query|prompt|teks|text)>/gi, "kucing lucu"))
     .filter(x => x && !/<[^>]*>|\[[^\]]*\]|@user/i.test(x))
     .map(x => (/^[^\w\s]/.test(x) ? x : P + x).slice(0, 200));
-  return [...new Set(list)].slice(0, 10).map((id, i) => ({ title: `Contoh ${i + 1}`, description: id.slice(0, 72), id }));
+  return [...new Set(list)]
+    .slice(0, 10)
+    .map((id, i) => ({ title: `Contoh ${i + 1}`, description: id.slice(0, 72), id }));
 }
 /** Balasan "cara pakai" (tanpa tombol sendiri) otomatis diberi satu daftar: contoh + menu. */
 function withUsage(ctx, command) {
@@ -444,7 +448,10 @@ function withUsage(ctx, command) {
       title: "▶️ Coba Contoh",
       sections: [
         { title: "Coba contoh", rows },
-        { title: "Lainnya", rows: [{ title: "Menu", description: "Daftar semua fitur", id: `${P}menu` }] }
+        {
+          title: "Lainnya",
+          rows: [{ title: "Menu", description: "Daftar semua fitur", id: `${P}menu` }]
+        }
       ]
     }
   };
@@ -801,7 +808,9 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
   ).trim();
   ctx.text = textBody;
   ctx.body = textBody;
-  const isAntiBotActive = isGroup && (app.config?.antiBot === true || groupData?.antibot === true);
+  // Satu sumber setelan proteksi: nilai grup, lalu bawaan global (.setbot proteksi), lalu kode.
+  const protectSet = protect.settings(groupData, app.config);
+  const isAntiBotActive = isGroup && (protectSet.antibot === true || app.config?.antiBot === true);
   if (isAntiBotActive && isExternalBot && !isFromMe && !isOwner) {
     if (ctx.isBotAdmin) {
       await ctx.delete().catch(() => {});
@@ -834,6 +843,71 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
       mentions: [userPhoneJid]
     });
     return;
+  }
+  // ── Proteksi grup: anti tagstory (status grup), anti tagall, anti virtex ──
+  // Satu setelan: `.setgroup` per grup, `.setbot proteksi` untuk bawaan semua grup.
+  if (isGroup && !isOwner) {
+    const pr = protectSet;
+    const bolehHapus = Boolean(ctx.isBotAdmin);
+    const cooldown = (app.caches.protectWarn ||= new Map());
+    const bolehWarn = kind => {
+      const k = `${chatId}:${userPhoneJid}:${kind}`;
+      const last = cooldown.get(k) || 0;
+      if (Date.now() - last < 60000) return false;
+      cooldown.set(k, Date.now());
+      if (cooldown.size > 500) cooldown.delete(cooldown.keys().next().value);
+      return true;
+    };
+    const peringatan = async (judul, alasan, ekstra = "") => {
+      if (!bolehWarn(judul)) return;
+      await ctx
+        .reply(
+          `–  *${judul}*\n\n` +
+            `▸ *User* : @${senderNumber}\n` +
+            `▸ *Alasan* : ${alasan}\n` +
+            `▸ *Aksi* : ${bolehHapus ? "pesan dihapus otomatis" : "bot belum jadi admin, pesan dibiarkan"}${ekstra}\n\n` +
+            `_Matikan lewat ${ctx.prefix || "."}setgroup ${judul.includes("TAGALL") ? "antitagall" : judul.includes("TAGSTORY") ? "antitagstory" : "antivirtex"} off bila tidak diperlukan._`,
+          { mentions: [userPhoneJid] }
+        )
+        .catch(() => {});
+    };
+    if (pr.antitagstory) {
+      const st = protect.tagstory(msg.message || ctx.rawMessage || msg);
+      if (st.hit) {
+        if (bolehHapus) await ctx.delete().catch(() => {});
+        await peringatan(
+          "A N T I - T A G S T O R Y",
+          "status grup menandai member",
+          `\n▸ *Jenis* : ${st.jenis}`
+        );
+        return;
+      }
+    }
+    if (!ctx.isAdmin) {
+      if (pr.antitagall) {
+        const ta = protect.tagallOf(
+          {
+            text: textBody,
+            mentioned: ctx.mentionedJid || [],
+            participants: ctx.participants || []
+          },
+          pr
+        );
+        if (ta.hit) {
+          if (bolehHapus) await ctx.delete().catch(() => {});
+          await peringatan("A N T I - T A G A L L", ta.alasan);
+          return;
+        }
+      }
+      if (pr.antivirtex) {
+        const vx = protect.virtex(textBody, { level: pr.antivirtexLevel });
+        if (vx.hit) {
+          if (bolehHapus) await ctx.delete().catch(() => {});
+          await peringatan("A N T I - V I R T E X", vx.alasan.join(" · "));
+          return;
+        }
+      }
+    }
   }
   const isAfkCmd = /^[!./#]?\s*(afk|away)(\s+.*)?$/i.test(textBody.trim());
   const userAfkTime = Number(userData?.afk?.afkTime || userData?.afk?.time || 0);
@@ -884,7 +958,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
       }
     }
   }
-  if (isGroup && groupData?.antilink && !isOwner && !ctx.isAdmin) {
+  if (isGroup && protectSet.antilink && !isOwner && !ctx.isAdmin) {
     const linkHit = antilink.match(textBody, groupData);
     if (linkHit) {
       if (ctx.isBotAdmin) {
@@ -904,7 +978,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     }
   }
   const validBadwords = Array.isArray(badwordList) ? badwordList : [];
-  if (isGroup && groupData?.antitoxic && !isOwner && !ctx.isAdmin && validBadwords.length > 0) {
+  if (isGroup && protectSet.antitoxic && !isOwner && !ctx.isAdmin && validBadwords.length > 0) {
     const isToxic = validBadwords.some(w => {
       const regex = new RegExp(`\\b${w}\\b`, "i");
       return regex.test(textBody.toLowerCase());
@@ -1005,7 +1079,9 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     return sendSystem(ctx, "maintenance");
   }
   if (command && userData?.banned === true && !isOwner && !LOCK_EXEMPT.has(String(ctx.cmd))) {
-    return sendSystem(ctx, "banned", { reason: userData?.banReason || "Melanggar aturan penggunaan bot." });
+    return sendSystem(ctx, "banned", {
+      reason: userData?.banReason || "Melanggar aturan penggunaan bot."
+    });
   }
   if (command && !isOwner && isFeatureDisabled(command)) {
     return ctx.reply(
@@ -1021,35 +1097,41 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
   // Perintah selalu menang atas hook penelan pesan bila berawalan, atau termasuk perintah pengelolaan.
   // Kata tanpa awalan selain itu (mis. jawaban game yang kebetulan nama perintah) tetap boleh ditangkap game/AI.
   const commandWins =
-    Boolean(command) && (Boolean(ctx.prefix) || /^(group|owner|main|tools)$/i.test(command.category ?? ""));
-  const beforeHandlers = (cmd?.getBeforeHandlers?.() ?? []).filter(h => !(commandWins && h.intercept));
+    Boolean(command) &&
+    (Boolean(ctx.prefix) || /^(group|owner|main|tools)$/i.test(command.category ?? ""));
+  const beforeHandlers = (cmd?.getBeforeHandlers?.() ?? []).filter(
+    h => !(commandWins && h.intercept)
+  );
   if (beforeHandlers.length) {
     const runHooks = list =>
       Promise.all(
         list.map(({ fn, category }) => {
-        const hookCtx = {
-          sock,
-          ctx,
-          msg,
-          app,
-          cmd,
-          command, // perintah yang sudah dikenali handler (null bila pesan bukan perintah)
-          db: { data: app.db?.cmd ?? {} },
-          isOwner,
-          isROwner,
-          isPremium
-        };
-        // gaya baru before({ sock, ctx, msg, ... }); gaya lama before(msg, { ... }) tetap jalan
-        return typeof fn === "function"
-          ? Promise.race([
-              runWithStyle({ category, sender: ctx.sender, name: ctx.pushName }, () => (fn.length >= 2 ? fn(msg, hookCtx) : fn(hookCtx))),
-              new Promise(r => setTimeout(() => r(false), 2e3))
-            ]).catch(e => {
-              console.error(chalk.red("[BEFORE HANDLER ERROR]"), e.message);
-              return false;
-            })
-          : Promise.resolve(false);
-      }));
+          const hookCtx = {
+            sock,
+            ctx,
+            msg,
+            app,
+            cmd,
+            command, // perintah yang sudah dikenali handler (null bila pesan bukan perintah)
+            db: { data: app.db?.cmd ?? {} },
+            isOwner,
+            isROwner,
+            isPremium
+          };
+          // gaya baru before({ sock, ctx, msg, ... }); gaya lama before(msg, { ... }) tetap jalan
+          return typeof fn === "function"
+            ? Promise.race([
+                runWithStyle({ category, sender: ctx.sender, name: ctx.pushName }, () =>
+                  fn.length >= 2 ? fn(msg, hookCtx) : fn(hookCtx)
+                ),
+                new Promise(r => setTimeout(() => r(false), 2e3))
+              ]).catch(e => {
+                console.error(chalk.red("[BEFORE HANDLER ERROR]"), e.message);
+                return false;
+              })
+            : Promise.resolve(false);
+        })
+      );
     let results = await runHooks(beforeHandlers.filter(h => !h.fallback));
     if (!results.some(Boolean)) results = await runHooks(beforeHandlers.filter(h => h.fallback));
     if (results.some(Boolean)) return;
@@ -1183,7 +1265,10 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     if (problem) {
       // pisahkan sebab & contoh: contoh tampil sebagai baris petunjuk, bukan menempel di kalimat galat
       const [cause, ...rest] = String(problem).split("\n");
-      const hint = rest.join(" ").replace(/^_Contoh:_\s*/i, "").trim();
+      const hint = rest
+        .join(" ")
+        .replace(/^_Contoh:_\s*/i, "")
+        .trim();
       return await ctx.usage(hint ? `${cause.trim()}\n\n_Contoh:_ ${hint}` : cause.trim());
     }
   }
@@ -1229,13 +1314,29 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
   // Log proses penuh per perintah (mulai → selesai/gagal + durasi), bukan cuma error — bisa dimatikan lewat
   // config.logCommands=false (atau env LOG_COMMANDS=0) kalau dirasa terlalu ramai di grup sibuk.
   const _cmdLogOn =
-    (app.config?.log?.process ?? app.config?.logCommands) !== false &&
-    RT.logCommands;
+    (app.config?.log?.process ?? app.config?.logCommands) !== false && RT.logCommands;
   const _cmdT0 = Date.now();
   const _who = (ctx.sender ?? "").split("@")[0] || "?";
   if (_cmdLogOn)
     console.log(`[CMD] ${ctx.cmd} mulai · dari ${_who} di ${ctx.isGroup ? "grup" : "pribadi"}`);
   try {
+    // Input terpadu untuk semua perintah: ctx.input (teks, caption, reply, jenis pesan, media).
+    // Khusus kategori AI: bila pengguna tidak mengetik prompt, caption media / isi pesan yang di-reply
+    // otomatis jadi prompt, jadi gambar bercaption, reply dokumen, lokasi, kontak, dan polling ikut terbaca.
+    try {
+      ctx.input = buildInput(ctx);
+      if (
+        /^ai$/i.test(String(command?.category ?? "")) &&
+        !String(ctx.query ?? "").trim() &&
+        ctx.input.prompt
+      ) {
+        ctx.query = ctx.input.prompt;
+        ctx.args = ctx.query.split(/\s+/).filter(Boolean);
+        ctx.text = ctx.query;
+      }
+    } catch (e) {
+      console.warn("[ai-input] gagal membaca input:", e?.message || e);
+    }
     const extra = {
       sock,
       msg,
@@ -1285,15 +1386,24 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
         return typeof sock.order === "function" ? sock.order() : null;
       }
     };
+    // info tambahan dari plugin (mis. keluarga endpoint API untuk perintah otomatis)
+    ctx.meta = command.meta ?? null;
     withUsage(ctx, command);
     const rx = getReactions();
     const autoReact = rx.enabled && rx.auto && command.noReact !== true;
     if (autoReact) ctx.react("wait"); // tanpa await: tidak menunda perintah (mode edit → pesan loading)
     const runOnce = () =>
-      runWithStyle({ category: command.category, command: command.name, sender: ctx.sender, name: ctx.pushName }, () =>
-        command.obj
-          ? execFn.call(command, { ...ctx, ...extra }) // run({ sock, ctx, msg, reply, args, ... }): semua anggota ctx bisa langsung didestruktur
-          : execFn.call(command, sock, ctx, msg, extra)
+      runWithStyle(
+        {
+          category: command.category,
+          command: command.name,
+          sender: ctx.sender,
+          name: ctx.pushName
+        },
+        () =>
+          command.obj
+            ? execFn.call(command, { ...ctx, ...extra }) // run({ sock, ctx, msg, reply, args, ... }): semua anggota ctx bisa langsung didestruktur
+            : execFn.call(command, sock, ctx, msg, extra)
       );
     // timeout (dtk) per plugin → config.commandTimeout → 5 menit; `retry: n` mengulang otomatis hanya untuk galat jaringan sementara
     await magic.withTimeout(

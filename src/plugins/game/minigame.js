@@ -174,23 +174,11 @@ export default {
           rows: navRows
         }
       ];
-      const bodyText = `Halaman ${page}/${totalPages} · ${displayList.length} game. Pilih di bawah, atau ketik ${prefix}minigame <nomor>.\nTambah --file bila ingin berkas .html.`;
-      try {
-        await sock.sendRichFromObject(
-          targetJid,
-          {
-            title: "🎮 Mini Games",
-            parts: [
-              { type: "table", table: [["No", "Judul"], ...currentItems.map(g => [String(g.index), g.title || "Untitled"])] },
-              { type: "tip", content: searchQuery ? `Pencarian: ${searchQuery} · ${userName}` : botName }
-            ]
-          },
-          { quoted: msg }
-        );
-      } catch (e) {
-        console.warn("[minigame] rich gagal:", e?.message || e);
-        await ctx.reply(currentItems.map(g => `${g.index}. ${g.title}`).join("\n"), { noButtons: true });
-      }
+      const preview = currentItems
+        .slice(0, 8)
+        .map(g => `${g.index}. ${g.title || "Untitled"}`)
+        .join("\n");
+      const bodyText = `*🎮 Mini Games*\n_Halaman ${page}/${totalPages} · ${displayList.length} game_\n\n${preview}${currentItems.length > 8 ? `\n… +${currentItems.length - 8} lagi di daftar` : ""}\n\nPilih lewat tombol, atau ketik ${prefix}minigame <nomor>.${searchQuery ? `\n_Pencarian: ${searchQuery}_` : ""}`;
       const buttons = [
         {
           name: "single_select",
@@ -228,10 +216,6 @@ export default {
             list_title: `${botName} • Game Center`,
             button_title: "Lihat Semua Game"
           }
-        },
-        contextInfo: {
-          forwardingScore: 999,
-          isForwarded: true
         },
         quoted: msg
       };

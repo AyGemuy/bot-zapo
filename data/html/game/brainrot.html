@@ -1,0 +1,172 @@
+
+  <!DOCTYPE html>
+  <html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap');
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        width: 750px;
+        height: 480px;
+        background: #080a0f;
+        font-family: 'Rajdhani', sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+      }
+      .card {
+        position: relative;
+        width: 710px;
+        height: 440px;
+        background: radial-gradient(circle at 75% 25%, rgba(139, 92, 246, 0.25) 0%, rgba(10, 12, 18, 0.98) 75%);
+        border: 2px solid #252b3b;
+        border-radius: 20px;
+        box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+        padding: 24px;
+        display: flex;
+        gap: 24px;
+      }
+      .left-frame {
+        width: 300px;
+        height: 100%;
+        background: #0f131c;
+        border-radius: 14px;
+        border: 2px solid #333d52;
+        box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 10px 25px rgba(0,0,0,0.5);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      .char-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .watermark-badge {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid #3b82f6;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #60a5fa;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        backdrop-filter: blur(4px);
+      }
+      .right-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .header-tag {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .quiz-title {
+        font-family: 'Orbitron', monospace;
+        font-size: 24px;
+        font-weight: 900;
+        color: #f1f5f9;
+        letter-spacing: 1.5px;
+      }
+      .quiz-title span {
+        color: #ec4899;
+      }
+      .badge-status {
+        background: ${isSolved ? "rgba(34, 197, 94, 0.2)" : "rgba(236, 72, 153, 0.2)"};
+        color: ${isSolved ? "#4ade80" : "#f472b6"};
+        border: 1px solid ${isSolved ? "#22c55e" : "#ec4899"};
+        padding: 5px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+      }
+      .desc-banner {
+        color: #94a3b8;
+        font-size: 14px;
+        margin-top: 4px;
+      }
+      .options-container {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin: 10px 0;
+      }
+      .opt-card {
+        background: #111520;
+        border: 1px solid #232c3f;
+        padding: 10px 14px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      }
+      .opt-num {
+        width: 28px;
+        height: 28px;
+        background: linear-gradient(135deg, #ec4899, #8b5cf6);
+        color: #fff;
+        border-radius: 6px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 900;
+        font-size: 14px;
+      }
+      .opt-name {
+        font-size: 16px;
+        font-weight: 700;
+        color: #e2e8f0;
+      }
+      .footer-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid #1e293b;
+        padding-top: 10px;
+        font-size: 13px;
+        color: #64748b;
+      }
+      .footer-meta b {
+        color: #a855f7;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="left-frame">
+        <div class="watermark-badge">MEME IDENTITY</div>
+        <img class="char-img" src="${charImage || "https://files.catbox.moe/g2e6i5.jpg"}" alt="Brainrot">
+      </div>
+      <div class="right-content">
+        <div>
+          <div class="header-tag">
+            <div class="quiz-title">BRAINROT <span>RIVALS</span></div>
+            <div class="badge-status">${status}</div>
+          </div>
+          <div class="desc-banner">Tebak karakter meme Italian Brainrot berdasarkan visual di samping.</div>
+        </div>
+        <div class="options-container">
+          ${optionsHtml}
+        </div>
+        <div class="footer-meta">
+          <div>REWARD : <b>+200 EXP</b></div>
+          <div>SYSTEM : <b>${botName}</b></div>
+        </div>
+      </div>
+    </div>
+  </body>
+  </html>
+  

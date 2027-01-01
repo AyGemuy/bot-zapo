@@ -115,6 +115,140 @@ export default {
     const targetPrivateJid = `${targetNum}@s.whatsapp.net`;
     const botName = app.config?.name || "bot-zapo";
     const botFooter = app.config?.footer || `${botName} • Jadibot Manager`;
+    /* ═════════════ KELOLA: satu tempat untuk semua aksi sub-bot ═════════════ */
+    // .jadibot kelola → pilih sub-bot → detail + tombol aksi
+    // .jadibot jeda|lajut|restart|label|log <nomor>
+    if (
+      ["kelola", "manage", "atur", "status"].includes(subCmd) ||
+      ["jeda", "pause", "lajut", "resume", "lanjut", "restart", "label", "log"].includes(subCmd)
+    ) {
+      // nomor target: argumen kedua, atau dari kutipan/mention
+      const explicitNum = (args[1] || "").replaceAll(/\D/g, "");
+      const argNum =
+        explicitNum.length >= 5
+          ? explicitNum
+          : String(ctx.quoted?.sender || ctx.mentionedJid?.[0] || "").replaceAll(/\D/g, "");
+      const bots = jadibot.subBots();
+      const st = jadibot.jadibotStats();
+      const ownerOnly = !isOwner;
+
+      if (subCmd === "status") {
+        const lines = bots.length
+          ? bots
+              .map(b => {
+                const up = b.uptime ? runtime(b.uptime / 1e3) : "—";
+                const tag = b.paused ? "jeda" : b.status.toLowerCase();
+                return `▸ *+${b.number}* — ${tag} · ${up}${b.lastError ? ` · ${b.lastError}` : ""}`;
+              })
+              .join("\n")
+          : "_Belum ada sub-bot._";
+        return ctx.pickList(
+          "Status jadibot",
+          bots.map(b => ({
+            title: `+${b.number} · ${b.status}`.slice(0, 24),
+            description:
+              `${b.label ? `${b.label} · ` : ""}${b.uptime ? runtime(b.uptime / 1e3) : "tidak aktif"}`.slice(
+                0,
+                72
+              ),
+            id: `${prefix}jadibot kelola ${b.number}`
+          })),
+          {
+            body: `*Status jadibot*\n\nTotal *${st.total}* · online *${st.online}* · offline *${st.offline}* · dijeda *${st.paused}* · batas *${st.max || "∞"}*\n\n${lines}`,
+            button: "Pilih sub-bot"
+          }
+        );
+      }
+
+      // aksi langsung pada nomor tertentu
+      if (argNum.length >= 5) {
+        if (ownerOnly && argNum !== myNum)
+          return ctx.fail("Hanya pemilik bot yang bisa mengelola sub-bot lain.");
+        const row = jadibot.botDetail(argNum);
+        if (subCmd === "jeda" || subCmd === "pause") {
+          jadibot.pauseJadiBot(argNum);
+          return ctx.ok(
+            `Sub-bot *+${argNum}* dijeda. Sesi disimpan dan tidak dipulihkan otomatis.\n\nLanjutkan: ${prefix}jadibot lajut ${argNum}`
+          );
+        }
+        if (["lajut", "resume", "lanjut"].includes(subCmd)) {
+          if (!row.ready)
+            return ctx.fail(
+              `Sub-bot *+${argNum}* belum punya sesi. Pairing dulu: ${prefix}jadibot pair`
+            );
+          try {
+            await jadibot.resumeJadiBot(argNum, { startedBy: myNum });
+            return ctx.ok(`Sub-bot *+${argNum}* dilanjutkan.\n\nStatus: ${prefix}jadibot status`);
+          } catch (e) {
+            return ctx.fail(`Gagal melanjutkan: ${e.message}`);
+          }
+        }
+        if (subCmd === "restart") {
+          try {
+            await jadibot.restartJadiBot(argNum, { startedBy: myNum });
+            return ctx.ok(`Sub-bot *+${argNum}* dimulai ulang.\n\nCek: ${prefix}jadibot status`);
+          } catch (e) {
+            return ctx.fail(`Gagal restart: ${e.message}`);
+          }
+        }
+        if (subCmd === "label") {
+          const label = args.slice(2).join(" ").trim();
+          jadibot.setBotLabel(argNum, label);
+          return ctx.ok(
+            label ? `Label *+${argNum}* disimpan: ${label}` : `Label *+${argNum}* dihapus.`
+          );
+        }
+        if (subCmd === "log") {
+          const logs = jadibot.botLogs(argNum);
+          const body = logs.length
+            ? logs
+                .slice(-15)
+                .map(
+                  l => `${new Date(l.at).toLocaleTimeString("id-ID")} · ${l.event} · ${l.detail}`
+                )
+                .join("\n")
+            : "_Belum ada catatan._";
+          return ctx.reply(`*Log sub-bot +${argNum}*\n\n${body}`, { noButtons: true });
+        }
+      }
+
+      // daftar pilihan sub-bot
+      if (!bots.length)
+        return ctx.pickList(
+          "Kelola jadibot",
+          [
+            {
+              title: "Tautkan sub-bot baru",
+              description: "Belum ada sub-bot terdaftar",
+              id: `${prefix}jadibot pair`
+            }
+          ],
+          {
+            body: `*Kelola jadibot*\n\nBelum ada sub-bot. Tautkan satu dulu lewat pairing code atau QR.`,
+            button: "Mulai"
+          }
+        );
+      return ctx.pickList(
+        "Kelola jadibot",
+        bots.map(b => ({
+          title: `${b.paused ? "⏸" : b.status === "ONLINE" ? "🟢" : "⚪"} +${b.number}`.slice(
+            0,
+            24
+          ),
+          description:
+            `${b.label ? `${b.label} · ` : ""}${b.status}${b.uptime ? ` · ${runtime(b.uptime / 1e3)}` : ""}${b.lastError ? ` · ${b.lastError}` : ""}`.slice(
+              0,
+              72
+            ),
+          id: `${prefix}infojadibot ${b.number}`
+        })),
+        {
+          body: `*Kelola jadibot*\n\nOnline *${st.online}* · offline *${st.offline}* · dijeda *${st.paused}* dari *${st.total}* sub-bot (batas ${st.max || "∞"}).\n\nAksi cepat: ${prefix}jadibot jeda|lajut|restart|label|log <nomor>\n\nPilih sub-bot untuk melihat rincian dan tombol aksi.`,
+          button: "Pilih sub-bot"
+        }
+      );
+    }
+
     if (["clean", "cleansession", "cs"].includes(subCmd) || command === "cleanbot") {
       let cleanTarget = targetNum;
       if (!isOwner && cleanTarget !== myNum) {
@@ -313,13 +447,22 @@ export default {
         );
       }
       const isOnline = botData.status === "ONLINE";
-      const statusBadge = isOnline ? "Online (Active)" : "Offline (Disconnected)";
+      const statusBadge = isOnline
+        ? "Online (Active)"
+        : botData.paused
+          ? "Dijeda"
+          : botData.status === "OFFLINE"
+            ? "Offline (Disconnected)"
+            : botData.status;
       const uptimeStr = botData.uptime ? runtime(botData.uptime / 1e3) : "Tidak Aktif";
       const joinTime = formatDate(botData.connectedAt);
       const platformStr = botData.platform || "WhatsApp Web (zapo-js)";
       const speedStr = isOnline ? `${botData.speed || 120}ms` : "-";
       const sessionPath = `session/jadibot/${botData.number}`;
-      const bodyText = `–  *J A D I B O T  I N F O*\n\n┌  ◦  *Number* : @${botData.number}\n│  ◦  *Status* : ${statusBadge}\n│  ◦  *Uptime* : ${uptimeStr}\n│  ◦  *Connected* : ${joinTime}\n│  ◦  *Platform* : ${platformStr}\n│  ◦  *Speed* : ${speedStr}\n└  ◦  *Session* : ${sessionPath}\n\nGunakan menu di bawah untuk mengelola sub-bot ini.`;
+      const labelStr = botData.label ? botData.label : "—";
+      const modeStr = botData.mode || "pair";
+      const errorStr = botData.lastError ? botData.lastError : "—";
+      const bodyText = `–  *J A D I B O T  I N F O*\n\n┌  ◦  *Number* : @${botData.number}\n│  ◦  *Label* : ${labelStr}\n│  ◦  *Status* : ${statusBadge}\n│  ◦  *Mode* : ${modeStr}\n│  ◦  *Uptime* : ${uptimeStr}\n│  ◦  *Connected* : ${joinTime}\n│  ◦  *Platform* : ${platformStr}\n│  ◦  *Speed* : ${speedStr}\n│  ◦  *Error* : ${errorStr}\n└  ◦  *Session* : ${sessionPath}\n\nGunakan menu di bawah untuk mengelola sub-bot ini.`;
       const buttons = [
         {
           name: "single_select",
@@ -329,6 +472,28 @@ export default {
               {
                 title: `Tindakan (+${botData.number})`,
                 rows: [
+                  {
+                    title: botData.paused ? "▶️ Lanjutkan Sub-Bot" : "⏸️ Jeda Sub-Bot",
+                    description: botData.paused
+                      ? "Hidupkan lagi tanpa pairing ulang"
+                      : "Hentikan tanpa menghapus sesi",
+                    id: `${prefix}jadibot ${botData.paused ? "lajut" : "jeda"} ${botData.number}`
+                  },
+                  {
+                    title: "🔄 Mulai Ulang",
+                    description: "Restart sesi tanpa pairing ulang",
+                    id: `${prefix}jadibot restart ${botData.number}`
+                  },
+                  {
+                    title: "🏷️ Atur Label",
+                    description: "Beri nama sub-bot ini",
+                    id: `${prefix}jadibot label ${botData.number} `
+                  },
+                  {
+                    title: "📜 Log Terakhir",
+                    description: "Riwayat sambung/putus sub-bot",
+                    id: `${prefix}jadibot log ${botData.number}`
+                  },
                   {
                     title: "🧹 Bersihkan Sesi Bot",
                     description: "Bersihkan file sampah tanpa logout",

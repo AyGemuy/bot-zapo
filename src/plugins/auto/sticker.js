@@ -1,6 +1,7 @@
 import chalk from "chalk";
 
 import { sameUser } from "@/client/wa/index.js";
+import * as protect from "@/core/protect.js";
 
 export default {
   name: "antisticker",
@@ -12,7 +13,7 @@ export default {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;
       const groupData = app.db?.group?.[ctx.chat] || {};
-      const isAntiSticker = groupData?.antisticker === true || app.config?.antisticker === true;
+      const isAntiSticker = protect.settings(groupData, app.config).antisticker;
       if (!isAntiSticker) return;
       const rawMsgObj = msg?.message || ctx.rawMessage || {};
       const innerMessage =

@@ -2,6 +2,8 @@
 // markdown asing → syntax WhatsApp (_miring_ *tebal* ~coret~ ```kode```), dan bingkai ┌ │ └ rata.
 // Dipasang di core/custom.js › textStyler, jadi berlaku untuk balasan plugin, caption, dan pesan sistem.
 
+import { standardize } from "@/ui/text-standard.js";
+
 /** baris yang diawali glyph bingkai — spasinya sudah baku, jangan dirapatkan */
 const BOX = /^[ \t]*[┌├│└╭╰┊乂▸◆◦]/;
 const CODE_FENCE = /```[\s\S]*?```/g;
@@ -36,7 +38,7 @@ function tidyBoxes(text) {
  * @param {string} input teks balasan
  * @param {{tight?: boolean}} [o] tight=false → spasi ganda pada prosa dibiarkan
  */
-function polish(input, { tight = true } = {}) {
+function polish(input, { tight = true, standard = true } = {}) {
   if (typeof input !== "string" || !input) return input;
   const store = [];
   let t = keep(input.replaceAll(/\r\n?/g, "\n"), store);
@@ -56,7 +58,10 @@ function polish(input, { tight = true } = {}) {
   t = tidyBoxes(t);
 
   // 4) baris kosong: maksimal satu, tidak ada di awal/akhir
-  t = t.replaceAll(/\n{3,}/g, "\n\n").replace(/^\n+/, "").replace(/\n+$/, "");
+  t = t
+    .replaceAll(/\n{3,}/g, "\n\n")
+    .replace(/^\n+/, "")
+    .replace(/\n+$/, "");
 
   // 4b) judul bot selalu "–  *J U D U L*" (dua spasi) supaya dikenali bingkai & tema
   t = t.replace(/^([ \t]*)–[ \t]{1,3}(\*[^*\n]+\*)/gm, "$1–  $2");
@@ -68,8 +73,21 @@ function polish(input, { tight = true } = {}) {
   if (tight)
     t = t
       .split("\n")
-      .map(l => (BOX.test(l) || /^ {2,}/.test(l) || /^[ \t]*–[ \t]+\*/.test(l) ? l : l.replaceAll(/(?<=\S)[ ]{2,}(?=\S)/g, " ")))
+      .map(l =>
+        BOX.test(l) || /^ {2,}/.test(l) || /^[ \t]*–[ \t]+\*/.test(l)
+          ? l
+          : l.replaceAll(/(?<=\S)[ ]{2,}(?=\S)/g, " ")
+      )
       .join("\n");
+
+  // 7) standar penulisan: backtick perintah/nilai teknis, kolom "Label : nilai" rata, butir seragam
+  if (standard) {
+    try {
+      t = standardize(t);
+    } catch {
+      /* gaya standar gagal → teks tetap rapi dari langkah sebelumnya */
+    }
+  }
 
   return restore(t, store).trim();
 }

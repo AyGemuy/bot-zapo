@@ -1,0 +1,169 @@
+
+  <!DOCTYPE html>
+  <html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&family=Rajdhani:wght@700&display=swap');
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        width: 750px;
+        height: 500px;
+        background: #080a10;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+      }
+      .village-card {
+        width: 710px;
+        height: 460px;
+        background: ${bgGradient};
+        border: 2px solid #23293a;
+        border-radius: 20px;
+        box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+        padding: 22px 26px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .top-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .brand-icon {
+        background: ${isNight ? "#9333ea" : "#d97706"};
+        color: #fff;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+      .brand-text {
+        color: #f8fafc;
+        font-size: 19px;
+        font-weight: 900;
+        letter-spacing: 0.5px;
+      }
+      .status-pill {
+        border: 1px solid ${statusColor};
+        color: ${statusColor};
+        background: rgba(15, 23, 42, 0.85);
+        padding: 5px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+      }
+      .players-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px 12px;
+        margin: 10px 0;
+      }
+      .player-card {
+        height: 46px;
+        background: #111420;
+        border: 1px solid #1f2738;
+        border-radius: 10px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .player-card.alive {
+        border-color: #2b354c;
+      }
+      .player-card.dead {
+        border-color: #7f1d1d;
+        background: rgba(127, 29, 29, 0.2);
+        opacity: 0.6;
+      }
+      .p-num {
+        width: 24px;
+        height: 24px;
+        background: #1c2436;
+        color: #94a3b8;
+        border-radius: 6px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 900;
+        font-size: 12px;
+      }
+      .p-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      .p-name {
+        font-size: 13px;
+        font-weight: 800;
+        color: #f1f5f9;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .p-status {
+        font-size: 10px;
+        font-weight: 700;
+        color: #10b981;
+      }
+      .player-card.dead .p-status {
+        color: #ef4444;
+      }
+      .p-role {
+        font-size: 11px;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 4px;
+        background: rgba(0,0,0,0.4);
+        color: #fbbf24;
+      }
+      .footer-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid #1c2333;
+        padding-top: 10px;
+        color: #94a3b8;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .footer-meta b {
+        color: ${statusColor};
+      }
+    </style>
+  </head>
+  <body>
+    <div class="village-card">
+      <div class="top-row">
+        <div class="brand">
+          <div class="brand-icon">🐺</div>
+          <div class="brand-text">WEREWOLF <span>VILLAGE</span></div>
+        </div>
+        <div class="status-pill">${phaseText}</div>
+      </div>
+      <div class="players-grid">
+        ${playersHtml}
+      </div>
+      <div class="footer-meta">
+        <div>WARGA HIDUP : <b>${players.filter(p => p.isAlive).length} / ${players.length} PEMAIN</b></div>
+        <div>HARI KE : <b>${dayCount}</b></div>
+        <div>BOT : <b>${botName}</b></div>
+      </div>
+    </div>
+  </body>
+  </html>
+  

@@ -1,5 +1,11 @@
 import fs from "node:fs";
 import { PARTS as COMBO_PARTS, getCombo, applyCombo } from "@/ui/compose.js";
+import { cleanLayout } from "@/ui/menu-layout.js";
+import dbSvc from "@/db/index.js";
+import * as apiDiscovery from "@/api/api-discovery.js";
+import * as apiLearn from "@/api/api-learn.js";
+import { similarityProvider } from "@/helper/similarity.js";
+import { createRequire as _cr } from "node:module";
 import {
   PACKS,
   SHAPES,
@@ -24,12 +30,31 @@ import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
 import * as tools from "@/helper/utils/tools.js";
 import * as antilink from "@/core/antilink.js";
+import * as protect from "@/core/protect.js";
 import { saveDB } from "@/helper/utils/util.js";
 import dbStore from "@/db/index.js";
 import * as vault from "@/db/vault.js";
 import * as compress from "@/media/compress.js";
 import * as logger from "@/ui/console.js";
 import { previewMenu } from "@/ui/menu.js";
+import {
+  RAKIT_PARTS,
+  getRakit,
+  setRakit,
+  rakitGroups,
+  rakitText,
+  getMenuText,
+  setMenuText
+} from "@/ui/rakit.js";
+import {
+  CARD_THEMES,
+  CARD_FRAMES,
+  CARD_STYLES,
+  getGameCard,
+  setGameCard,
+  gameCardCss,
+  gameCardSummary
+} from "@/ui/game-card.js";
 import { OFFER_PRESETS, getOffer, setOffer } from "@/ui/offer.js";
 import * as style from "@/ui/style.js";
 import { BAR_STYLES } from "@/ui/status.js";
@@ -389,10 +414,7 @@ function hasIdentity() {
 
 function session() {
   const p = app.runtime.pairing;
-  const known =
-    digits(
-      app.config?.pairing?.number || app.config?.pairingNumber
-    ) || savedNumber();
+  const known = digits(app.config?.pairing?.number || app.config?.pairingNumber) || savedNumber();
   return {
     registered: p.registered,
     connection: app.runtime.connection,
@@ -426,9 +448,7 @@ async function sessionPair({ body }) {
     bad("Bot sudah terhubung ke akun. Logout dulu untuk pairing ulang.");
   let number =
     digits(body.number) ||
-    digits(
-      app.config?.pairing?.number || app.config?.pairingNumber
-    ) ||
+    digits(app.config?.pairing?.number || app.config?.pairingNumber) ||
     savedNumber();
   if (number.startsWith("0")) number = "62" + number.slice(1);
   if (number.length < 8 || number.length > 15)
@@ -440,7 +460,8 @@ async function sessionPair({ body }) {
       raw = await s.requestPairingCode(number);
       break;
     } catch (e) {
-      if (i === 23 || !/connect|credential|not ready|closed|socket/i.test(String(e?.message || e))) throw e;
+      if (i === 23 || !/connect|credential|not ready|closed|socket/i.test(String(e?.message || e)))
+        throw e;
       await new Promise(r => setTimeout(r, 500));
     }
   }
@@ -452,7 +473,9 @@ async function sessionPair({ body }) {
   app.runtime.pairing.code = code;
   app.runtime.pairing.codeAt = Date.now();
   app.runtime.pairing.required = true;
-  console.log(`[ PAIRING ] PAIRING CODE : ${code} (nomor ${number.slice(0, 4)}…${number.slice(-3)}, dari dashboard)`);
+  console.log(
+    `[ PAIRING ] PAIRING CODE : ${code} (nomor ${number.slice(0, 4)}…${number.slice(-3)}, dari dashboard)`
+  );
   return { code };
 }
 
@@ -494,7 +517,8 @@ function jadiView(num) {
       number: num,
       status: pending ? (pending.expired ? "EXPIRED" : "PAIRING") : "OFFLINE"
     }),
-    pending
+    pending,
+    logs: jadibot.botLogs(num)
   };
 }
 
@@ -505,12 +529,51 @@ function jadibotList() {
   }));
   for (const [num, pending] of app.jadibot.pending)
     if (!list.some(b => b.number === num))
-      list.push({ number: num, status: pending.expired ? "EXPIRED" : "PAIRING", pending });
-  return { bots: list };
+      list.push({
+        number: num,
+        status: pending.expired ? "EXPIRED" : "PAIRING",
+        paused: false,
+        pending
+      });
+  return { bots: list, stats: jadibot.jadibotStats() };
 }
 
 function jadibotGet({ params }) {
   return jadiView(digits(params.num));
+}
+
+/** Jeda sub-bot: dihentikan dan tidak dipulihkan otomatis sampai di-resume. */
+function jadibotPause({ params }) {
+  const num = digits(params.num);
+  app.jadibot.pending.delete(num);
+  return { ok: jadibot.pauseJadiBot(num), ...jadiView(num) };
+}
+
+/** Lanjutkan sub-bot yang dijeda. */
+async function jadibotResume({ params }) {
+  const num = digits(params.num),
+    s = sock();
+  if (!s) bad("Bot utama belum siap.", 503);
+  try {
+    const inst = await jadibot.resumeJadiBot(num, { parentSock: s, startedBy: "dashboard" });
+    if (inst) app.jadibot.starting.set(num, inst);
+  } catch (e) {
+    bad(String(e?.message || e), 400);
+  }
+  return jadiView(num);
+}
+
+/** Label tampilan sub-bot (kosong = hapus). */
+function jadibotLabel({ params, body }) {
+  const num = digits(params.num);
+  jadibot.setBotLabel(num, String(body?.label ?? "").slice(0, 40));
+  return jadiView(num);
+}
+
+/** Log ringkas satu sub-bot. */
+function jadibotLogs({ params }) {
+  const num = digits(params.num);
+  return { number: num, logs: jadibot.botLogs(num) };
 }
 
 async function jadibotStart({ body }) {
@@ -526,6 +589,7 @@ async function jadibotStart({ body }) {
   try {
     const inst = await jadibot.startJadiBot(s, `${num}@s.whatsapp.net`, {
       mode,
+      startedBy: "dashboard",
       onQR(buf, attempt, max) {
         return app.jadibot.pending.set(num, {
           mode: "qr",
@@ -566,9 +630,11 @@ async function jadibotRestart({ params }) {
   const num = digits(params.num),
     s = sock();
   if (!s) bad("Bot utama belum siap.", 503);
-  jadibot.stopJadiBot(num);
-  const inst = await jadibot.startJadiBot(s, `${num}@s.whatsapp.net`, { mode: "pair" });
-  if (inst) app.jadibot.starting.set(num, inst);
+  try {
+    await jadibot.restartJadiBot(num, { parentSock: s, startedBy: "dashboard" });
+  } catch (e) {
+    bad(String(e?.message || e), 400);
+  }
   return jadiView(num);
 }
 
@@ -879,22 +945,111 @@ function userAction({ params, body }) {
 }
 
 /* ---------- rakit menu ---------- */
-const comboAll = () => ({ parts: COMBO_PARTS, value: getCombo() });
+const comboAll = () => ({
+  parts: COMBO_PARTS,
+  value: getCombo(),
+  // Rakit dalam: semua bagian tampilan (tema, bingkai, huruf, daftar, offer, kartu) — satu sumber dengan .setmenu rakit
+  rakit: { parts: RAKIT_PARTS, value: getRakit(), groups: rakitGroups(), text: rakitText() },
+  menuText: getMenuText()
+});
 function comboSave({ body }) {
   const patch = {};
-  for (const [k, part] of Object.entries(COMBO_PARTS)) if (Object.hasOwn(part.options, body?.[k])) patch[k] = body[k];
-  applyCombo(patch);
+  for (const [k, part] of Object.entries(COMBO_PARTS))
+    if (Object.hasOwn(part.options, body?.[k])) patch[k] = body[k];
+  if (Object.keys(patch).length) applyCombo(patch);
+  // bagian rakit dalam (bingkai, huruf, daftar, offer, kartu, …) ditangani satu pintu supaya sama dengan bot
+  const deep = {};
+  for (const [k, part] of Object.entries(RAKIT_PARTS))
+    if (Object.hasOwn(part.options, String(body?.[k] ?? ""))) deep[k] = String(body[k]);
+  if (Object.keys(deep).length) setRakit(deep);
+  if (body?.menuTemplate !== undefined) setMenuText({ template: String(body.menuTemplate) });
   return comboAll();
+}
+
+/* ---------- kartu game/RPG: tema + bingkai + gaya ---------- */
+const gameCardAll = () => ({
+  card: getGameCard(),
+  themes: Object.fromEntries(Object.entries(CARD_THEMES).map(([k, v]) => [k, v.label])),
+  frames: CARD_FRAMES,
+  styles: CARD_STYLES,
+  fonts: { normal: "Normal", bold: "Tebal", mono: "Monospace", serif: "Serif", rounded: "Bulat" },
+  scopes: { game: "Game & RPG saja", all: "Semua gambar HTML" },
+  summary: gameCardSummary()
+});
+
+function gameCardSave({ body }) {
+  const patch = {};
+  if (body?.theme) patch.theme = String(body.theme);
+  if (body?.frame) patch.frame = String(body.frame);
+  if (body?.style) patch.style = String(body.style);
+  if (body?.font) patch.font = String(body.font);
+  if (body?.scope) patch.scope = String(body.scope);
+  if (body?.brand !== undefined) patch.brand = Boolean(body.brand);
+  setGameCard(patch);
+  return gameCardAll();
+}
+
+/** Pratinjau kartu: CSS + HTML contoh, dipasang di iframe dashboard (tanpa memanggil layanan gambar). */
+function gameCardPreview({ body }) {
+  const card = {
+    ...getGameCard(),
+    ...(body?.theme ? { theme: String(body.theme) } : {}),
+    ...(body?.frame ? { frame: String(body.frame) } : {}),
+    ...(body?.style ? { style: String(body.style) } : {}),
+    ...(body?.font ? { font: String(body.font) } : {})
+  };
+  return { css: gameCardCss(card), summary: gameCardSummary(card) };
 }
 
 /* ---------- template paket: satu pilihan, semua gaya ikut ---------- */
 const packPreviewOf = p =>
-  previewMenu({ compose: true, variant: p.gaya, header: p.header, showBanner: p.header !== "none", mode: p.mode, textIn: p.textIn, theme: p.theme, offerOn: p.offer === "on", buttonSet: p.set, sheet: p.sheet === "on" });
+  previewMenu(
+    p.menuLayout
+      ? {
+          // paket berlayout (mis. GIF Ikon): pratinjau memakai layout aslinya, bukan susunan tombol paket
+          compose: false,
+          variant: "custom",
+          header: p.header,
+          showBanner: p.header !== "none",
+          mode: p.mode,
+          textIn: p.textIn,
+          theme: p.theme,
+          offerOn: p.offer === "on",
+          gif: p.gif !== false,
+          videoUrl: p.videoUrl || "",
+          layout: { ...cleanLayout(p.menuLayout), enabled: true }
+        }
+      : {
+          compose: true,
+          variant: p.gaya,
+          header: p.header,
+          showBanner: p.header !== "none",
+          mode: p.mode,
+          textIn: p.textIn,
+          theme: p.theme,
+          offerOn: p.offer === "on",
+          buttonSet: p.set,
+          sheet: p.sheet === "on"
+        }
+  );
 const themeName = id => custom.listThemes().find(t => t.id === id)?.name ?? id;
 const packAll = () => ({
   active: activePack(),
-  packs: Object.entries(allPacks()).map(([id, p]) => ({ id, label: p.label, desc: p.desc, info: packSummary(p), theme: themeName(p.theme), custom: Boolean(p.custom) })),
-  mine: Object.entries(customPacks()).map(([id, p]) => ({ id, label: p.label, desc: p.desc, info: packSummary(p), theme: themeName(p.theme) })),
+  packs: Object.entries(allPacks()).map(([id, p]) => ({
+    id,
+    label: p.label,
+    desc: p.desc,
+    info: packSummary(p),
+    theme: themeName(p.theme),
+    custom: Boolean(p.custom)
+  })),
+  mine: Object.entries(customPacks()).map(([id, p]) => ({
+    id,
+    label: p.label,
+    desc: p.desc,
+    info: packSummary(p),
+    theme: themeName(p.theme)
+  })),
   shapes: Object.entries(SHAPES).map(([id, v]) => ({ id, label: v.label, group: v.group })),
   sets: Object.entries(SETS).map(([id, label]) => ({ id, label }))
 });
@@ -904,8 +1059,132 @@ function packPreview({ body }) {
   if (!p) throw Object.assign(new Error("Template tidak ditemukan."), { status: 404 });
   return { id: p.id, label: p.label, preview: packPreviewOf(p) };
 }
+/* ---------- status modul modern (dipakai .modul & kartu dashboard) ---------- */
+const _req = _cr(import.meta.url);
+const pkgVer = name => {
+  try {
+    const main = _req.resolve(name);
+    const idx = main.lastIndexOf("node_modules");
+    if (idx < 0) return "";
+    return (
+      JSON.parse(
+        fs.readFileSync(
+          path.join(main.slice(0, idx + "node_modules".length), name, "package.json"),
+          "utf-8"
+        )
+      ).version || ""
+    );
+  } catch {
+    return "";
+  }
+};
+/** Status sinkron API otomatis (spesifikasi dari server + hasil belajar), untuk kartu dasbor. */
+async function apiSync() {
+  const d = apiDiscovery.stats();
+  const l = apiLearn.summary();
+  const families = apiDiscovery.families();
+  return {
+    spec: { ...d, ageMinutes: d.age == null ? null : Math.round(d.age / 60000) },
+    learn: l,
+    families: families.length,
+    sample: families
+      .slice(0, 12)
+      .map(f => ({ id: f.id, category: f.category, versions: f.versions.length })),
+    detail: families.slice(0, 400).map(f => {
+      const d2 = apiLearn.detail(f.id);
+      return {
+        id: f.id,
+        category: f.category,
+        versions: f.versions.length,
+        ok: d2?.ok ?? [],
+        dead: d2?.dead ?? [],
+        chat: Boolean(d2?.chat)
+      };
+    })
+  };
+}
+
+/** Ambil ulang spesifikasi dari server sekarang. */
+async function apiSyncRefresh() {
+  const r = await apiDiscovery.refresh({ force: true });
+  return { ...r, stats: apiDiscovery.stats(), learn: apiLearn.summary() };
+}
+
+/** Hapus hasil belajar satu keluarga (atau semua bila id kosong). */
+async function apiSyncForget(body) {
+  apiLearn.forget(body?.id || "");
+  return { ok: true, learn: apiLearn.summary() };
+}
+
+/** Daftar & isi tampilan HTML bot (data/html/) untuk dashboard. */
+async function htmlList() {
+  const store = await import("@data/html/index.js");
+  const files = store
+    .list(true)
+    .map(n => store.info(n))
+    .filter(Boolean);
+  const folders = {};
+  for (const f of files) {
+    const [dir] = f.name.includes("/") ? f.name.split("/") : ["lain"];
+    folders[dir] ??= { folder: dir, files: 0, bytes: 0 };
+    folders[dir].files += 1;
+    folders[dir].bytes += f.bytes;
+  }
+  return {
+    total: files.length,
+    bytes: files.reduce((a, f) => a + f.bytes, 0),
+    folders: Object.values(folders).sort((a, b) => b.files - a.files),
+    files
+  };
+}
+
+async function htmlGet(name) {
+  const store = await import("@data/html/index.js");
+  if (!name || !store.has(name)) return { ok: false, error: "Template tidak ada" };
+  return { ok: true, ...store.info(name), body: store.read(name) };
+}
+
+async function htmlSave({ name, body } = {}) {
+  const store = await import("@data/html/index.js");
+  if (!name) return { ok: false, error: "Nama wajib diisi" };
+  try {
+    const saved = store.save(name, String(body ?? ""));
+    return { ok: true, ...saved };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
+async function modulesStatus() {
+  const st = await dbSvc.status().catch(() => null);
+  const sim = pkgVer("similarity");
+  const chok = pkgVer("chokidar");
+  return {
+    node: process.version,
+    platform: `${process.platform}/${process.arch}`,
+    similarity: { installed: Boolean(sim), version: sim, provider: similarityProvider() },
+    chokidar: {
+      installed: Boolean(chok),
+      version: chok,
+      watchMode: app.runtime?.loader?.watchMode || "fs.watch"
+    },
+    sqlite: {
+      driver: st?.driver || "tidak diketahui",
+      rows: st?.rows ?? 0,
+      dirty: Boolean(st?.dirty),
+      path: st?.sqlitePath || ""
+    },
+    turso: st?.turso || { configured: false, ok: false, url: "" },
+    templates: {
+      total: Object.keys(allPacks()).length,
+      ready: Object.keys(allPacks()).filter(id => id.startsWith("siap-")).length
+    }
+  };
+}
+
 function packSave({ body }) {
-  if (!applyPack(String(body?.id ?? ""))) throw Object.assign(new Error("Template tidak ditemukan."), { status: 404 });
+  if (!applyPack(String(body?.id ?? "")))
+    throw Object.assign(new Error("Template tidak ditemukan."), { status: 404 });
   return packAll();
 }
 
@@ -952,6 +1231,17 @@ function settings() {
       modes: BTN_MODES,
       commands: c.buttonTextCmd ?? {}
     },
+    protect: {
+      items: protect.ANTI.map(a => ({
+        key: a.key,
+        name: a.name,
+        desc: a.desc,
+        value: protect.globals(c)[a.key]
+      })),
+      tagallMax: protect.globals(c).tagallMax,
+      tagallRatio: protect.globals(c).tagallRatio,
+      antivirtexLevel: protect.globals(c).antivirtexLevel
+    },
     info: {
       name: c.name,
       version: c.version,
@@ -969,6 +1259,20 @@ function settings() {
 }
 
 function settingSet({ body }) {
+  if (body.key === "protect") {
+    if (!app.config) bad("Config belum siap.", 503);
+    const v = body.value ?? {};
+    if (v.reset === true) for (const a of protect.ANTI) protect.clearGlobal(app.config, a.key);
+    const patch = {};
+    for (const a of protect.ANTI) if (typeof v[a.key] === "boolean") patch[a.key] = v[a.key];
+    if (v.tagallMax != null) patch.tagallMax = v.tagallMax;
+    if (v.tagallRatio != null) patch.tagallRatio = v.tagallRatio;
+    if (v.antivirtexLevel) patch.antivirtexLevel = v.antivirtexLevel;
+    if (Object.keys(patch).length) protect.setGlobal(app.config, patch);
+    saveSetting("protect", app.db?.bot?.protect ?? {});
+    saveDB();
+    return settings();
+  }
   if (body.key === "buttonText") {
     if (!BTN_MODES.includes(body.value)) bad("Mode tidak valid.");
     if (!app.config) bad("Config belum siap.", 503);
@@ -1241,6 +1545,7 @@ function customAll() {
       consoleThemes: custom.THEME_IDS()
     },
     menu: custom.getMenu(),
+    gameCard: gameCardAll(),
     menuVariants: custom.MENU_VARIANTS,
     menuModes: custom.MENU_MODES,
     categories: categoryList().map(c => c.name),
@@ -1341,11 +1646,20 @@ function preview({ query }) {
   const fx = text => style.styleText(text, { theme: th, font, tidy: false });
   const meta = { theme: th.id, themeName: th.name || th.id, font: font || "default" };
   if (kind === "log") {
-    const ct = logger.CONSOLE_THEMES[query?.console] || logger.CONSOLE_THEMES[st.consoleTheme] || logger.conTheme();
+    const ct =
+      logger.CONSOLE_THEMES[query?.console] ||
+      logger.CONSOLE_THEMES[st.consoleTheme] ||
+      logger.conTheme();
     return {
       kind,
       ...meta,
-      console: { name: ct.name, palette: ct.palette, grad: ct.grad, mono: Boolean(ct.mono), chip: ct.chip !== false },
+      console: {
+        name: ct.name,
+        palette: ct.palette,
+        grad: ct.grad,
+        mono: Boolean(ct.mono),
+        chip: ct.chip !== false
+      },
       lines: [
         ["info", "BOT", "Plugin dimuat: 1718 perintah"],
         ["ok", "WA", "Terhubung ke WhatsApp (multi-device)"],
@@ -1356,7 +1670,13 @@ function preview({ query }) {
   }
   if (kind === "menu") {
     const m = previewMenu({}, { kind: "main", theme: th });
-    return { kind, ...meta, text: fx(String(m?.text ?? "")), footer: m?.footer ?? "", buttons: m?.buttons ?? [] };
+    return {
+      kind,
+      ...meta,
+      text: fx(String(m?.text ?? "")),
+      footer: m?.footer ?? "",
+      buttons: m?.buttons ?? []
+    };
   }
   return { kind, ...meta, text: fx(PREVIEW_TEXT[kind]) };
 }
@@ -1608,12 +1928,26 @@ async function groupGet({ params }) {
   };
 }
 
-/** Proteksi grup yang bisa diatur dari web: anti link (+ daftar link, satu per baris) dan anti view once. */
+/** Proteksi grup: nilai efektif (grup → bawaan global → kode) untuk semua anti. */
 function protectOf(id) {
   const g = app.db?.group?.[id] ?? {};
+  const pr = protect.settings(g, app.config);
+  const anti = Object.fromEntries(protect.ANTI.map(a => [a.key, pr[a.key] === true]));
   return {
-    antilink: g.antilink === true,
-    antiviewonce: g.antiviewonce === true,
+    ...anti,
+    antitagall: pr.antitagall,
+    tagallMax: pr.tagallMax,
+    tagallRatio: pr.tagallRatio,
+    antitagstory: pr.antitagstory,
+    antivirtex: pr.antivirtex,
+    antivirtexLevel: pr.antivirtexLevel,
+    sumber: pr.sumber,
+    items: protect.ANTI.map(a => ({
+      key: a.key,
+      name: a.name,
+      desc: a.desc,
+      on: pr[a.key] === true
+    })),
     antilinkList: antilink.listOf(g),
     antilinkTypes: antilink.typesOf(g),
     antilinkTypeOptions: Object.entries(antilink.TYPES).map(([key, t]) => ({ key, label: t.label }))
@@ -1629,10 +1963,15 @@ function groupProtectSet({ params, body }) {
   if (!app.db) bad("Database belum siap.", 503);
   app.db.group ||= {};
   const g = (app.db.group[id] ||= {});
-  if (typeof body?.antilink === "boolean") g.antilink = body.antilink;
-  if (typeof body?.antiviewonce === "boolean") g.antiviewonce = body.antiviewonce;
+  const patch = {};
+  for (const a of protect.ANTI) if (typeof body?.[a.key] === "boolean") patch[a.key] = body[a.key];
+  if (body?.tagallMax != null) patch.tagallMax = body.tagallMax;
+  if (body?.tagallRatio != null) patch.tagallRatio = body.tagallRatio;
+  if (body?.antivirtexLevel) patch.antivirtexLevel = body.antivirtexLevel;
+  if (Object.keys(patch).length) protect.set(id, patch);
   if (body?.antilinkTypes !== undefined) antilink.setTypes(id, body.antilinkTypes);
   if (body?.antilinkList !== undefined) antilink.set(id, body.antilinkList); // string per baris atau array
+  if (body?.reset === true) for (const a of protect.ANTI) delete g[a.key];
   saveDB();
   return protectOf(id);
 }
@@ -1871,6 +2210,10 @@ export {
   jadibotGet,
   jadibotStart,
   jadibotStop,
+  jadibotPause,
+  jadibotResume,
+  jadibotLabel,
+  jadibotLogs,
   jadibotRestart,
   jadibotDelete,
   commands,
@@ -1881,6 +2224,16 @@ export {
   settings,
   comboAll,
   comboSave,
+  modulesStatus,
+  htmlList,
+  htmlGet,
+  htmlSave,
+  apiSync,
+  apiSyncRefresh,
+  apiSyncForget,
+  gameCardAll,
+  gameCardSave,
+  gameCardPreview,
   packAll,
   packSave,
   packPreview,

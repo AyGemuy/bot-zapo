@@ -1,0 +1,214 @@
+
+  <!DOCTYPE html>
+  <html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&family=Rajdhani:wght@700&display=swap');
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        width: 750px;
+        height: 520px;
+        background: #04060a;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+      }
+      .spaceship-hud {
+        width: 710px;
+        height: 480px;
+        background: radial-gradient(circle at 50% 20%, rgba(14, 165, 233, 0.2) 0%, rgba(5, 10, 20, 0.98) 85%);
+        border: 2px solid #1e293b;
+        border-radius: 20px;
+        box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+        padding: 22px 26px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .header-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .brand-icon {
+        background: #ef4444;
+        color: #fff;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+      }
+      .brand-title {
+        color: #f8fafc;
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: 1px;
+      }
+      .status-pill {
+        border: 1px solid ${isEmergency ? "#ef4444" : "#0ea5e9"};
+        color: ${isEmergency ? "#f87171" : "#38bdf8"};
+        background: rgba(15, 23, 42, 0.85);
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+      }
+      .task-container {
+        background: #09101d;
+        border: 1px solid #1e293b;
+        border-radius: 10px;
+        padding: 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .task-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        font-weight: 800;
+        color: #94a3b8;
+        letter-spacing: 1px;
+      }
+      .task-bar-bg {
+        width: 100%;
+        height: 12px;
+        background: #1e293b;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .task-bar-fill {
+        width: ${taskProgress}%;
+        height: 100%;
+        background: linear-gradient(90deg, #10b981, #34d399);
+        box-shadow: 0 0 10px #10b981;
+      }
+      .crew-roster {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px 12px;
+        margin: 6px 0;
+      }
+      .crew-card {
+        height: 48px;
+        background: #0b1322;
+        border: 1px solid #1e293b;
+        border-radius: 10px;
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .crew-card.dead {
+        border-color: #7f1d1d;
+        background: rgba(127, 29, 29, 0.2);
+        opacity: 0.6;
+      }
+      .crew-avatar {
+        width: 28px;
+        height: 34px;
+        background: var(--suit-color);
+        border-radius: 10px 10px 4px 4px;
+        position: relative;
+        box-shadow: inset -2px 0 4px rgba(0,0,0,0.4);
+      }
+      .visor {
+        position: absolute;
+        top: 6px;
+        right: -2px;
+        width: 16px;
+        height: 12px;
+        background: #93c5fd;
+        border-radius: 6px;
+        border: 2px solid #1e293b;
+      }
+      .crew-details {
+        flex: 1;
+        overflow: hidden;
+      }
+      .crew-name {
+        font-size: 13px;
+        font-weight: 800;
+        color: #f8fafc;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .crew-status {
+        font-size: 10px;
+        font-weight: 700;
+        color: #38bdf8;
+      }
+      .crew-card.dead .crew-status {
+        color: #ef4444;
+      }
+      .role-pill {
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 4px;
+        background: rgba(0,0,0,0.5);
+        color: #e2e8f0;
+      }
+      .role-pill.imp {
+        color: #ef4444;
+        background: rgba(239, 68, 68, 0.2);
+      }
+      .footer-hud {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid #1e293b;
+        padding-top: 10px;
+        color: #94a3b8;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .footer-hud b {
+        color: #38bdf8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="spaceship-hud">
+      <div class="header-bar">
+        <div class="brand">
+          <div class="brand-icon">🚀</div>
+          <div class="brand-text">THE SKELD <span>AMONG US</span></div>
+        </div>
+        <div class="status-pill">${statusText}</div>
+      </div>
+      <div class="task-container">
+        <div class="task-label">
+          <div>TOTAL TASKS COMPLETED</div>
+          <div style="color: #34d399;">${taskProgress}%</div>
+        </div>
+        <div class="task-bar-bg">
+          <div class="task-bar-fill"></div>
+        </div>
+      </div>
+      <div class="crew-roster">
+        ${playersHtml}
+      </div>
+      <div class="footer-hud">
+        <div>CREW SURVIVORS : <b>${players.filter(p => p.isAlive).length} / ${players.length} CREWMATE</b></div>
+        <div>RONDE : <b>${game?.round || 1}</b></div>
+        <div>BOT : <b>${botName}</b></div>
+      </div>
+    </div>
+  </body>
+  </html>
+  

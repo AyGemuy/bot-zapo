@@ -81,15 +81,19 @@ function catCmd(c) {
 
 /** Bangun tema+font efektif untuk menu (override khusus menu, atau ikut tema/font global). */
 function resolveStyle(cfg = custom.getMenu(), category = null) {
-  // tema per kategori (Pengaturan › Tema per kategori) dipakai untuk menu kategori itu
-  const catTheme = category ? custom.getStyle().categoryThemes?.[category] : null;
-  let th =
-    (cfg.theme && custom.themeById(cfg.theme)) ||
-    (catTheme && custom.themeById(catTheme)) ||
-    custom.activeTheme();
+  const st = custom.getStyle();
+  // menu kategori: tema/font yang diset untuk kategori itu (Pengaturan › Tema per kategori) menang atas tema menu umum;
+  // tanpa setelan kategori → tema menu → tema aktif global
+  const catTheme = category ? custom.themeById(st.categoryThemes?.[category]) : null;
+  let th = catTheme || (cfg.theme && custom.themeById(cfg.theme)) || custom.activeTheme();
   // pratinjau realtime: tema yang sedang diedit (belum disimpan) menggantikan tema bersangkutan
   if (cfg.__themeDraft && cfg.__themeDraft.id === th.id) th = { ...th, ...cfg.__themeDraft };
-  const font = style.FONT_IDS.includes(cfg.font) ? cfg.font : custom.getStyle().font;
+  const catFont = category ? st.categoryFonts?.[category] : null;
+  const font = style.FONT_IDS.includes(catFont)
+    ? catFont
+    : style.FONT_IDS.includes(cfg.font)
+      ? cfg.font
+      : st.font;
   return {
     th,
     font,
@@ -372,13 +376,16 @@ function layoutButtons({ L, cats, shown, vars, prefix, cfg, sty }) {
   function f(t, row) {
     return sty(fx(t, vars, row));
   }
+  // font khusus baris daftar (mis. "sansitalic" → 𝘈𝘥𝘮𝘪𝘯), tanpa menimpa font menu di bagian lain
+  const rowFont = L.list.font && style.FONT_IDS.includes(L.list.font) ? L.list.font : "";
+  const rf = (t, row) => (rowFont ? style.styleText(fx(t, vars, row), { theme: null, font: rowFont }) : f(t, row));
   const out = [];
   if (L.emptyButton) out.push({ name: "", params: {} });
   const rows = shown.map(c => {
     const row = { name: c, count: cats[c]?.length ?? 0, icon: cfg.categoryIcon };
     return drop({
       header: L.list.icons[c.toLowerCase()] || L.list.rowHeader,
-      title: f(L.list.rowTitle, row),
+      title: rf(L.list.rowTitle, row), // font khusus hanya untuk judul baris
       description: f(L.list.rowDesc, row),
       id: `${prefix}allmenu ${c}`
     });
@@ -422,18 +429,20 @@ function layoutButtons({ L, cats, shown, vars, prefix, cfg, sty }) {
     });
   }
   for (const b of L.buttons) {
-    const text = b.text ? f(b.text) : NUL;
+    const text = b.text ? f(b.text) : NUL; // "" = tombol ikon (tanpa teks)
+    const icon = b.icon ? { icon: b.icon } : {};
     if (b.type === "cta_url") {
-      if (!b.url) continue;
-      const u = fx(b.url, vars);
-      out.push({ name: "cta_url", params: { display_text: text, url: u, merchant_url: u } });
+      // tanpa URL sendiri → pakai tautan/saluran bot supaya tombol CTA tidak hilang
+      const u = fx(b.url || app.config?.link || "", vars);
+      if (!u) continue;
+      out.push({ name: "cta_url", params: { display_text: text, url: u, merchant_url: u, ...icon } });
     } else if (b.type === "cta_copy") {
       if (!b.code) continue;
-      out.push({ name: "cta_copy", params: { display_text: text, copy_code: fx(b.code, vars) } });
+      out.push({ name: "cta_copy", params: { display_text: text, copy_code: fx(b.code, vars), ...icon } });
     } else
       out.push({
         name: "quick_reply",
-        params: { display_text: text, id: fx(b.id || "{prefix}menu", vars) }
+        params: { display_text: text, id: fx(b.id || "{prefix}menu", vars), ...icon }
       });
   }
   return out;
@@ -983,11 +992,13 @@ function previewMenu(draft = {}, { kind = "main", cat = "", theme = null } = {})
       a2ui: "🧩 Kartu A2UI",
       none: ""
     }[mc.header] ?? "";
+  // isi menu di footer juga berlaku untuk layout lanjutan (mis. template "GIF Ikon": body "\u0000", teks di footer)
+  const footerText = ((cfg.compose && cfg.textIn === "footer") || (cfg.layout?.enabled && cfg.layout.textIn === "footer")) && mc.kind === "main";
   return {
     header: mc.header,
     headerLabel: fx(hdr, mc.vars),
-    text: cfg.compose && cfg.textIn === "footer" && mc.kind === "main" ? "" : mc.text,
-    footer: cfg.compose && cfg.textIn === "footer" && mc.kind === "main" ? mc.text : mc.footerSmall,
+    text: footerText ? "" : mc.text,
+    footer: footerText ? mc.text : mc.footerSmall,
     offer: draft.offerOn === true ? getOffer().text : "",
     buttons: (mc.mode === "poll"
       ? mc.shown
@@ -995,18 +1006,21 @@ function previewMenu(draft = {}, { kind = "main", cat = "", theme = null } = {})
           .map(c => ({ name: "poll", params: { display_text: `☑ ${cfg.categoryIcon} ${c}` } }))
       : mc.buttons
     )
+      .filter(b => b.name) // penanda mendatar bukan tombol
       .map(b => ({
         label:
-          b.params?.display_text ||
+          (b.params?.display_text && b.params.display_text !== NUL ? b.params.display_text : "") ||
           (b.name === "single_select"
             ? b.params.title && b.params.title !== NUL
               ? b.params.title
               : b.params.sections?.[0]?.title
-            : b.name) ||
-          "",
-        name: b.name
+            : "") ||
+          // tombol ikon (tanpa teks): tampilkan penanda supaya pratinjau jujur
+          (b.name === "cta_url" ? "Tombol ikon" : b.name === "cta_copy" ? "Salin ikon" : b.name === "cta_call" ? "Telepon ikon" : "Pilihan ikon"),
+        name: b.name,
+        icon: b.params?.icon || ""
       }))
-      .filter(b => b.label && b.label !== NUL)
+      .filter(b => b.label)
       .map(b => ({ ...b, label: cleanLabel(b.label) })),
     theme: mc.theme,
     font: mc.font,

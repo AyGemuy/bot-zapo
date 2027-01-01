@@ -2,6 +2,7 @@ import axios from "axios";
 
 import { sameUser } from "@/client/wa/index.js";
 import { upload } from "@/media/upload.js";
+import * as protect from "@/core/protect.js";
 
 const CONFIG = {
   V4_URL: `${app.config?.api?.wudysoft}/api/tools/nsfw-check/v4`,
@@ -79,7 +80,7 @@ export default {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;
       const groupData = app.db?.group?.[ctx.chat] || {};
-      const isAntiNsfw = groupData?.antinsfw === true || app.config?.antinsfw === true;
+      const isAntiNsfw = protect.settings(groupData, app.config).antinsfw;
       if (!isAntiNsfw) return;
       const senderJid = msg?.key?.participant || msg?.key?.remoteJid || ctx.sender;
       const myId = sock.user?.id || sock.user?.jid || "";

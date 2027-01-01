@@ -78,7 +78,30 @@ const FRAMES = {
   ninja: "⫷ judul ⫸",
   awan: "☁︎ JUDUL",
   petir: "⚡━━ JUDUL ━━⚡",
-  permata: "◆━━━ judul ━━━◆"
+  permata: "◆━━━ judul ━━━◆",
+  // ── desain tambahan (inspirasi SUKUNA_MD: crimson … freeway) — semuanya beda bentuk ──
+  crimson: "╭━━ ❖ JUDUL ━━╮ merah tegas",
+  oracle: "✧ ⟡ judul ⟡ ✧",
+  glitch: "▚▞ JUDUL ▞▚",
+  runic: "ᚱᚢᚾ judul ᚾᚢᚱ",
+  obsidian: "▬▬ JUDUL ▬▬",
+  vapor: "⌁⌁ judul ⌁⌁ bergaris titik",
+  mirage: "⟢ judul ⟣",
+  eclipse: "◐━━ JUDUL ━━◑",
+  phantom: "⌗ judul ⌗ samar",
+  monolith: "█▌JUDUL▐█",
+  void: "⦿ judul ⦿",
+  titanium: "▣━━ JUDUL ━━▣",
+  inferno: "🔥━━ JUDUL ━━🔥",
+  codex: "⟦ judul ⟧",
+  onyx: "◆◆ JUDUL ◆◆",
+  kord: "⌇ judul ⌇",
+  arcade: "▛▀▀▀ JUDUL ▀▀▀▜",
+  matrix: "ᛗ judul ᛗ hijau kode",
+  samurai: "【 JUDUL 】",
+  ghost: "░▒ judul ▒░",
+  classy: "✧ JUDUL ✧",
+  freeway: "▰▰ judul ▰▰"
 };
 
 const spacedUp = t => String(t).toUpperCase().split(/\s+/).map(w => [...w].join(" ")).join("  ");
@@ -168,6 +191,29 @@ const LAYOUTS = {
   awan: (i, t, c) => railed(`☁︎ ${i} *${t.toUpperCase()}*`, c, { rail: "  ", bullet: "◌", end: "☁︎ ☁︎ ☁︎", blank: "" }),
   petir: (i, t, c) => railed(`⚡━━ ${i} *${bold(t.toUpperCase())}* ━━⚡`, c, { rail: "ϟ ", bullet: "", end: null, blank: "" }),
   permata: (i, t, c) => railed(`◆━━━ ${i} *${smallCaps(t)}* ━━━◆`, c, { rail: "◇ ", bullet: "", end: "◆━━━━━━━━━━◆", blank: "" }),
+  crimson: (i, t, c) =>
+    railed(`╭━━ ❖ ${i} *${bold(t.toUpperCase())}* ━━╮`, c, { rail: "┃ ", bullet: "▸", end: "╰━━━━━━❖━━━━━━╯" }),
+  oracle: (i, t, c) => railed(`✧ ⟡ ${i} *${smallCaps(t)}* ⟡ ✧`, c, { rail: "┆ ", bullet: "◦", end: "✧ ───────────── ✧", blank: "┆" }),
+  glitch: (i, t, c) => railed(`▚▞ ${i} *${mono(t.toUpperCase())}* ▞▚`, c, { rail: "▌ ", bullet: "▚", end: "▚▞▚▞▚▞▚▞▚▞▚▞" }),
+  runic: (i, t, c) => railed(`ᚱᚢᚾ ${i} *${smallCaps(t)}* ᚾᚢᚱ`, c, { rail: "᛫ ", bullet: "᛫", end: "ᚱᚢᚾ᛫ᚾᚢᚱ", blank: "᛫" }),
+  obsidian: (i, t, c) => railed(`▬▬ ${i} *${bold(t.toUpperCase())}* ▬▬`, c, { rail: "▪ ", bullet: "", end: "▬▬▬▬▬▬▬▬▬▬", blank: "" }),
+  vapor: (i, t, c) => railed(`⌁⌁ ${i} *${smallCaps(t)}* ⌁⌁`, c, { rail: "  ", bullet: "◇", end: "░░░░░░░░░░░", blank: "" }),
+  mirage: (i, t, c) => railed(`⟢ ${i} *${t.toUpperCase()}* ⟣`, c, { rail: "╎ ", bullet: "∙", end: null, blank: "╎" }),
+  eclipse: (i, t, c) => railed(`◐━━ ${i} *${bold(t.toUpperCase())}* ━━◑`, c, { rail: "│ ", bullet: "◍", end: "◐━━━━━━━━━━━◑" }),
+  phantom: (i, t, c) => railed(`⌗ ${i} *${smallCaps(t)}* ⌗`, c, { rail: "  ", bullet: "▫", end: "⌗ ⌗ ⌗", blank: "" }),
+  monolith: (i, t, c) => railed(`█▌ ${i} *${mono(t.toUpperCase())}* ▐█`, c, { rail: "▌ ", bullet: "■", end: "█▌▐█▌▐█▌▐█" }),
+  void: (i, t, c) => railed(`⦿ ${i} *${smallCaps(t)}* ⦿`, c, { rail: "  ", bullet: "∙", end: "⦿ ─────────── ⦿", blank: "" }),
+  titanium: (i, t, c) => railed(`▣━━ ${i} *${bold(t.toUpperCase())}* ━━▣`, c, { rail: "▏ ", bullet: "▪", end: "▣━━━━━━━━━━━━▣" }),
+  inferno: (i, t, c) => railed(`🔥━━ ${i} *${bold(t.toUpperCase())}* ━━🔥`, c, { rail: "▏ ", bullet: "▸", end: "🔥━━━━━━━━━━🔥" }),
+  codex: (i, t, c) => railed(`⟦ ${i} *${smallCaps(t)}* ⟧`, c, { rail: "⟡ ", bullet: "·", end: "⟦ ────────── ⟧", blank: "⟡" }),
+  onyx: (i, t, c) => railed(`◆◆ ${i} *${bold(t.toUpperCase())}* ◆◆`, c, { rail: "▮ ", bullet: "◆", end: "◆◆◆◆◆◆◆◆◆◆" }),
+  kord: (i, t, c) => railed(`⌇ ${i} *${smallCaps(t)}* ⌇`, c, { rail: "⌇ ", bullet: "⌁", end: "⌇⌇⌇⌇⌇⌇⌇⌇⌇" }),
+  arcade: (i, t, c) => railed(`▛▀▀▀ ${i} *${mono(t.toUpperCase())}* ▀▀▀▜`, c, { rail: "▌ ", bullet: "►", end: "▙▄▄▄▄▄▄▄▄▄▄▄▄▟" }),
+  matrix: (i, t, c) => railed(`ᛗ ${i} *${mono(t.toUpperCase())}* ᛗ`, c, { rail: "▮ ", bullet: "»", end: "ᛗ 01001101 ᛗ" }),
+  samurai: (i, t, c) => railed(`【 ${i} *${t.toUpperCase()}* 】`, c, { rail: "｜ ", bullet: "・", end: "【 ────────── 】", blank: "｜" }),
+  ghost: (i, t, c) => railed(`░▒ ${i} *${smallCaps(t)}* ▒░`, c, { rail: "░ ", bullet: "∙", end: "░▒░▒░▒░▒░▒░▒", blank: "░" }),
+  classy: (i, t, c) => railed(`✧ ${i} *${bold(t.toUpperCase())}* ✧`, c, { rail: "│ ", bullet: "❖", end: "✧━━━━━━━━━━✧" }),
+  freeway: (i, t, c) => railed(`▰▰ ${i} *${smallCaps(t)}* ▰▰`, c, { rail: "▏ ", bullet: "▹", end: "▰▰▰▰▰▰▰▰▰▰" }),
   terminal: (i, t, c) =>
     c.includes("```") || /(?<![\w])[.][a-z]\w/i.test(c)
       ? `\`$ ${t.toLowerCase()}\`\n${rows(c, "-").map(r => r.raw ?? (r.blank ? "" : r.text)).join("\n")}`

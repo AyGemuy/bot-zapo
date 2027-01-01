@@ -5,6 +5,7 @@ export default {
   aliases: ["privaterelay", "secretmsg", "pesanrahasia", "stealth"],
   description: "Kirim pesan privat (1:1) ke target tertentu, lalu kirim notice tanpa isi ke grup.",
   category: "Group",
+  group: true,
   example: [
     "Tag target: .spr @tag Halo, cuma kamu yang dapat pesan ini",
     "Reply pesan target: .spr Pesan rahasia untukmu",

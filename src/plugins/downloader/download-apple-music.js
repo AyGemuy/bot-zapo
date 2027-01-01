@@ -7,7 +7,7 @@ export default {
   name: "download-apple-music",
   aliases: ["downloadapplemusic"],
   description: "Apple Music (API download) · 1 versi",
-  example: "download-apple-music <prompt> --v 1",
+  example: "download-apple-music <url> --v 1",
   category: "Downloader",
   limit: true,
   nsfw: false,

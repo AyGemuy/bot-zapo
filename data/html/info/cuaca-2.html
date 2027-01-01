@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  ${baseHead}
+  <style>
+    .daily-container {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 10;
+    }
+    .daily-item {
+      background: var(--glass-surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      backdrop-filter: blur(15px);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.4), var(--glass-specular);
+    }
+    .daily-date { font-size: 13px; color: #cbd5e1; min-width: 130px; }
+    .daily-condition { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #f8fafc; flex: 1; }
+    .d-icon { width: 38px; height: 26px; object-fit: contain; }
+    .daily-temp { display: flex; gap: 8px; font-size: 13px; font-weight: 800; }
+    .temp-min { color: #38bdf8; }
+    .temp-max { color: #f43f5e; }
+    .temp-sep { color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="canvas-wrapper">
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+    <div class="header-capsule">
+      <div class="city-title">📍 ${cityName.toUpperCase()}</div>
+      <div class="badge-mode">PRAKIRAAN 5 HARI</div>
+    </div>
+    <div class="daily-container">
+      ${dailyRows}
+    </div>
+  </div>
+</body>
+</html>

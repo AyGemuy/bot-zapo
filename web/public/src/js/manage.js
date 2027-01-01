@@ -340,8 +340,16 @@ function openGroup(id, { name = "", onChange } = {}) {
         </div></div>
       <section class="stack" style="gap:10px;margin:16px 0" id="g_prot">
         <div class="mut small" style="font-weight:800;letter-spacing:.08em">PROTEKSI</div>
-        <label class="setrow"><span>Anti Link</span><span class="sw"><input type="checkbox" id="p_al" ${G.protect?.antilink ? "checked" : ""}><span></span></span></label>
-        <label class="setrow"><span>Anti View Once</span><span class="sw"><input type="checkbox" id="p_vo" ${G.protect?.antiviewonce ? "checked" : ""}><span></span></span></label>
+        ${(G.protect?.items || []).map(it => `<label class="setrow"><span>${esc(it.name)}${G.protect?.sumber?.[it.key] === "global" ? ' <span class="mut small">· ikut global</span>' : ""}</span><span class="sw"><input type="checkbox" data-p="${esc(it.key)}" ${it.on ? "checked" : ""}><span></span></span></label>`).join("")}
+        <div class="row" style="gap:10px;flex-wrap:wrap">
+          <label class="field" style="max-width:180px"><span>AMBANG TAGALL (member)</span><input class="inp" id="p_tamax" type="number" min="2" max="100" value="${Number(G.protect?.tagallMax || 5)}"></label>
+          <label class="field" style="max-width:180px"><span>MODE VIRTEX</span>
+            <select class="inp" id="p_vxlvl">
+              <option value="ketat" ${G.protect?.antivirtexLevel === "ketat" ? "selected" : ""}>ketat</option>
+              <option value="longgar" ${G.protect?.antivirtexLevel === "longgar" ? "selected" : ""}>longgar</option>
+            </select>
+          </label>
+        </div>
         <div class="field"><span>JENIS LINK YANG DIBLOKIR</span><div class="tabs" id="p_types">${(G.protect?.antilinkTypeOptions || []).map(o => `<label class="chip ${G.protect.antilinkTypes.includes(o.key) ? "on" : ""}"><input type="checkbox" data-t="${esc(o.key)}" ${G.protect.antilinkTypes.includes(o.key) ? "checked" : ""}> ${esc(o.label)}</label>`).join("")}</div></div>
         <label class="field"><span>LINK / KATA KUNCI TAMBAHAN (satu per baris — domain, alamat, atau kata kunci)</span><textarea id="p_list" rows="5" placeholder="contoh.com&#10;t.me/grupku&#10;judi" spellcheck="false">${esc((G.protect?.antilinkList || []).join("\n"))}</textarea></label>
         <div class="mut small">Aktifkan saklar Anti Link agar jenis & daftar di atas diterapkan. Admin & owner tidak terkena.</div>
@@ -389,11 +397,13 @@ function openGroup(id, { name = "", onChange } = {}) {
     });
     $("#p_save", d.body).onclick = async () => {
       const body = {
-        antilink: $("#p_al", d.body).checked,
-        antiviewonce: $("#p_vo", d.body).checked,
+        tagallMax: Number($("#p_tamax", d.body).value) || 5,
+        antivirtexLevel: $("#p_vxlvl", d.body).value,
         antilinkList: $("#p_list", d.body).value,
         antilinkTypes: $$("#p_types input:checked", d.body).map(i => i.dataset.t)
       };
+      // semua saklar anti dikirim sekaligus (daftarnya dari server: G.protect.items)
+      $$("#g_prot input[data-p]", d.body).forEach(i => (body[i.dataset.p] = i.checked));
       const r = await run(
         () => api(`/api/groups/${gid}/protect`, { method: "POST", body }),
         "Proteksi disimpan"
@@ -401,6 +411,10 @@ function openGroup(id, { name = "", onChange } = {}) {
       if (r) {
         G.protect = r;
         $("#p_list", d.body).value = r.antilinkList.join("\n");
+        $$("#g_prot input[data-p]", d.body).forEach(i => {
+          const it = (r.items || []).find(x => x.key === i.dataset.p);
+          if (it) i.checked = it.on;
+        });
         touched();
       }
     };

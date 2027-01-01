@@ -22,14 +22,69 @@ function readRegistry() {
     return {};
   }
 }
-function setRegistered(num, on) {
+function setRegistered(num, on, extra = {}) {
   try {
     fs.mkdirSync(JADIBOT_DIR, { recursive: true });
     const r = readRegistry();
-    if (on) r[num] = { registeredAt: r[num]?.registeredAt || Date.now() };
+    if (on)
+      r[num] = { ...(r[num] || {}), registeredAt: r[num]?.registeredAt || Date.now(), ...extra };
     else delete r[num];
     fs.writeFileSync(REGISTRY_FILE, JSON.stringify(r, null, 2));
   } catch {}
+}
+
+/** Tandai sub-bot dijeda: sesinya tetap disimpan, tapi tidak dipulihkan saat bot utama mulai. */
+function setPaused(num, on) {
+  const n = String(num).replaceAll(/\D/g, "");
+  try {
+    fs.mkdirSync(JADIBOT_DIR, { recursive: true });
+    const r = readRegistry();
+    if (!r[n]) r[n] = { registeredAt: Date.now() };
+    r[n].paused = Boolean(on);
+    if (on) r[n].pausedAt = Date.now();
+    else delete r[n].pausedAt;
+    fs.writeFileSync(REGISTRY_FILE, JSON.stringify(r, null, 2));
+  } catch {}
+  return Boolean(on);
+}
+
+/** Apakah sub-bot sedang dijeda (tidak ikut dipulihkan otomatis). */
+function isPaused(number) {
+  const n = String(number).replaceAll(/\D/g, "");
+  return Boolean(readRegistry()[n]?.paused);
+}
+
+/** Label tampilan sub-bot (mis. "bot jualan"); kosong = hapus label. */
+function setBotLabel(number, label = "") {
+  const n = String(number).replaceAll(/\D/g, "");
+  try {
+    fs.mkdirSync(JADIBOT_DIR, { recursive: true });
+    const r = readRegistry();
+    if (!r[n]) r[n] = { registeredAt: Date.now() };
+    if (label) r[n].label = String(label).slice(0, 40);
+    else delete r[n].label;
+    fs.writeFileSync(REGISTRY_FILE, JSON.stringify(r, null, 2));
+  } catch {}
+  return label || "";
+}
+
+/* ── log ringkas per sub-bot (dipakai .jadibot log & dashboard) ── */
+const LOG_LIMIT = 40;
+app.jadibot.logs ||= new Map();
+function botLog(number, event, detail = "") {
+  const n = String(number).replaceAll(/\D/g, "");
+  const arr = app.jadibot.logs.get(n) || [];
+  arr.push({
+    at: Date.now(),
+    event: String(event).slice(0, 40),
+    detail: String(detail ?? "").slice(0, 200)
+  });
+  while (arr.length > LOG_LIMIT) arr.shift();
+  app.jadibot.logs.set(n, arr);
+  return arr;
+}
+function botLogs(number) {
+  return [...(app.jadibot.logs.get(String(number).replaceAll(/\D/g, "")) || [])];
 }
 // Jadibot memakai file SQLite TERPISAH dari sesi utama, sehingga logout/penghapusan sesi utama tidak menyentuh sub-bot.
 async function getSharedStore() {
@@ -165,6 +220,19 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
   const targetPhoneJid = `${cleanNum}@s.whatsapp.net`;
   const sessionPath = path.join(JADIBOT_DIR, cleanNum);
   const mode = (options.mode || "pair").toLowerCase();
+  // batas jumlah sub-bot (config.jadibot.max; 0 = tanpa batas). Sub-bot yang sudah ada tidak dihitung ulang.
+  const maxBots = Number(app.config?.jadibot?.max) || 0;
+  if (maxBots > 0 && !app.jadibot.bots.has(cleanNum) && !app.jadibot.starting?.has(cleanNum)) {
+    const used = new Set([
+      ...Object.keys(app.db?.jadibot ?? {}),
+      ...Object.keys(readRegistry()),
+      ...app.jadibot.bots.keys()
+    ]);
+    if (used.size >= maxBots) {
+      botLog(cleanNum, "start", `ditolak: batas ${maxBots} sub-bot`);
+      throw new Error(`Batas ${maxBots} sub-bot sudah tercapai. Hapus atau jeda salah satu dulu.`);
+    }
+  }
   cleanSession(sessionPath);
   if (app.jadibot.reconnectTimers.has(cleanNum)) {
     clearTimeout(app.jadibot.reconnectTimers.get(cleanNum));
@@ -263,8 +331,16 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
     speed: 120,
     qrAttempts: 0,
     pairAttempts: 0,
-    failAttempts: 0
+    failAttempts: 0,
+    startedBy: options.startedBy || null,
+    lastError: "",
+    lastErrorAt: 0
   };
+  botLog(
+    cleanNum,
+    "start",
+    `mode ${mode}${options.startedBy ? ` · oleh ${options.startedBy}` : ""}`
+  );
   const isRegistered = Boolean(savedCreds?.meJid);
   // Kedaluwarsa: setelah MAX_ATTEMPTS (3x) kode/QR tidak dipakai, sesi dibatalkan & dibersihkan, dashboard diberi tahu.
   function expireSession(kind) {
@@ -366,6 +442,8 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
       setRegistered(cleanNum, true);
       botInstance.status = "ONLINE";
       botInstance.startTime = Date.now();
+      botInstance.lastError = "";
+      botLog(cleanNum, "online", "terhubung");
       botInstance.lastActivity = Date.now();
       botInstance.qrAttempts = 0;
       botInstance.pairAttempts = 0;
@@ -435,6 +513,9 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
           chalk.yellow(`Koneksi terputus: ${cleanNum} (Status: ${statusCode})`)
       );
       if (botInstance.status === "ONLINE") botInstance.status = "OFFLINE";
+      botInstance.lastError = `terputus (${statusCode ?? "?"})`;
+      botInstance.lastErrorAt = Date.now();
+      botLog(cleanNum, "close", `status ${statusCode ?? "?"}`);
       if (app.db.jadibot[cleanNum]) {
         app.db.jadibot[cleanNum].status = "OFFLINE";
         app.db.jadibot[cleanNum].lastActive = Date.now();
@@ -640,28 +721,133 @@ function stopJadiBot(number) {
 }
 function subBots() {
   jbDir();
-  const diskSessions = Object.keys(readRegistry());
+  const registry = readRegistry();
+  const diskSessions = Object.keys(registry);
   const dbSessions = Object.keys(app.db?.jadibot ?? {});
-  const allNumbers = [...new Set([...diskSessions, ...dbSessions])];
+  const liveSessions = [...app.jadibot.bots.keys(), ...(app.jadibot.starting?.keys?.() ?? [])];
+  const allNumbers = [...new Set([...diskSessions, ...dbSessions, ...liveSessions])];
   return allNumbers.map(num => {
-    const isLive = app.jadibot.bots.has(num) && app.jadibot.bots.get(num).status === "ONLINE";
-    const instance = app.jadibot.bots.get(num);
+    const instance = app.jadibot.bots.get(num) || app.jadibot.starting?.get(num);
     const dbRecord = app.db?.jadibot?.[num] ?? {};
-    const connectedAt = dbRecord.connectedAt || instance?.startTime || null;
+    const reg = registry[num] || {};
+    const pending = app.jadibot.pending?.get(num) || null;
+    const online = instance?.status === "ONLINE";
+    const connecting =
+      instance && ["CONNECTING", "PAIRING", "RECONNECTING"].includes(instance.status);
+    const paused = Boolean(reg.paused);
+    const status = online
+      ? "ONLINE"
+      : connecting
+        ? String(instance.status)
+        : pending
+          ? pending.expired
+            ? "EXPIRED"
+            : "PAIRING"
+          : paused
+            ? "PAUSED"
+            : "OFFLINE";
     return {
       number: num,
       jid: `${num}@s.whatsapp.net`,
-      status: isLive ? "ONLINE" : "OFFLINE",
-      uptime: isLive && instance?.startTime ? Date.now() - instance.startTime : 0,
-      connectedAt,
+      label: reg.label || "",
+      status,
+      paused,
+      mode: instance?.mode || dbRecord.mode || "pair",
+      ready: Boolean(reg.registeredAt),
+      uptime: online && instance?.startTime ? Date.now() - instance.startTime : 0,
+      connectedAt: dbRecord.connectedAt || instance?.startTime || null,
+      lastActive: dbRecord.lastActive || instance?.lastActivity || null,
+      lastError: instance?.lastError || "",
+      lastErrorAt: instance?.lastErrorAt || 0,
+      failAttempts: instance?.failAttempts || 0,
+      attempts: { qr: instance?.qrAttempts || 0, pair: instance?.pairAttempts || 0 },
+      startedBy: instance?.startedBy || null,
       platform: dbRecord.platform || "zapo-js (SQLite)",
-      speed: isLive ? instance?.speed || 120 : 0
+      speed: online ? instance?.speed || 120 : 0,
+      pending
     };
   });
+}
+
+/** Ringkasan untuk dashboard & .jadibot status. */
+function jadibotStats() {
+  const list = subBots();
+  const by = status => list.filter(b => b.status === status).length;
+  return {
+    total: list.length,
+    online: by("ONLINE"),
+    offline: by("OFFLINE"),
+    paused: list.filter(b => b.paused).length,
+    pairing: list.filter(b => ["PAIRING", "CONNECTING", "RECONNECTING"].includes(b.status)).length,
+    error: by("EXPIRED"),
+    max: Number(app.config?.jadibot?.max) || 10
+  };
+}
+
+/** Detail satu sub-bot + log terakhirnya. */
+function botDetail(number) {
+  const n = String(number).replaceAll(/\D/g, "");
+  const row = subBots().find(b => b.number === n);
+  return {
+    ...(row || { number: n, status: "TIDAK ADA", paused: false, ready: false }),
+    logs: botLogs(n)
+  };
+}
+
+/** Mulai ulang satu sub-bot (sesi tetap dipakai). */
+async function restartJadiBot(number, options = {}) {
+  const n = String(number).replaceAll(/\D/g, "");
+  if (!sessionReady(n) && !app.jadibot.bots.has(n)) {
+    botLog(n, "restart", "gagal: belum ada sesi");
+    throw new Error("Sub-bot ini belum punya sesi; pairing dulu.");
+  }
+  botLog(n, "restart", "diminta");
+  stopJadiBot(n);
+  setPaused(n, false);
+  const parent = options.parentSock || app.runtime.mainSock;
+  if (!parent) throw new Error("Bot utama belum siap.");
+  const inst = await startJadiBot(parent, `${n}@s.whatsapp.net`, {
+    mode: options.mode || "pair",
+    startedBy: options.startedBy || null
+  });
+  if (inst) app.jadibot.starting.set(n, inst);
+  return inst;
+}
+
+/** Jeda sub-bot: dihentikan sekarang dan tidak dipulihkan otomatis sampai di-resume. */
+function pauseJadiBot(number) {
+  const n = String(number).replaceAll(/\D/g, "");
+  stopJadiBot(n);
+  setPaused(n, true);
+  botLog(n, "pause", "dijeda");
+  return true;
+}
+
+/** Lanjutkan sub-bot yang dijeda. */
+async function resumeJadiBot(number, options = {}) {
+  const n = String(number).replaceAll(/\D/g, "");
+  if (!sessionReady(n)) throw new Error("Sub-bot ini belum punya sesi; pairing dulu.");
+  setPaused(n, false);
+  botLog(n, "resume", "dilanjutkan");
+  const parent = options.parentSock || app.runtime.mainSock;
+  if (!parent) throw new Error("Bot utama belum siap.");
+  const inst = await startJadiBot(parent, `${n}@s.whatsapp.net`, {
+    mode: options.mode || "pair",
+    startedBy: options.startedBy || null
+  });
+  if (inst) app.jadibot.starting.set(n, inst);
+  return inst;
 }
 async function initBots(parentSock) {
   jbDir();
   app.runtime.mainSock = parentSock || app.runtime.mainSock;
+  if (app.config?.jadibot?.autoRestore === false) {
+    console.log(
+      chalk.gray(`[ JADIBOT ] `) +
+        chalk.yellow("Pemulihan otomatis dimatikan (config.jadibot.autoRestore).")
+    );
+    return;
+  }
   const list = subBots();
   if (!list.length) return;
   console.log(
@@ -670,11 +856,15 @@ async function initBots(parentSock) {
   );
   for (const bot of list) {
     try {
+      if (bot.paused) {
+        console.log(chalk.gray(`[ JADIBOT ] `) + chalk.yellow(`Dilewati (dijeda): ${bot.number}`));
+        continue;
+      }
       if (sessionReady(bot.number)) {
         await startJadiBot(app.runtime.mainSock, bot.jid, {
           mode: "pair"
         });
-        await new Promise(r => setTimeout(r, 3e3));
+        await new Promise(r => setTimeout(r, Number(app.config?.jadibot?.restoreDelayMs) || 3000));
       }
     } catch (e) {
       console.error(chalk.red(`[ JADIBOT RESTORE ERROR: ${bot.number} ]`), e.message);
@@ -693,6 +883,7 @@ setInterval(() => {
     for (const [num, inst] of app.jadibot.bots.entries()) {
       if (!inst.sock) continue;
       if (app.jadibot.reconnectTimers.has(num)) continue;
+      if (isPaused(num)) continue; // dijeda pemilik: jangan hidupkan sendiri
       const isSocketDead = !inst.sock.ws || inst.sock.ws.readyState !== 1;
       if (isSocketDead && sessionReady(num)) {
         console.log(
@@ -711,6 +902,16 @@ setInterval(() => {
 export {
   JADIBOT_DIR,
   setRegistered,
+  setPaused,
+  isPaused,
+  setBotLabel,
+  botLog,
+  botLogs,
+  botDetail,
+  jadibotStats,
+  restartJadiBot,
+  pauseJadiBot,
+  resumeJadiBot,
   getSharedStore,
   flushGroups,
   cleanSession,

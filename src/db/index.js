@@ -3,7 +3,7 @@ import { defaultInventory, ensure as rpgEnsure } from "@/rpg/core.js";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import Database from "@/db/sqlite.js";
+import Database, { sqliteDriver } from "@/db/sqlite.js";
 import chalk from "chalk";
 
 import { app } from "@/core/state.js";
@@ -847,6 +847,38 @@ Object.assign(db, {
   /** Tulis ke Turso/SQLite sekarang juga. */
   flush() {
     return db.writeImmediate(app.db);
+  },
+  /** Ringkasan modul penyimpanan: driver SQLite, jumlah baris, dan status Turso (untuk .modul & dashboard). */
+  async status() {
+    const out = { driver: "node", sqlitePath: SQLITE_PATH, rows: 0, dirty: false, turso: { configured: false, url: "", ok: false, latencyMs: null, error: "", replica: false } };
+    try {
+      out.driver = sqliteDriver();
+    } catch {}
+    try {
+      out.rows = sqliteCount();
+    } catch {}
+    try {
+      out.dirty = localDirty();
+    } catch {}
+    const c = app.config?.turso ?? {};
+    out.turso.configured = tursoConfigured();
+    out.turso.replica = Boolean(c.replica);
+    out.turso.url = c.url ? String(c.url).replace(/\/\/[^@/]*@/, "//") : "";
+    if (out.turso.configured) {
+      const client = getTursoClient();
+      if (!client) out.turso.error = "klien gagal dimuat";
+      else {
+        const t0 = Date.now();
+        try {
+          await client.execute("SELECT 1");
+          out.turso.ok = true;
+          out.turso.latencyMs = Date.now() - t0;
+        } catch (e) {
+          out.turso.error = String(e?.message ?? e).slice(0, 120);
+        }
+      }
+    }
+    return out;
   }
 });
 

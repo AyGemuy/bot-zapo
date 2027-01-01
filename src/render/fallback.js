@@ -13,6 +13,7 @@ import { renderCard } from "@/media/card-ffmpeg.js";
 import { renderHtml } from "@/render/index.js";
 
 import { TtlMap } from "@/helper/ttlmap.js";
+import { render as htmlFile } from "@data/html/index.js";
 const run = promisify(execFile);
 
 const stats = { hits: 0, fail: 0, last: null };
@@ -97,7 +98,7 @@ function initial(name) {
 }
 
 function page(w, h, body, extra = "") {
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}${extra}</style></head><body><div class="stage" style="width:${w}px;height:${h}px">${body}</div></body></html>`;
+  return htmlFile("render/fallback", { CSS, extra, w, h, body });
 }
 
 function av(src, name, size, ring = "#7c5cff") {
@@ -413,9 +414,7 @@ function brat(p) {
   return {
     w: 512,
     h: 512,
-    html: `<!doctype html><html><head><meta charset="utf-8"><style>*{margin:0}body{width:512px;height:512px;background:#8ace00;overflow:hidden}
- div{position:absolute;left:36px;top:30px;width:440px;font:${size}px/1.15 "Arial Narrow","Liberation Sans Narrow","Arimo",Arial,sans-serif;color:#000;filter:blur(1.4px)}</style></head>
- <body><div>${lines.map(l => esc(l.join(" "))).join("<br>")}</div></body></html>`
+    html: htmlFile("render/fallback-2", { size, lines, l, esc })
   };
 }
 

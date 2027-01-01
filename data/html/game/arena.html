@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 1040px;
+      height: auto;
+      background: #050207;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+    .arena-frame {
+      width: 100%;
+      height: auto;
+      min-height: 580px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      background: radial-gradient(circle at 50% 20%, #200f1c 0%, #0d0711 60%, #050207 100%);
+      border: 14px solid #3c1e08;
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: inset 0 0 60px rgba(0,0,0,0.9), 0 10px 30px rgba(0,0,0,0.8);
+    }
+    .arena-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid rgba(220, 150, 40, 0.3);
+      padding-bottom: 14px;
+    }
+    .arena-title {
+      font-size: 26px;
+      font-weight: 900;
+      color: #ffd166;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 0 0 12px rgba(255, 209, 102, 0.6);
+    }
+    .round-tag {
+      background: rgba(0,0,0,0.6);
+      border: 2px solid #ef476f;
+      color: #fff;
+      padding: 6px 18px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .enemy-card {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      background: rgba(20, 10, 25, 0.85);
+      border: 2px solid ${isEnemyTurn ? "#ffd166" : "#ff477e"};
+      border-radius: 20px;
+      padding: 16px 36px;
+      box-shadow: 0 0 25px ${isEnemyTurn ? "rgba(255, 209, 102, 0.6)" : "rgba(255, 71, 126, 0.4)"};
+      margin: 18px 0;
+      width: 80%;
+      position: relative;
+    }
+    .enemy-turn-badge {
+      position: absolute;
+      top: -12px;
+      right: 20px;
+      background: #ff477e;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 10px rgba(255, 71, 126, 0.8);
+    }
+    .enemy-avatar {
+      font-size: 64px;
+      filter: drop-shadow(0 0 10px rgba(255, 71, 126, 0.8));
+    }
+    .enemy-info { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .enemy-name { font-size: 24px; font-weight: 800; color: #fff; text-shadow: 0 2px 4px #000; }
+    .battle-log {
+      width: 90%;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 14px;
+      color: #f7eed2;
+      text-align: center;
+      font-style: italic;
+      min-height: 44px;
+      margin-bottom: 6px;
+    }
+    .heroes-container {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      width: 100%;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .hero-pod {
+      width: 220px;
+      background: rgba(15, 25, 35, 0.85);
+      border: 2px solid rgba(80, 150, 220, 0.4);
+      border-radius: 16px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+    }
+    .hero-pod.active-hero {
+      border: 2px solid #ffd166;
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.7);
+      background: linear-gradient(145deg, rgba(30, 45, 60, 0.95), rgba(15, 25, 35, 0.95));
+      transform: translateY(-4px);
+    }
+    .hero-pod.dead-hero {
+      opacity: 0.4;
+      filter: grayscale(1);
+    }
+    .hero-header { display: flex; align-items: center; gap: 10px; }
+    .hero-avatar { font-size: 26px; }
+    .hero-name { font-size: 15px; font-weight: 800; color: #fff; }
+    .turn-tag {
+      position: absolute;
+      top: -10px;
+      right: 12px;
+      background: #ffd166;
+      color: #000;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+    .bar-group { display: flex; flex-direction: column; gap: 3px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #ccc; }
+    .bar-bg { width: 100%; height: 8px; background: rgba(0,0,0,0.7); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; transition: width 0.3s; }
+    .hp-fill { background: linear-gradient(90deg, #ff4d6d, #d90429); }
+    .mp-fill { background: linear-gradient(90deg, #4ea8de, #0077b6); }
+  </style>
+</head>
+<body>
+  <div class="arena-frame">
+    <div class="arena-header">
+      <div class="arena-title">⚔️ DUNGEON RAID ARENA ⚔️</div>
+      <div class="round-tag">ROUND: ${session.round || 1}</div>
+    </div>
+
+    <div class="enemy-card">
+      ${isEnemyTurn ? '<div class="enemy-turn-badge">BOSS SERANG!</div>' : ""}
+      <div class="enemy-avatar">${enemy.avatar}</div>
+      <div class="enemy-info">
+        <div class="enemy-name">${enemy.name}</div>
+        <div class="bar-group">
+          <div class="bar-label"><span>HEALTH</span> <span>${enemy.hp} / ${enemy.maxHp}</span></div>
+          <div class="bar-bg" style="height: 12px;"><div class="bar-fill hp-fill" style="width: ${enemyHpPct}%;"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="battle-log">
+      📢 ${session.lastLog || "Pertarungan sengit telah dimulai! Tentukan langkah seranganmu."}
+    </div>
+
+    <div class="heroes-container">
+      ${heroesHTML}
+    </div>
+  </div>
+</body>
+</html>

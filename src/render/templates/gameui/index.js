@@ -1,4 +1,5 @@
 import { autobind } from "@/helper/autobind.js";
+import { render as htmlFile } from "@data/html/index.js";
 // Template tampilan game RPG (bingkai oranye/kayu, lencana level heksagon, tab, kisi slot item, bar status, koin).
 // Murni HTML+CSS (tanpa gambar luar) agar bisa dirender html2img maupun Chromium lokal.
 // Tema: "dark" (panel gelap bingkai oranye), "parchment" (perkamen cokelat), "wood" (papan kayu).
@@ -168,7 +169,7 @@ body{width:${width}px;background:${t.bg};font-family:'Nunito','Segoe UI',Arial,s
       o.stats || o.gold != null || o.footer
         ? `<div class="gu-foot">${(o.stats || []).map(([i, v]) => this.stat(i, v)).join("")}<div class="gu-sp"></div>${o.footer ? `<div class="gu-sub">${esc(o.footer)}</div>` : ""}${o.gold != null ? this.coin(o.gold) : ""}</div>`
         : "";
-    return `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><style>${this.css(o.theme, o.width || 960)}</style></head><body><div class="gu-frame">${head}${body}${foot}</div></body></html>`;
+    return htmlFile("lain/index", { o, head, body, foot, __this: this });
   }
 }
 

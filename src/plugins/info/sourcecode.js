@@ -5,6 +5,7 @@ import axios from "axios";
 
 import { THEMES } from "@/ui/card-image.js";
 import { richOrText, htmlCard, sendCardImage } from "@/ui/rich-info.js";
+import { kvBlock, bullets, section, note, dots } from "@/ui/text-standard.js";
 
 const DEFAULT_REPO = "AyGemuy/bot-zapo";
 const CACHE_MS = 10 * 60 * 1000;
@@ -35,7 +36,10 @@ const fmtDateTime = d =>
 /** GET JSON ke GitHub API (null bila gagal, supaya satu bagian gagal tidak mematikan yang lain). */
 async function gh(pathname) {
   try {
-    const { data } = await axios.get(`https://api.github.com/${pathname}`, { headers: GH, timeout: 10000 });
+    const { data } = await axios.get(`https://api.github.com/${pathname}`, {
+      headers: GH,
+      timeout: 10000
+    });
     return data;
   } catch {
     return null;
@@ -75,7 +79,11 @@ function localVersion() {
 // Demo fitur: nama → { plugin, query bawaan, keterangan }. `.sc <demo>` menjalankan plugin terkait.
 const DEMOS = {
   poll: ["poll", "Fitur favoritmu? | Poll | Quiz | Sticker Pack | Rich", "Poll biasa"],
-  quiz: ["poll", "quiz Ibukota Indonesia? | Jakarta | Bandung | Surabaya | 1", "Kuis tebak jawaban"],
+  quiz: [
+    "poll",
+    "quiz Ibukota Indonesia? | Jakarta | Bandung | Surabaya | 1",
+    "Kuis tebak jawaban"
+  ],
   pollimage: ["pollimage", "", "Poll + gambar (kirim/balas gambar)"],
   pollmedia: ["pollmedia", "", "Poll gambar asli per opsi"],
   pack: ["tspk", "", "Sticker pack (reply stiker .addtspk dulu)"],
@@ -106,14 +114,19 @@ export default {
     const sub = String(ctx.args?.[0] || "").toLowerCase();
 
     /* ---------- tampilan hub: satu kartu rich + tombol pilihan ---------- */
-    const hubRows = view => [
-      { title: "Statistik repo", description: "Bintang, fork, ukuran, commit terakhir", id: `${P}sc home` },
-      { title: "Info owner", description: "Pemilik bot & kontak resmi", id: `${P}sc owner` },
-      { title: "Tutorial deploy", description: "Langkah pasang dari nol", id: `${P}sc deploy` },
-      { title: "Pair site", description: "Nomor & kode pairing bot ini", id: `${P}sc pairs` },
-      { title: "Channel dukungan", description: "Info update dan bantuan", id: `${P}sc support` },
-      { title: "Link repo", description: "Buka GitHub & berkas mentah", id: `${P}sc link` }
-    ].filter(r => !(view === "home" && /home/.test(r.id)));
+    const hubRows = view =>
+      [
+        {
+          title: "Statistik repo",
+          description: "Bintang, fork, ukuran, commit terakhir",
+          id: `${P}sc home`
+        },
+        { title: "Info owner", description: "Pemilik bot & kontak resmi", id: `${P}sc owner` },
+        { title: "Tutorial deploy", description: "Langkah pasang dari nol", id: `${P}sc deploy` },
+        { title: "Pair site", description: "Nomor & kode pairing bot ini", id: `${P}sc pairs` },
+        { title: "Channel dukungan", description: "Info update dan bantuan", id: `${P}sc support` },
+        { title: "Link repo", description: "Buka GitHub & berkas mentah", id: `${P}sc link` }
+      ].filter(r => !(view === "home" && /home/.test(r.id)));
     const hubButton = (view = "home") => [
       {
         name: "single_select",
@@ -165,10 +178,7 @@ export default {
               ["Watermark", app.config?.watermark || "-"]
             ]
           ],
-          links: [
-            ...(a.url ? [{ text: "Chat owner", url: a.url }] : []),
-            { text: "GitHub", url }
-          ],
+          links: [...(a.url ? [{ text: "Chat owner", url: a.url }] : []), { text: "GitHub", url }],
           tip: "Balas pesan ini atau buka tombol untuk bagian lain.",
           footer: app.config?.footer || ""
         },
@@ -213,7 +223,8 @@ PAIRING_NUMBER=628xxx npm start`
       const num = app.config?.pairing?.number || "-";
       const code = app.config?.pairing?.customCode || "acak";
       const port = process.env.PORT || app.config?.web?.port || 3000;
-      const base = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${port}`;
+      const base =
+        process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${port}`;
       return sendView(
         {
           title: "🔑 Pair Site",
@@ -252,13 +263,22 @@ PAIRING_NUMBER=628xxx npm start`
       }
       if (typeof ctx.sendCta === "function" && link) {
         await ctx
-          .sendCta("Buka channel atau bagian lain repo hub.", app.config?.footer || "", [
-            {
-              name: "cta_url",
-              buttonParamsJson: JSON.stringify({ display_text: "Channel", url: link, merchant_url: link })
-            },
-            ...hubButton("support")
-          ], { quoted: msg })
+          .sendCta(
+            "Buka channel atau bagian lain repo hub.",
+            app.config?.footer || "",
+            [
+              {
+                name: "cta_url",
+                buttonParamsJson: JSON.stringify({
+                  display_text: "Channel",
+                  url: link,
+                  merchant_url: link
+                })
+              },
+              ...hubButton("support")
+            ],
+            { quoted: msg }
+          )
           .catch(() => null);
       }
       return;
@@ -310,7 +330,12 @@ PAIRING_NUMBER=628xxx npm start`
       const name = app.config?.name || "bot-zapo";
       const html = htmlCard({
         title: `📦 ${name}`,
-        text: [`Repo   : ${repo}`, `Versi  : ${localVersion().version}`, `Node   : ${process.version}`, `Prefix : ${P}`].join("\n"),
+        text: [
+          `Repo   : ${repo}`,
+          `Versi  : ${localVersion().version}`,
+          `Node   : ${process.version}`,
+          `Prefix : ${P}`
+        ].join("\n"),
         footer: app.config?.footer || name,
         accent: "#7dd3fc",
         bg1: "#0b2a3a",
@@ -423,9 +448,14 @@ PAIRING_NUMBER=628xxx npm start`
       ["Rilis tanggal", d?.release?.published_at ? fmtDate(d.release.published_at) : "-"],
       [
         "Commit terakhir",
-        d?.commit?.sha ? `${String(d.commit.sha).slice(0, 7)} · ${(d.commit.commit?.message || "").split("\n")[0].slice(0, 48)}` : "-"
+        d?.commit?.sha
+          ? `${String(d.commit.sha).slice(0, 7)} · ${(d.commit.commit?.message || "").split("\n")[0].slice(0, 48)}`
+          : "-"
       ],
-      ["Commit waktu", d?.commit?.commit?.author?.date ? fmtDateTime(d.commit.commit.author.date) : "-"],
+      [
+        "Commit waktu",
+        d?.commit?.commit?.author?.date ? fmtDateTime(d.commit.commit.author.date) : "-"
+      ],
       ["Commit oleh", d?.commit?.commit?.author?.name || d?.commit?.author?.login || "-"]
     ];
     const botRows = [
@@ -435,54 +465,76 @@ PAIRING_NUMBER=628xxx npm start`
       ["Perintah", String(commandTotal)],
       ["Kategori", String(categoryTotal)]
     ];
-    const fields = repoRows;
     const clone = `git clone ${d?.clone_url || url + ".git"}`;
     const rawBase = `https://raw.githubusercontent.com/${repo}/${branch}`;
-    const quick = `${clone}\ncd ${(d?.name || repo.split("/")[1] || "bot")}\nnpm install\nnpm start`;
+    const quick = `${clone}\ncd ${d?.name || repo.split("/")[1] || "bot"}\nnpm install\nnpm start`;
     // Demo dikelompokkan agar mudah dipahami
     const GROUPS = {
-      "Pesan interaktif": ["poll", "quiz", "pollimage", "pollmedia", "list", "widget", "bloks", "rich"],
-      "Stiker": ["pack", "lottie", "ai", "premium"],
-      "Media": ["viewonce", "rvo"],
-      "Kartu": ["kartu"]
+      "Pesan interaktif": [
+        "poll",
+        "quiz",
+        "pollimage",
+        "pollmedia",
+        "list",
+        "widget",
+        "bloks",
+        "rich"
+      ],
+      Stiker: ["pack", "lottie", "ai", "premium"],
+      Media: ["viewonce", "rvo"],
+      Kartu: ["kartu"]
     };
     const sections = Object.entries(GROUPS).map(([title, keys]) => ({
       title,
       rows: keys
         .filter(k => DEMOS[k])
-        .map(k => ({ title: k[0].toUpperCase() + k.slice(1), description: DEMOS[k][2], id: `${P}sc ${k}` }))
+        .map(k => ({
+          title: k[0].toUpperCase() + k.slice(1),
+          description: DEMOS[k][2],
+          id: `${P}sc ${k}`
+        }))
     }));
+    const ringkas = dots([
+      d ? `${d.stargazers_count ?? 0} bintang` : null,
+      d ? `${d.forks_count ?? 0} fork` : null,
+      d ? `${d.open_issues_count ?? 0} issue` : null,
+      d?.license?.spdx_id ? d.license.spdx_id : null
+    ]);
     const spec = {
       title: `📦 Source Code — ${app.config?.name || "Bot"}`,
-      text: d?.description || "Bot WhatsApp multi-fitur. Salin perintah di bawah untuk memasang sendiri.",
-      fields,
+      text: [d?.description || "Bot WhatsApp multi-fitur.", ringkas].filter(Boolean).join("\n"),
+      fields: repoRows,
       code: { lang: "bash", code: quick },
       links: [{ text: "🌐 Buka di GitHub", url: d?.html_url || url }],
       tip: `Cara pakai: pilih fitur di tombol "Demo Fitur", atau ketik ${P}sc <nama>.`,
       footer: app.config?.footer || ""
     };
     const tables = [
-      [["Repo", "Nilai"], ...repoRows],
-      [["Bot", "Nilai"], ...botRows],
+      [["Ringkasan", "Nilai"], ...repoRows],
+      [["Bot ini", "Nilai"], ...botRows],
       [["Rilis & commit", "Nilai"], ...releaseRows]
     ];
-    if (statsRows.length) tables.splice(1, 0, [["Statistik", "Nilai"], ...statsRows]);
+    if (statsRows.length) tables.splice(1, 0, [["GitHub", "Nilai"], ...statsRows]);
     if (langs) tables.push([["Bahasa", "Ukuran"], ...langs.split(" · ").map(x => x.split(" "))]);
     try {
       // unified response rich (sama seperti .ping): teks, tabel info, blok kode, tautan sumber, tip
-      const done = await richOrText(ctx, {
-        title: spec.title,
-        text: spec.text,
-        tables,
-        code: { language: "bash", content: quick },
-        links: [
-          { url: d?.html_url || url, title: "GitHub" },
-          { url: `${rawBase}/package.json`, title: "package.json (raw)" },
-          { url: `${url}/issues`, title: "Issue" }
-        ],
-        tip: spec.tip,
-        footer: app.config?.footer || ""
-      }, { quoted: msg });
+      const done = await richOrText(
+        ctx,
+        {
+          title: spec.title,
+          text: spec.text,
+          tables,
+          code: { language: "bash", content: quick },
+          links: [
+            { url: d?.html_url || url, title: "GitHub" },
+            { url: `${rawBase}/package.json`, title: "package.json (raw)" },
+            { url: `${url}/issues`, title: "Issue" }
+          ],
+          tip: spec.tip,
+          footer: app.config?.footer || ""
+        },
+        { quoted: msg }
+      );
       if (!done) await ctx.respond(spec);
       // tombol: bagian repo hub + demo fitur dalam satu daftar pilihan
       if (typeof ctx.sendCta === "function") {
@@ -514,8 +566,26 @@ PAIRING_NUMBER=628xxx npm start`
       console.error("[SC] respons gagal:", e);
       await ctx.react("✅");
       await ctx.ok(
-        repoRows.map(([k, v]) => `▸ *${k}* : ${v}`).join("\n") +
-          `\n\n🔗 ${d?.html_url || url}\n\nDemo: ${P}sc ${Object.keys(DEMOS).join(" | ")}`
+        [
+          section(`source code ${app.config?.name || "bot"}`),
+          kvBlock(repoRows),
+          "",
+          section("github"),
+          kvBlock([
+            ["Tautan", d?.html_url || url],
+            ["Star", String(d?.stargazers_count ?? 0)],
+            ["Fork", String(d?.forks_count ?? 0)],
+            ["Issue", String(d?.open_issues_count ?? 0)]
+          ]),
+          "",
+          section("bot ini"),
+          kvBlock(botRows),
+          "",
+          section("pasang cepat"),
+          bullets([`${clone}`, "npm install", "npm start"]),
+          "",
+          note(`Bagian lain: ${P}sc owner · ${P}sc deploy · ${P}sc pairs · ${P}sc kartu`)
+        ].join("\n")
       );
     }
   }

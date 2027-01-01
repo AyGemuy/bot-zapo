@@ -1,0 +1,209 @@
+
+  <!DOCTYPE html>
+  <html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&family=Rajdhani:wght@700&display=swap');
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        width: 760px;
+        height: 520px;
+        background: #080a0f;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+      }
+      .stage-board {
+        width: 720px;
+        height: 480px;
+        background: radial-gradient(circle at 50% 10%, rgba(245, 158, 11, 0.18) 0%, rgba(10, 13, 20, 0.98) 75%);
+        border: 2px solid #283347;
+        border-radius: 20px;
+        box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .top-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .brand-icon {
+        background: #f59e0b;
+        color: #000;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 900;
+        font-size: 16px;
+      }
+      .brand-title {
+        color: #f8fafc;
+        font-size: 19px;
+        font-weight: 900;
+        letter-spacing: 1px;
+      }
+      .status-pill {
+        border: 1px solid ${statusColor};
+        color: ${statusColor};
+        background: rgba(15, 23, 42, 0.8);
+        padding: 5px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 2px;
+      }
+      .question-box {
+        background: #111624;
+        border: 1px solid #29344c;
+        border-radius: 12px;
+        padding: 16px 20px;
+        text-align: center;
+        box-shadow: inset 0 0 15px rgba(0,0,0,0.6);
+      }
+      .question-box small {
+        display: block;
+        color: #f59e0b;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        margin-bottom: 4px;
+      }
+      .question-box h2 {
+        color: #f1f5f9;
+        font-size: 20px;
+        font-weight: 800;
+        line-height: 1.35;
+      }
+      .slots-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 14px;
+        padding: 4px 0;
+      }
+      .slot-card {
+        height: 48px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        gap: 10px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      }
+      .slot-card.locked {
+        background: #10141f;
+        border: 1px solid #202738;
+      }
+      .slot-card.solved {
+        background: linear-gradient(90deg, #16241a 0%, #112d1b 100%);
+        border: 1px solid #22c55e;
+      }
+      .slot-card.missed {
+        background: linear-gradient(90deg, #2b1414 0%, #1f0f0f 100%);
+        border: 1px solid #ef4444;
+      }
+      .slot-idx {
+        width: 28px;
+        height: 28px;
+        background: #1e2638;
+        color: #94a3b8;
+        border-radius: 6px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 800;
+        font-size: 13px;
+      }
+      .slot-card.solved .slot-idx {
+        background: #22c55e;
+        color: #051a0c;
+      }
+      .slot-card.missed .slot-idx {
+        background: #ef4444;
+        color: #fff;
+      }
+      .slot-text {
+        flex: 1;
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .slot-card.solved .slot-text {
+        color: #f0fdf4;
+      }
+      .slot-card.missed .slot-text {
+        color: #fca5a5;
+      }
+      .slot-user {
+        font-size: 11px;
+        font-weight: 800;
+        padding: 3px 8px;
+        border-radius: 4px;
+        background: rgba(0,0,0,0.4);
+        color: #64748b;
+        letter-spacing: 1px;
+      }
+      .slot-card.solved .slot-user {
+        color: #4ade80;
+        background: rgba(34, 197, 94, 0.2);
+      }
+      .slot-card.missed .slot-user {
+        color: #f87171;
+      }
+      .bottom-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid #1c2434;
+        padding-top: 12px;
+        color: #94a3b8;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .bottom-meta b {
+        color: #f59e0b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage-board">
+      <div class="top-meta">
+        <div class="brand">
+          <div class="brand-icon">100</div>
+          <div class="brand-title">FAMILY <span>100</span></div>
+        </div>
+        <div class="status-pill">${statusBadge}</div>
+      </div>
+      <div class="question-box">
+        <small>SURVEY QUESTION</small>
+        <h2>${session.soal}</h2>
+      </div>
+      <div class="slots-grid">
+        ${boardSlots}
+      </div>
+      <div class="bottom-meta">
+        <div>PROGRESS : <b>${totalFound} / ${totalAnswers} TERJAWAB</b></div>
+        <div>REWARD / ANSWER : <b>+Rp 3.000 | +150 EXP</b></div>
+        <div>SYSTEM : <b>${botName}</b></div>
+      </div>
+    </div>
+  </body>
+  </html>
+  

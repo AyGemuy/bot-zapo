@@ -3,9 +3,9 @@
 //   .<nama> <teks/url> [--v 12] [--param nilai] [--action x] [--raw]      mis.  .nano-banana kucing lucu --v 56
 //   .<nama> --v list                                                       daftar versi + param
 // Versi API dipilih lewat flag --v (ctx.flags); param lain lewat --nama nilai.
-import { readFileSync } from "node:fs";
-
 import * as chat from "@/api/ai-session.js";
+import * as discovery from "@/api/api-discovery.js";
+import * as learn from "@/api/api-learn.js";
 import { apiBase } from "@/render/api-base.js";
 import http from "@/core/http.js";
 import { upload } from "@/media/upload.js";
@@ -38,23 +38,20 @@ const EXT = {
   audio: /\.(mp3|m4a|ogg|opus|wav|aac)(\?|$)/i
 };
 
-/** Spesifikasi dari kode server (scripts/gen-api-spec.mjs): { id: { versi: { p, o, r, any, a, al, resp } } }. */
-const SPEC = (() => {
-  try {
-    return JSON.parse(readFileSync(new URL("./api-spec.json", import.meta.url), "utf8"));
-  } catch (e) {
-    console.warn("[api] api-spec.json tidak terbaca, memakai spesifikasi plugin:", e?.message);
-    return {};
-  }
-})();
-/** Spesifikasi versi tertentu; null bila kode server tidak memberi daftar parameter. */
-const routeOf = (id, ver) => {
-  const r = SPEC[id]?.[ver || 0];
-  return r?.p?.length ? r : null;
-};
+/**
+ * Spesifikasi versi diambil otomatis dari server (GET /api/routes) lewat api-discovery.js —
+ * tidak ada api-spec.json yang perlu dibuat manual. Bila belum ada jaringan, routeOf() null dan
+ * aturan parameter mengikuti `const API = {...}` pada plugin (ditambah hasil belajar api-learn.js).
+ */
+const routeOf = (id, ver) => discovery.routeOf(id, ver);
 const kindFromResp = resp => {
   if (!resp?.length) return null;
-  for (const [kind, re] of [["image", /^(image|imageurl|image_url|images|img|photo)$/i], ["video", /^(video|videourl|video_url|videos)$/i], ["audio", /^(audio|audiourl|audio_url|music)$/i], ["text", /^(answer|response|reply|content|text|translation|transcript|lyrics)$/i]])
+  for (const [kind, re] of [
+    ["image", /^(image|imageurl|image_url|images|img|photo)$/i],
+    ["video", /^(video|videourl|video_url|videos)$/i],
+    ["audio", /^(audio|audiourl|audio_url|music)$/i],
+    ["text", /^(answer|response|reply|content|text|translation|transcript|lyrics)$/i]
+  ])
     if (resp.some(k => re.test(k))) return kind;
   return "data";
 };
@@ -65,13 +62,22 @@ const mainParam = (route, f) => {
   const own = f.primary && realName(route, f.primary);
   if (own && route.p.includes(own)) return own;
   const text = k => !IMAGE_PARAMS.includes(k) && k !== "action";
-  return route.r?.find(text) ?? TEXT_PARAMS.find(k => route.p.includes(k)) ?? (route.o ? f.primary : null);
+  return (
+    route.r?.find(text) ??
+    TEXT_PARAMS.find(k => route.p.includes(k)) ??
+    (route.o ? f.primary : null)
+  );
 };
 /** Spesifikasi plugin disesuaikan dengan implementasi server versi itu. */
 function adapt(f, route) {
   if (!route) return f;
-  const extra = route.o ? f.required.filter(r => realName(route, r) === r && !route.p.includes(r)) : [];
-  const image = f.image && route.p.includes(realName(route, f.image)) ? realName(route, f.image) : (IMAGE_PARAMS.find(p => route.p.includes(p)) ?? (route.o ? f.image : null));
+  const extra = route.o
+    ? f.required.filter(r => realName(route, r) === r && !route.p.includes(r))
+    : [];
+  const image =
+    f.image && route.p.includes(realName(route, f.image))
+      ? realName(route, f.image)
+      : (IMAGE_PARAMS.find(p => route.p.includes(p)) ?? (route.o ? f.image : null));
   return {
     ...f,
     params: [...new Set([...route.p, ...(route.o ? f.params : [])])],
@@ -90,7 +96,13 @@ function fitParams(params, route, from) {
   const out = {};
   for (const [k, v] of Object.entries(params)) out[realName(route, k)] ??= v;
   const main = mainParam(route, from);
-  if (main && out[main] == null && from.primary && params[from.primary] != null && !route.p.includes(realName(route, from.primary)))
+  if (
+    main &&
+    out[main] == null &&
+    from.primary &&
+    params[from.primary] != null &&
+    !route.p.includes(realName(route, from.primary))
+  )
     out[main] = params[from.primary];
   return out;
 }
@@ -193,7 +205,8 @@ function fieldsOf(body) {
     .map(([k, v]) => [human(k), short(String(v), 200)]);
 }
 
-const BAD_TEXT = /^(invalid (request|prompt)\.?|something went wrong\b.{0,60}|message has error\b.{0,60}|server exception, please try again[\s\S]*|error occurred\.?|no answer received|no response( from ai)?\.?|tidak ada jawaban\.?|gagal (mengambil|mem-parsing|melanjutkan) (respons|response|karena)\b.{0,100}|getaddrinfo (ENOTFOUND|EAI_AGAIN)\b.{0,100}|.{0,80}deployment (could not be found|is currently unavailable)[\s\S]{0,200}|[\s\S]{0,40}copilot moved to a new app[\s\S]*|your image link:|karakter tidak ditemukan\.?)$/i;
+const BAD_TEXT =
+  /^(invalid (request|prompt)\.?|something went wrong\b.{0,60}|message has error\b.{0,60}|server exception, please try again[\s\S]*|error occurred\.?|no answer received|no response( from ai)?\.?|tidak ada jawaban\.?|gagal (mengambil|mem-parsing|melanjutkan) (respons|response|karena)\b.{0,100}|getaddrinfo (ENOTFOUND|EAI_AGAIN)\b.{0,100}|.{0,80}deployment (could not be found|is currently unavailable)[\s\S]{0,200}|[\s\S]{0,40}copilot moved to a new app[\s\S]*|your image link:|karakter tidak ditemukan\.?)$/i;
 const redact = s =>
   String(s)
     .replace(/\bsk-[\w-]{16,}/g, "sk-•••")
@@ -211,17 +224,35 @@ export function errorOf(data) {
     return x && typeof x === "object" && d < 3 ? text(x, d + 1) : x;
   };
   // sebagian endpoint membalas HTTP 200 berisi kegagalan dalam berbagai bentuk
-  if (typeof data.code === "string" && data.code.includes("showEmptyResult")) return "Sumber fitur ini sudah berubah (perlu diperbaiki di server)";
+  if (typeof data.code === "string" && data.code.includes("showEmptyResult"))
+    return "Sumber fitur ini sudah berubah (perlu diperbaiki di server)";
   const inner = data.result && typeof data.result === "object" ? data.result : null;
-  if (inner?.success === false || /^(error|fail|failed)$/i.test(String(inner?.status ?? ""))) return redact(String(text(inner.error) ?? text(inner.errors) ?? text(inner.message) ?? "API mengembalikan error")).slice(0, 300);
-  if (typeof data.result === "string" && /^Error\b\s*:/.test(data.result)) return data.result.slice(0, 300);
+  if (inner?.success === false || /^(error|fail|failed)$/i.test(String(inner?.status ?? "")))
+    return redact(
+      String(
+        text(inner.error) ?? text(inner.errors) ?? text(inner.message) ?? "API mengembalikan error"
+      )
+    ).slice(0, 300);
+  if (typeof data.result === "string" && /^Error\b\s*:/.test(data.result))
+    return data.result.slice(0, 300);
   // kalimat gagal yang dikirim di kolom jawaban, atau halaman web di dalam JSON
-  for (const v of [data.result, data.answer, data.message, data.response, data.result?.data, data.result?.message, data.result?.text, data.data?.reply]) {
+  for (const v of [
+    data.result,
+    data.answer,
+    data.message,
+    data.response,
+    data.result?.data,
+    data.result?.message,
+    data.result?.text,
+    data.data?.reply
+  ]) {
     if (typeof v !== "string") continue;
     if (BAD_TEXT.test(v.trim())) return redact(v.trim()).slice(0, 300);
-    if (/^\s*<(!doctype html|html[\s>])/i.test(v) && data.result === v) return "Server API membalas halaman web, bukan jawaban";
+    if (/^\s*<(!doctype html|html[\s>])/i.test(v) && data.result === v)
+      return "Server API membalas halaman web, bukan jawaban";
   }
-  if (Number(data.code) >= 400 && Number(data.code) < 600 && (data.err || data.msg)) return String(data.msg || data.err).slice(0, 300);
+  if (Number(data.code) >= 400 && Number(data.code) < 600 && (data.err || data.msg))
+    return String(data.msg || data.err).slice(0, 300);
   const failed =
     data.status === false ||
     data.success === false ||
@@ -232,23 +263,33 @@ export function errorOf(data) {
     (data.error && data.result == null && data.data == null);
   if (failed) {
     const msg =
-      text(data.error) ?? text(data.error_message) ?? text(data.message) ?? text(data.msg) ?? text(data.detail) ??
+      text(data.error) ??
+      text(data.error_message) ??
+      text(data.message) ??
+      text(data.msg) ??
+      text(data.detail) ??
       (typeof data.result === "string" ? data.result : null);
     return /<(!doctype|html|head)\b/i.test(String(msg))
       ? "Sumber menolak permintaan (halaman verifikasi)"
       : redact(String(msg || "API mengembalikan error")).slice(0, 300);
   }
   const meta = /^(status|success|ok|code|status_?code|message_?id|mode|token|state|history)$/i;
-  const blank = v => v == null || v === "" || (typeof v === "object" && Object.values(v).every(blank));
+  const blank = v =>
+    v == null || v === "" || (typeof v === "object" && Object.values(v).every(blank));
   return Object.entries(data).every(([k, v]) => meta.test(k) || blank(v)) ? EMPTY_MSG : null;
 }
 
 /** Rahasia (token, state sesi, kunci) tidak boleh ikut tampil di chat. */
-const SECRET = /^(token|state|key_?used|api_?key|auth|authorization|cookies?|pass(_?word)?|(access|refresh|id)_?token)$/i;
+const SECRET =
+  /^(token|state|key_?used|api_?key|auth|authorization|cookies?|pass(_?word)?|(access|refresh|id)_?token)$/i;
 const scrub = (v, depth = 0) => {
   if (!v || typeof v !== "object" || depth > 6) return v;
   if (Array.isArray(v)) return v.map(x => scrub(x, depth + 1));
-  return Object.fromEntries(Object.entries(v).filter(([k]) => !SECRET.test(k)).map(([k, x]) => [k, scrub(x, depth + 1)]));
+  return Object.fromEntries(
+    Object.entries(v)
+      .filter(([k]) => !SECRET.test(k))
+      .map(([k, x]) => [k, scrub(x, depth + 1)])
+  );
 };
 /** Jawaban berformat OpenAI: choices[0].message.content */
 const choiceText = data => {
@@ -262,11 +303,20 @@ function httpErrorMessage(e) {
   const d = e?.data;
   if (typeof d === "string" && /^\s*<(!doctype|html)/i.test(d)) return htmlError(d);
   const fromApi = d && typeof d === "object" ? (errorOf(d) ?? d.message) : null;
-  return fromApi ? `${fromApi}${e.status ? ` (HTTP ${e.status})` : ""}` : (e?.message ?? "request gagal");
+  return fromApi
+    ? `${fromApi}${e.status ? ` (HTTP ${e.status})` : ""}`
+    : (e?.message ?? "request gagal");
 }
 
-const isHtml = (type, str) => /text\/html/i.test(type) || /^\s*<(!doctype html|html[\s>])/i.test(str);
-const unescapeHtml = s => String(s).replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const isHtml = (type, str) =>
+  /text\/html/i.test(type) || /^\s*<(!doctype html|html[\s>])/i.test(str);
+const unescapeHtml = s =>
+  String(s)
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
 /** Halaman error HTML dari server → satu kalimat (deskripsi / judul halaman). */
 export function htmlError(str) {
   const pick = re => re.exec(str)?.[1]?.trim();
@@ -290,18 +340,85 @@ function checkResponse(res, f, needMedia) {
   }
   const bad = errorOf(data);
   if (bad) throw new Error(bad);
-  if (needMedia && !harvest(data?.result ?? data?.data ?? data).urls.some(u => !JUNK_KEY.test(u.key) && !PAGE_KEY.test(u.key))) throw new Error("Versi ini tidak mengembalikan media");
+  if (
+    needMedia &&
+    !harvest(data?.result ?? data?.data ?? data).urls.some(
+      u => !JUNK_KEY.test(u.key) && !PAGE_KEY.test(u.key)
+    )
+  )
+    throw new Error("Versi ini tidak mengembalikan media");
   return res;
 }
 /** Nama parameter yang diminta server, mis. "Parameter 'url' diperlukan". */
-const askedParam = msg => /param(?:eter)?\s*['"`]?(\w+)['"`]?\s*(?:is\s+)?(?:diperlukan|dibutuhkan|wajib|required|harus)/i.exec(msg)?.[1];
+const askedParam = msg =>
+  /param(?:eter)?\s*['"`]?(\w+)['"`]?\s*(?:is\s+)?(?:diperlukan|dibutuhkan|wajib|required|harus)/i.exec(
+    msg
+  )?.[1];
 
 /* ───────── kirim sesuai implementasi API (kind + resp pada spesifikasi plugin) ───────── */
-const TEXT_FIELDS = ["result", "answer", "response", "reply", "content", "text", "output", "translation", "transcript", "lyrics", "message", "description", "data"];
+const TEXT_FIELDS = [
+  "result",
+  "answer",
+  "response",
+  "reply",
+  "content",
+  "text",
+  "output",
+  "translation",
+  "transcript",
+  "lyrics",
+  "message",
+  "description",
+  "data"
+];
 const MEDIA_FIELDS = {
-  image: ["image", "imageUrl", "image_url", "images", "img", "photo", "result", "output", "url", "download", "downloadUrl", "link", "src", "file", "data"],
-  video: ["video", "videoUrl", "video_url", "videos", "result", "output", "url", "download", "downloadUrl", "link", "src", "file", "data"],
-  audio: ["audio", "audioUrl", "audio_url", "music", "result", "output", "url", "download", "downloadUrl", "link", "src", "file", "data"]
+  image: [
+    "image",
+    "imageUrl",
+    "image_url",
+    "images",
+    "img",
+    "photo",
+    "result",
+    "output",
+    "url",
+    "download",
+    "downloadUrl",
+    "link",
+    "src",
+    "file",
+    "data"
+  ],
+  video: [
+    "video",
+    "videoUrl",
+    "video_url",
+    "videos",
+    "result",
+    "output",
+    "url",
+    "download",
+    "downloadUrl",
+    "link",
+    "src",
+    "file",
+    "data"
+  ],
+  audio: [
+    "audio",
+    "audioUrl",
+    "audio_url",
+    "music",
+    "result",
+    "output",
+    "url",
+    "download",
+    "downloadUrl",
+    "link",
+    "src",
+    "file",
+    "data"
+  ]
 };
 const DATA_FIELDS = ["result", "output", "results", "data", "url", "download", "downloadUrl"];
 const DATA_URI = /^data:([\w.+-]+\/[\w.+-]+);base64,(.+)$/s;
@@ -316,7 +433,8 @@ const fieldAt = (data, key) => {
 /** Teks dari nilai field: string bukan tautan, daftar string, atau objek yang memuat field teks. */
 function textIn(v, depth = 0) {
   if (typeof v === "string") return isUrl(v) || DATA_URI.test(v) ? "" : v.trim();
-  if (Array.isArray(v)) return v.every(x => typeof x === "string" && !isUrl(x)) ? v.join("\n").trim() : "";
+  if (Array.isArray(v))
+    return v.every(x => typeof x === "string" && !isUrl(x)) ? v.join("\n").trim() : "";
   if (isObj(v) && depth < 2)
     for (const k of TEXT_FIELDS) {
       const t = textIn(v[k], depth + 1);
@@ -408,7 +526,8 @@ function oddText(data) {
     data?.textContent, // aigirl, neko-mori
     data?.finalText, // jeeves
     data?.aiAnswer?.[0]?.answer, // mathful
-    data?.Data?.code && [data.Data.explanation, "```" + data.Data.code + "```"].filter(Boolean).join("\n\n"), // code-ai
+    data?.Data?.code &&
+      [data.Data.explanation, "```" + data.Data.code + "```"].filter(Boolean).join("\n\n"), // code-ai
     ...["text", "message", "body", "content"].map(k => data?.result?.ai_reply?.[k]), // romantic-ai
     Array.isArray(love) ? love.filter(m => m?.senderId).at(-1)?.body : null // love-scape
   ].find(v => typeof v === "string" && v.trim());
@@ -417,6 +536,11 @@ function oddText(data) {
 
 // penyesuaian per endpoint: parameter bawaan yang diwajibkan server, atau nama parameter lain untuk pesan
 const EXTRA = {
+  // endpoint ber-action: tanpa --action, pakai aksi yang paling masuk akal untuk tautan/teks biasa
+  "download/ythub": { defaults: { action: "download" } },
+  "download/realy2mate": { defaults: { action: "resolve" } },
+  "download/ytmusic": { defaults: { action: "search" } },
+  "download/snap-tube": { defaults: { action: "download" } },
   "ai/char-ai": { defaults: { provider: "herai" } },
   "ai/ai-chatbot-assistant": { defaults: { mode: "chat" } },
   "ai/olmo": { alias: "content" }
@@ -473,7 +597,9 @@ async function present(ctx, res, f, raw) {
   const { urls, text } = harvest(body, f.resp);
   const caption = [f.title && `*${f.title}*`, text && short(text, 900)].filter(Boolean).join("\n");
   // downloader: bila ada media asli, sampul/foto profil/cuplikan tidak ikut dikirim
-  const real = String(f.id).startsWith("download/") ? urls.filter(u => !JUNK_KEY.test(u.key)) : urls;
+  const real = String(f.id).startsWith("download/")
+    ? urls.filter(u => !JUNK_KEY.test(u.key))
+    : urls;
   const by = k => (real.some(u => u.kind !== "link") ? real : urls).filter(u => u.kind === k);
   const order = {
     image: ["image", "video", "audio"],
@@ -560,13 +686,17 @@ export function invalidInput(f, params) {
   return null;
 }
 
-// versi downloader yang benar-benar menghasilkan berkas pada tes API (31 Des 2026, laporan sinkron 16:03 UTC)
-const WORKING = {
-  "download/facebook": [10],
-  "download/instagram": [38],
-  "download/pinterest": [18, 16],
-  "download/spotify": [8, 7, 6],
-  "download/save-tube": [3],
+// Versi downloader yang benar-benar menghasilkan berkas. Diuji hidup ke API wudysoft
+// (1 Jan 2027, scripts/tes-downloader.mjs); entri lain dari laporan sinkron 31 Des 2026.
+// Perbarui kapan saja: `node scripts/tes-downloader.mjs --write` (pakai tautan di scripts/download-urls.json).
+const WORKING_STATIC = {
+  "download/tiktok": [30, 25, 23, 21, 19, 18, 15, 14, 11, 8, 6, 2],
+  "download/instagram": [38, 37, 36, 30],
+  "download/facebook": [10, 1],
+  "download/pinterest": [18, 16, 14],
+  "download/spotify": [8, 7, 6, 2],
+  "download/save-tube": [3, 1],
+  "download/likee": [3],
   "download/soundcloud": [23],
   "download/terabox": [22, 21],
   "download/mediafire": [4],
@@ -575,32 +705,69 @@ const WORKING = {
   "download/crx": [1]
 };
 
+// Peta hidup: versi bawaan digabung hasil belajar dari panggilan sungguhan (api-learn.js).
+// Versi yang dijawab 404/410 tidak pernah dicoba lagi; versi yang menjawab dipakai lebih dulu.
+let WORKING = learn.workingMap(WORKING_STATIC);
+export const refreshWorking = () => (WORKING = learn.workingMap(WORKING_STATIC));
+
+// Spesifikasi & peta versi disegarkan sendiri di latar belakang (tanpa perintah manual).
+discovery.startAutoRefresh();
+
 /** Spesifikasi: { id, name, versions?, params, required, actions?, method?, primary, image } — dibuat generator. */
 export async function callApi(ctx, spec, { text: follow, session: resumed, stale = false } = {}) {
   const name = spec.name;
   const latest = spec.versions?.at(-1);
   // follow = lanjutan sesi lewat balasan: seluruh pesan adalah prompt, tanpa flag
-  const flags = follow ? { v: resumed.v ?? latest ?? 0, _: follow } : ctx.flags({
-    v: latest ?? 0,
-    ver: 0,
-    version: 0,
-    post: false,
-    raw: false,
-    list: false
-  });
-  const version = flags.ver || flags.version || flags.v || 0;
+  const flags = follow
+    ? { v: resumed.v ?? latest ?? 0, _: follow }
+    : ctx.flags({
+        v: latest ?? 0,
+        ver: 0,
+        version: 0,
+        post: false,
+        raw: false,
+        list: false
+      });
+  const rawVersion = flags.ver || flags.version || flags.v || 0;
+  const version = /^\d+$/.test(String(rawVersion)) ? Number(rawVersion) : rawVersion;
   const vArg = follow ? undefined : ctx.flag("v", { value: true });
-  const route = routeOf(spec.id, version);
+  let route = routeOf(spec.id, version);
   let f = adapt(spec, route);
+  // downloader tanpa --v: versi "working" terbaru dipakai sebagai acuan aturan param
+  const explicitVer = /(^|\s)--(v|ver|version)\b/.test((ctx.args ?? []).join(" "));
+  const bestEarly =
+    f.id.startsWith("download/") && !explicitVer
+      ? (WORKING[f.id] ?? []).filter(v => f.versions?.includes(v))
+      : [];
+  if (bestEarly.length && bestEarly[0] !== version) {
+    route = routeOf(spec.id, bestEarly[0]) ?? route;
+    f = adapt(spec, route);
+  }
   // AI ber-action "chat": parameter utamanya prompt, sesi server (bila ada) lewat state
   const talk = chat.CHATS[spec.id];
   const typedAction = follow ? "" : String(ctx.flag("action", { value: true }) ?? "");
-  const firstWord = String((follow ? "" : ctx.query) ?? "").split(/\s+/)[0]?.toLowerCase();
+  const firstWord = String((follow ? "" : ctx.query) ?? "")
+    .split(/\s+/)[0]
+    ?.toLowerCase();
   const chatting =
-    Boolean(talk?.action) && (follow ? true : typedAction ? typedAction === "chat" : firstWord === "chat" || !spec.actions?.includes(firstWord));
+    Boolean(talk?.action) &&
+    (follow
+      ? true
+      : typedAction
+        ? typedAction === "chat"
+        : firstWord === "chat" || !spec.actions?.includes(firstWord));
   if (chatting) {
-    const main = f.params.includes("prompt") ? "prompt" : ["question", "query", "message"].find(p => f.params.includes(p)) ?? "prompt";
-    f = { ...f, primary: main, params: [...new Set([...f.params, main, ...(talk.state ? ["state"] : [])])], required: f.required.filter(r => r === "action" || r === main), perAction: undefined, anyOf: undefined };
+    const main = f.params.includes("prompt")
+      ? "prompt"
+      : (["question", "query", "message"].find(p => f.params.includes(p)) ?? "prompt");
+    f = {
+      ...f,
+      primary: main,
+      params: [...new Set([...f.params, main, ...(talk.state ? ["state"] : [])])],
+      required: f.required.filter(r => r === "action" || r === main),
+      perAction: undefined,
+      anyOf: undefined
+    };
   }
   const primary = f.primary;
   const imageParam = f.image;
@@ -609,7 +776,8 @@ export async function callApi(ctx, spec, { text: follow, session: resumed, stale
   if (f.versions?.length && !f.versions.includes(version))
     return ctx.fail(`Versi ${version} tidak ada. Tersedia: ${fmtVersions(f)}`);
   const params = {};
-  for (const [k, v] of Object.entries(flags)) if (!RESERVED.includes(k) && k !== "_") params[realName(route, k)] = v;
+  for (const [k, v] of Object.entries(flags))
+    if (!RESERVED.includes(k) && k !== "_") params[realName(route, k)] = v;
   let body = flags._ ?? "";
   if (f.actions?.length && !params.action && f.params.includes("action")) {
     const first = body.split(/\s+/)[0]?.toLowerCase();
@@ -640,7 +808,8 @@ export async function callApi(ctx, spec, { text: follow, session: resumed, stale
   if (primary === "url" && !isUrl(params.url)) params.url = linkOf() ?? params.url;
   // tautan yang diketik selalu dikirim sebagai `url` bila endpoint menerimanya (mis. download/capcut)
   const typedUrl = isUrl(body) ? body : linkOf();
-  if (typedUrl && f.params.includes("url") && !params.url && primary !== imageParam) params.url = typedUrl;
+  if (typedUrl && f.params.includes("url") && !params.url && primary !== imageParam)
+    params.url = typedUrl;
   // nilai bawaan endpoint yang mewajibkan mode/type (bisa ditimpa: --mode, --type, …)
   for (const [k, v] of Object.entries({ ...EXTRA[f.id]?.defaults, ...f.defaults })) params[k] ??= v;
   const problem = invalidInput(f, params);
@@ -652,12 +821,19 @@ export async function callApi(ctx, spec, { text: follow, session: resumed, stale
       ? (resumed ?? chat.getSession(ctx.id ?? ctx.chat, ctx.sender, spec, { fresh: !!flags.baru }))
       : null;
   const question = params[primary];
-  const explicit = /(^|\s)--(v|ver|version)\b/.test((ctx.args ?? []).join(" "));
+  const explicit = explicitVer;
   // downloader tanpa --v: coba versi terbaru, lalu mundur (maks 4) sampai ada media
-  const best = (WORKING[f.id] ?? []).filter(v => f.versions?.includes(v));
+  refreshWorking();
+  const alive = v => !learn.isDead(f.id, v);
+  const best = (WORKING[f.id] ?? []).filter(v => f.versions?.includes(v) && alive(v));
   const queue =
-    download && !explicit && f.versions?.length ? [...new Set([...best, ...[...f.versions].reverse()])].slice(0, 4) : [version];
-  const knownOf = ver => [...(routeOf(spec.id, ver)?.p ?? f.params), ...(talk?.state ? ["state"] : [])];
+    download && !explicit && f.versions?.length
+      ? [...new Set([...best, ...[...f.versions].reverse().filter(alive)])].slice(0, 4)
+      : [version];
+  const knownOf = ver => [
+    ...(routeOf(spec.id, ver)?.p ?? f.params),
+    ...(talk?.state ? ["state"] : [])
+  ];
   const call = async (ver, extra) => {
     const fitted = { ...fitParams(params, routeOf(spec.id, ver), f), ...extra };
     const main = session && (mainParam(routeOf(spec.id, ver), f) ?? primary);
@@ -683,7 +859,11 @@ export async function callApi(ctx, spec, { text: follow, session: resumed, stale
         try {
           res = await call(ver);
           // id server diterima tetapi jawabannya kosong → ulangi dengan riwayat
-          if (session && Object.keys(session.ref).length && !chatReply(res, adapt(spec, routeOf(spec.id, ver))))
+          if (
+            session &&
+            Object.keys(session.ref).length &&
+            !chatReply(res, adapt(spec, routeOf(spec.id, ver)))
+          )
             throw new Error("sesi server tidak memberi jawaban");
         } catch (e) {
           // sesi di server kedaluwarsa/ditolak → ulangi dengan sesi baru, riwayat disisipkan ke prompt
@@ -695,23 +875,40 @@ export async function callApi(ctx, spec, { text: follow, session: resumed, stale
         // server menyebut parameter yang kurang → isi dengan masukan pengguna, coba sekali lagi
         const need = askedParam(httpErrorMessage(e));
         const value = typedUrl ?? body;
+        if (need) learn.noteParam(f.id, ver, need);
         if (!need || !value || params[need]) throw e;
         res = await call(ver, { [need]: value });
       }
       const adapted = adapt(spec, routeOf(spec.id, ver));
       const reply = session && typeof question === "string" ? chatReply(res, adapted) : null;
+      // versi ini menjawab: diingat supaya panggilan berikutnya langsung ke sini
+      learn.noteOk(f.id, ver, {
+        kind: adapted.kind,
+        chat: Boolean(reply) || undefined
+      });
       let out;
       if (reply) {
         // tampilan modern: tanpa judul fitur (mis. nama bot) dan tanpa bantuan tetap;
         // petunjuk hanya muncul bila pengguna membalas pesan AI yang sudah lama
-        out = await ctx.answer(short(reply.text), stale ? { footer: "Kamu membalas pesan lama · balas pesan AI terbaru untuk lanjut" } : {});
+        out = await ctx.answer(
+          short(reply.text),
+          stale ? { footer: "Kamu membalas pesan lama · balas pesan AI terbaru untuk lanjut" } : {}
+        );
         session.v = ver;
         const known = knownOf(ver);
-        chat.record(session, question, reply.text, out?.key?.id ?? out?.id, chat.refsFrom(reply.data, known));
+        chat.record(
+          session,
+          question,
+          reply.text,
+          out?.key?.id ?? out?.id,
+          chat.refsFrom(reply.data, known)
+        );
       } else out = await present(ctx, res, adapted, flags.raw);
       await ctx.react(ctx._failedReply ? "❌" : "✅");
       return out;
     } catch (e) {
+      // versi yang tidak ada di server tidak dicoba lagi pada panggilan berikutnya
+      if ([404, 410].includes(Number(e?.status))) learn.noteDead(f.id, ver);
       lastError = e;
     }
   }
@@ -726,8 +923,16 @@ export async function callApi(ctx, spec, { text: follow, session: resumed, stale
       f.versions
         .filter(v => !queue.includes(v))
         .concat(queue)
-        .map(v => ({ title: `Versi ${v}`, description: `${P}${name} ${q} --v ${v}`.slice(0, 72), id: `${P}${name} ${q} --v ${v}`.trim() })),
-      { body: `⚠️ ${why}\n\nPilih versi API lain untuk dicoba.`, button: "Pilih versi", footer: `${f.title ?? name}` }
+        .map(v => ({
+          title: `Versi ${v}`,
+          description: `${P}${name} ${q} --v ${v}`.slice(0, 72),
+          id: `${P}${name} ${q} --v ${v}`.trim()
+        })),
+      {
+        body: `⚠️ ${why}\n\nPilih versi API lain untuk dicoba.`,
+        button: "Pilih versi",
+        footer: `${f.title ?? name}`
+      }
     );
   }
   return ctx.fail(why);

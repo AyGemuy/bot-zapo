@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #090a0f;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 40px;
+    }
+    .card {
+      width: 680px;
+      background: linear-gradient(145deg, #13151f, #0c0d14);
+      border-radius: 28px;
+      padding: 36px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+      color: #ffffff;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+    }
+    .brand-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-title span { color: #f59e0b; }
+    .status-badge {
+      background: ${statusColor}1a;
+      border: 1px solid ${statusColor}4d;
+      color: ${statusColor};
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .grid-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 16px 20px;
+      border-radius: 16px;
+    }
+    .grid-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.4);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+    .grid-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .grid-value.mono {
+      font-family: 'Space Mono', monospace;
+      color: #f59e0b;
+      letter-spacing: 0.5px;
+    }
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.5);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 20px;
+    }
+    .timeline {
+      position: relative;
+      padding-left: 20px;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 6px;
+      bottom: 6px;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .timeline-item {
+      position: relative;
+      margin-bottom: 20px;
+    }
+    .timeline-item:last-child { margin-bottom: 0; }
+    .timeline-dot {
+      position: absolute;
+      left: -20px;
+      top: 4px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #272838;
+      border: 2px solid #0c0d14;
+    }
+    .timeline-dot.latest {
+      background: #f59e0b;
+      box-shadow: 0 0 12px #f59e0b;
+    }
+    .timeline-time {
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.4);
+      margin-bottom: 2px;
+    }
+    .timeline-desc {
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, 0.75);
+    }
+    .timeline-desc.latest-text {
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .footer {
+      margin-top: 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="brand-title">📦 Package <span>Tracker</span></div>
+      <div class="status-badge">${status || "IN TRANSIT"}</div>
+    </div>
+
+    <div class="grid">
+      <div class="grid-item">
+        <div class="grid-label">Nomor Resi / Waybill</div>
+        <div class="grid-value mono">${resi}</div>
+      </div>
+      <div class="grid-item">
+        <div class="grid-label">Ekspedisi / Kurir</div>
+        <div class="grid-value">${courier}</div>
+      </div>
+      <div class="grid-item">
+        <div class="grid-label">Layanan / Service</div>
+        <div class="grid-value">${service || "Reguler / Standard"}</div>
+      </div>
+      <div class="grid-item">
+        <div class="grid-label">Penerima</div>
+        <div class="grid-value">${receiver || "-"}</div>
+      </div>
+    </div>
+
+    <div class="section-title">Riwayat Pengiriman Terkini</div>
+    <div class="timeline">
+      ${timelineHtml || '<div style="color:rgba(255,255,255,0.4); font-size:13px;">Tidak ada riwayat rute terlacak.</div>'}
+    </div>
+
+    <div class="footer">
+      <span>bot-zapo Logistics Engine</span>
+      <span>Live Tracking Status</span>
+    </div>
+  </div>
+</body>
+</html>

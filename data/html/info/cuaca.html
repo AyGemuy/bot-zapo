@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  ${baseHead}
+  <style>
+    .hourly-track {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      z-index: 10;
+    }
+    .hourly-pod {
+      background: var(--glass-surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      backdrop-filter: blur(15px);
+      padding: 14px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5), var(--glass-specular);
+    }
+    .h-time { font-size: 12px; font-weight: 800; color: #94a3b8; }
+    .h-icon { width: 44px; height: 30px; object-fit: contain; }
+    .h-temp { font-size: 18px; font-weight: 900; color: #00dfd8; }
+    .h-phrase { font-size: 9px; font-weight: 700; color: #cbd5e1; text-align: center; height: 22px; display: flex; align-items: center; }
+    .h-rain { font-size: 10px; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.15); padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="canvas-wrapper">
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+    <div class="header-capsule">
+      <div class="city-title">📍 ${cityName.toUpperCase()}</div>
+      <div class="badge-mode">PRAKIRAAN TIAP JAM</div>
+    </div>
+    <div class="hourly-track">
+      ${hourlyRows}
+    </div>
+  </div>
+</body>
+</html>

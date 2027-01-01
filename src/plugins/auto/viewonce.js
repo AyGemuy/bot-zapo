@@ -3,6 +3,7 @@ import chalk from "chalk";
 import * as serialize from "@/client/serialize.js";
 import { sameUser } from "@/client/wa/index.js";
 import { inspect } from "@/client/viewonce.js";
+import * as protect from "@/core/protect.js";
 
 export default {
   name: "antiviewonce-watch", // perintahnya (.antiviewonce on/off) ditangani setgroup
@@ -15,7 +16,7 @@ export default {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;
       const groupData = app.db?.group?.[ctx.chat] || {};
-      const isAntiViewOnce = groupData?.antiviewonce === true || app.config?.antiviewonce === true;
+      const isAntiViewOnce = protect.settings(groupData, app.config).antiviewonce;
       if (!isAntiViewOnce) return;
       const rawMsgObj = msg?.message || ctx.rawMessage || {};
       const vo = inspect(rawMsgObj); // semua lapisan pembungkus + flag viewOnce (image/video/ptv/audio)

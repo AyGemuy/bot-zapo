@@ -7,7 +7,7 @@ export default {
   name: "step-2-down",
   aliases: ["step2down"],
   description: "Step 2 Down (API download)",
-  example: "step-2-down <prompt>",
+  example: "step-2-down <url>",
   category: "Downloader",
   limit: true,
   nsfw: false,

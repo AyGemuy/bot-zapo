@@ -134,9 +134,10 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
     console.log(`[ RICH ] terkirim (${kind}, ${used}) ${fullMsg.key.id} → ${jid}`);
 
   // auto: rich "native" (submessages saja, tanpa unifiedResponse/bloks) tidak perlu diedit
+  // native (tanpa botMetadata) = tampil langsung → tidak perlu edit susulan, walau membawa unifiedResponse (HTML) sebagai wadah
   const nativeOnly =
     hasRich &&
-    !needsSignature(fullMsg.message) &&
+    !fullMsg.message?.messageContextInfo?.botMetadata &&
     !fullMsg.message?.interactiveMessage?.bloksWidget &&
     !fullMsg.message?.viewOnceMessage?.message?.interactiveMessage?.bloksWidget;
   const wantEdit =

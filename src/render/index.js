@@ -229,9 +229,10 @@ function renderViaApi(
 
 async function renderHtml(
   html,
-  { fullPage = true, quality = 100, fit = true, timeout = 15e3, wantBuffer = true, extra = {} } = {}
+  { fullPage = true, quality = 100, fit = true, timeout = 15e3, wantBuffer = true, extra = {}, card = null } = {}
 ) {
-  const payload = { html: fit ? fitHtml(skinHtml(html)) : skinHtml(html), fullPage, quality, ...extra };
+  const skinned = skinHtml(html, card);
+  const payload = { html: fit ? fitHtml(skinned) : skinned, fullPage, quality, ...extra };
   await acquire();
   try {
     const { url } = await renderViaApi(payload, { timeout });

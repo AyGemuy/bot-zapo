@@ -1,4 +1,4 @@
-import similarity from "@/helper/similarity.js";
+import { best as bestMatch } from "@/helper/similarity.js";
 
 import { saveDB } from "@/helper/utils/util.js";
 
@@ -107,20 +107,17 @@ export default {
       const lastTime = app.db.dym[cooldownKey] || 0;
       if (now - lastTime < 3500) return;
       const minSimilarity = hasPrefix ? 0.58 : 0.65;
-      const matches = [];
-      for (const target of allTargets) {
-        const cleanTarget = target.replaceAll(/[^a-z0-9]/gi, "").toLowerCase();
-        if (!cleanTarget || cleanTarget.length < 2) continue;
-        if (cleanInput[0] !== cleanTarget[0]) continue;
-        const score = similarity(cleanInput, cleanTarget);
-        if (score >= minSimilarity && score < 1) {
-          matches.push({
-            target,
-            canonical: commandMap.get(target),
-            rating: score
-          });
-        }
-      }
+      // skor gabungan Damerau-Levenshtein + Dice (paket `similarity` bila terpasang): salah huruf,
+      // huruf tertukar ("pign" → ping), dan potongan kata sama semuanya tertangkap
+      const matches = bestMatch(cleanInput, allTargets, {
+        min: minSimilarity,
+        limit: 8,
+        sameFirst: true
+      }).map(m => ({
+        target: m.target,
+        canonical: commandMap.get(m.target),
+        rating: m.score
+      }));
       if (matches.length === 0) return;
       app.db.dym[cooldownKey] = now;
       saveDB();

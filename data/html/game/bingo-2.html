@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    :root {
+      --bg-dark: #07090e;
+      --glass-surface: rgba(255, 255, 255, 0.035);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-specular: inset 0 1px 1px rgba(255, 255, 255, 0.4), inset 0 -1px 2px rgba(0, 0, 0, 0.5);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 900px;
+      height: auto;
+      background-color: var(--bg-dark);
+      font-family: 'Segoe UI', Roboto, sans-serif;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .canvas-wrapper {
+      width: 900px;
+      min-height: 920px;
+      padding: 24px 20px 40px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      background: radial-gradient(circle at 50% 25%, #10192b 0%, #07090e 100%);
+      overflow: hidden;
+    }
+    .ambient-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .blob-1 { width: 360px; height: 360px; background: radial-gradient(circle, #7928ca, #ff0080); top: 10px; left: 10px; }
+    .blob-2 { width: 400px; height: 400px; background: radial-gradient(circle, #0070f3, #00dfd8); bottom: 10px; right: 10px; }
+
+    /* Header Bar */
+    .header-bar {
+      width: 820px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding: 14px 24px;
+      background: var(--glass-surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      backdrop-filter: blur(15px);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5), var(--glass-specular);
+      z-index: 10;
+    }
+    .title {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #00dfd8;
+      text-shadow: 0 0 15px rgba(0, 223, 216, 0.6);
+    }
+    .last-ball-badge {
+      font-size: 15px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 170, 64, 0.4);
+      color: #ffaa40;
+      padding: 6px 18px;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(255, 170, 64, 0.3);
+    }
+
+    /* Player Pods */
+    .players-bar {
+      display: flex;
+      gap: 12px;
+      width: 820px;
+      margin-bottom: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+    .player-pod {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 10px 16px;
+      border-radius: 16px;
+      min-width: 180px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.4), var(--glass-specular);
+      position: relative;
+    }
+    .player-pod.active-pod {
+      border: 1.5px solid #00dfd8;
+      background: linear-gradient(135deg, rgba(0, 223, 216, 0.15), rgba(255, 255, 255, 0.03));
+      box-shadow: 0 0 20px rgba(0, 223, 216, 0.4);
+      transform: translateY(-2px);
+    }
+    .pod-header { display: flex; justify-content: space-between; align-items: center; }
+    .pod-name { font-size: 13px; font-weight: 800; color: #f8fafc; }
+    .turn-chip {
+      background: #00dfd8;
+      color: #07090e;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .pod-letters { display: flex; gap: 4px; margin: 2px 0; }
+    .mini-char {
+      width: 18px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+    .mini-char.lit {
+      background: #00dfd8;
+      border-color: #fff;
+      color: #07090e;
+      box-shadow: 0 0 10px #00dfd8;
+    }
+    .pod-score { font-size: 11px; color: #94a3b8; }
+    .pod-score b { color: #00dfd8; }
+
+    /* Number Ball Tray 5x5 Glass Spheres */
+    .balls-tray {
+      display: grid;
+      grid-template-columns: repeat(5, 76px);
+      gap: 14px;
+      padding: 20px;
+      background: var(--glass-surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 30px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 25px 60px rgba(0,0,0,0.8), var(--glass-specular);
+      z-index: 10;
+    }
+    .glass-ball {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 900;
+      color: #64748b;
+      box-shadow: var(--glass-specular);
+    }
+    .glass-ball.called {
+      background: radial-gradient(circle at 35% 35%, #ffd200 0%, #ff8c00 60%, #5c3500 100%);
+      border: 1.5px solid #fff;
+      color: #fff;
+      box-shadow: 0 0 22px rgba(255, 140, 0, 0.85), inset 0 2px 4px rgba(255,255,255,0.8);
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas-wrapper">
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+
+    <div class="header-bar">
+      <div class="title">🎱 BINGO LIQUID GLASS</div>
+      <div class="last-ball-badge">Angka: [ ${lastNum} ]</div>
+    </div>
+
+    <div class="players-bar">
+      ${playersPodsHTML}
+    </div>
+
+    <div class="balls-tray">
+      ${ballsHTML}
+    </div>
+  </div>
+</body>
+</html>

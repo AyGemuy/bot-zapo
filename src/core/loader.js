@@ -17,7 +17,8 @@ function isObjStyle(fn) {
   if (typeof fn !== "function" || fn.length > 1) return false;
   return fn.length === 0 || /^[^(]*\(\s*\{/.test(Function.prototype.toString.call(fn));
 }
-const INTERCEPT = /\/plugins\/(ai|game|fun|search|rpg)\/|\/plugins\/(auto\/(ai-session|dym)|tools\/(cmd-msg|jadibot))\.js$/;
+const INTERCEPT =
+  /\/plugins\/(ai|game|fun|search|rpg)\/|\/plugins\/(auto\/(ai-session|dym)|tools\/(cmd-msg|jadibot))\.js$/;
 
 class CommandLoader {
   constructor(opts = {}) {
@@ -184,6 +185,9 @@ class CommandLoader {
           fallback: Boolean(cmd.fallback),
           execute: executeFn,
           obj: isObjStyle(executeFn), // gaya baru: execute({ sock, ctx, msg, ... })
+          // perintah tambahan (mis. keluarga endpoint API yang ditemukan otomatis)
+          dynamic: typeof cmd.dynamic === "function" ? cmd.dynamic : null,
+          meta: cmd.meta ?? null,
           _raw: cmd,
           filePath
         }
@@ -225,6 +229,31 @@ class CommandLoader {
             if (!this.commandMap.has(al)) {
               this.commandMap.set(al, cmd);
               registeredKeys.push(al);
+            }
+          }
+          // perintah tambahan dari plugin (mis. keluarga endpoint API yang ditemukan otomatis)
+          if (typeof cmd.dynamic === "function") {
+            try {
+              const extra = await cmd.dynamic({ existing: new Set(this.commandMap.keys()) });
+              for (const d of Array.isArray(extra) ? extra : []) {
+                const dn = String(d?.name ?? "").toLowerCase();
+                if (!dn || this.commandMap.has(dn)) continue;
+                this.commandMap.set(dn, {
+                  ...cmd,
+                  name: dn,
+                  aliases: [],
+                  category: d.category ?? cmd.category,
+                  description: d.description ?? cmd.description,
+                  hidden: d.hidden ?? cmd.hidden,
+                  meta: d.meta ?? {},
+                  dynamic: undefined
+                });
+                registeredKeys.push(dn);
+              }
+            } catch (e) {
+              this.logger?.warn?.(
+                chalk.yellow(`  ↳ dynamic ${path.basename(filePath)}: ${e?.message ?? e}`)
+              );
             }
           }
         }
@@ -382,10 +411,15 @@ class CommandLoader {
     const viaChokidar = RT.loaderWatch !== "fs"; // chokidar utama; fs.watch bawaan Node bila chokidar tak terpasang / RT.loaderWatch="fs"
     if (!viaChokidar) {
       try {
-        this.watcher = fs.watch(this.pluginsDir, { recursive: true, persistent: true }, (event, name) => {
-          if (!name || !String(name).endsWith(".js")) return;
-          onChange(path.join(this.pluginsDir, String(name)));
-        });
+        this.watcher = fs.watch(
+          this.pluginsDir,
+          { recursive: true, persistent: true },
+          (event, name) => {
+            if (!name || !String(name).endsWith(".js")) return;
+            onChange(path.join(this.pluginsDir, String(name)));
+          }
+        );
+        this.watchMode = "fs";
         this.watcher.on("error", () => this._watchChokidar(onChange));
         return;
       } catch {
@@ -404,18 +438,26 @@ class CommandLoader {
     import("chokidar")
       .then(({ default: chokidar }) => {
         this._chok = true;
+        this.watchMode = "chokidar";
         const w = chokidar.watch(this.pluginsDir, { ignoreInitial: true });
-        for (const ev of ["add", "change", "unlink"]) w.on(ev, fp => String(fp).endsWith(".js") && onChange(fp));
+        for (const ev of ["add", "change", "unlink"])
+          w.on(ev, fp => String(fp).endsWith(".js") && onChange(fp));
         w.on("error", () => {});
         this.watcher = w;
       })
       .catch(() => {
         // chokidar tidak ada → cadangan fs.watch bawaan Node
         this._chok = false;
+        this.watchMode = "fs";
         try {
-          this.watcher = fs.watch(this.pluginsDir, { recursive: true, persistent: true }, (ev, name) => {
-            if (name && String(name).endsWith(".js")) onChange(path.join(this.pluginsDir, String(name)));
-          });
+          this.watcher = fs.watch(
+            this.pluginsDir,
+            { recursive: true, persistent: true },
+            (ev, name) => {
+              if (name && String(name).endsWith(".js"))
+                onChange(path.join(this.pluginsDir, String(name)));
+            }
+          );
         } catch {}
       });
   }

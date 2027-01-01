@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 960px;
+      height: 540px;
+      background: #08090d;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .hero-license {
+      width: 960px;
+      height: 540px;
+      background: radial-gradient(circle at 30% 20%, #151924 0%, #0c0e14 70%, #050608 100%);
+      border: 6px solid #1a1e2b;
+      outline: 2px solid #ecc94b;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 30px;
+      box-shadow: inset 0 0 90px rgba(0,0,0,0.95);
+    }
+    /* Top Header */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid rgba(236, 201, 75, 0.4);
+      padding-bottom: 12px;
+    }
+    .title-box { display: flex; flex-direction: column; }
+    .hero-name {
+      font-size: 26px;
+      font-weight: 900;
+      color: #f7fafc;
+      letter-spacing: 1.5px;
+    }
+    .hero-subtitle {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ecc94b;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .cp-capsule {
+      background: rgba(0,0,0,0.7);
+      border: 2px solid #ff7b25;
+      padding: 6px 20px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 0 15px rgba(255, 123, 37, 0.4);
+    }
+    .cp-label { font-size: 11px; font-weight: 900; color: #ff9d42; letter-spacing: 1px; }
+    .cp-val { font-size: 22px; font-weight: 900; color: #fff; }
+
+    /* 3 Columns Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 280px 300px 1fr;
+      gap: 20px;
+      align-items: center;
+      margin: 10px 0;
+    }
+
+    /* Column 1: Vitals & Identity */
+    .card-panel {
+      background: rgba(18, 22, 33, 0.85);
+      border: 1.5px solid rgba(236, 201, 75, 0.3);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+    }
+    .bar-box { display: flex; flex-direction: column; gap: 4px; }
+    .bar-text { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; }
+    .bar-shell {
+      width: 100%;
+      height: 14px;
+      background: #0d111a;
+      border-radius: 7px;
+      border: 1px solid rgba(255,255,255,0.15);
+      overflow: hidden;
+    }
+    .hp-fill { height: 100%; background: linear-gradient(90deg, #c53030, #e53e3e); border-radius: 7px; }
+    .mp-fill { height: 100%; background: linear-gradient(90deg, #2b6cb0, #4299e1); border-radius: 7px; }
+
+    /* Column 2: Equipment & Companion */
+    .slot-row {
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .slot-icon { font-size: 24px; }
+    .slot-info { display: flex; flex-direction: column; width: 100%; }
+    .slot-title { font-size: 13px; font-weight: 800; color: #f7fafc; }
+    .slot-sub { font-size: 11px; font-weight: 700; color: #48bb78; }
+
+    /* Column 3: Attributes (STR, VIT, AGI, INT) */
+    .attr-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .attr-name { color: #cbd5e0; }
+    .attr-num { color: #ecc94b; font-size: 15px; }
+
+    /* Footer */
+    .bottom-bar {
+      background: rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(236, 201, 75, 0.35);
+      border-radius: 10px;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    .points-badge {
+      background: linear-gradient(90deg, #dd6b20, #ecc94b);
+      color: #000;
+      font-weight: 900;
+      padding: 3px 12px;
+      border-radius: 12px;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="hero-license">
+    <div class="top-bar">
+      <div class="title-box">
+        <div class="hero-name">${playerName} (Lv. ${level})</div>
+        <div class="hero-subtitle">🎖️ ${guildTitle}</div>
+      </div>
+      <div class="cp-capsule">
+        <span class="cp-label">TOTAL COMBAT POWER</span>
+        <span class="cp-val">⚡ ${combatPower.toLocaleString("id-ID")}</span>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- Vitals Panel -->
+      <div class="card-panel">
+        <div style="font-size: 12px; font-weight: 800; color: #ecc94b; text-transform: uppercase;">KONDISI TEMPUR</div>
+
+        <div class="bar-box">
+          <div class="bar-text"><span style="color: #feb2b2;">HEALTH (HP)</span><span>${hp} / ${hpMax}</span></div>
+          <div class="bar-shell"><div class="hp-fill" style="width: ${hpPct}%;"></div></div>
+        </div>
+
+        <div class="bar-box">
+          <div class="bar-text"><span style="color: #bee3f8;">MANA (MP)</span><span>${mana} / ${manaMax}</span></div>
+          <div class="bar-shell"><div class="mp-fill" style="width: ${mpPct}%;"></div></div>
+        </div>
+
+        <div style="font-size: 11px; color: #a0aec0; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px;">
+          Setiap kenaikan level menganugerahi <b>3 Poin Status</b> untuk meningkatkan potensi tempur sejati.
+        </div>
+      </div>
+
+      <!-- Gear & Companion Panel -->
+      <div class="card-panel">
+        <div style="font-size: 12px; font-weight: 800; color: #ecc94b; text-transform: uppercase;">PERLENGKAPAN & MITRA</div>
+
+        <div class="slot-row">
+          <div class="slot-icon">⚔️</div>
+          <div class="slot-info">
+            <span class="slot-title">${weaponName}</span>
+            <span class="slot-sub">${weaponRefine > 0 ? `Tempa: +${weaponRefine} Divine` : "Belum Ditempa"}</span>
+          </div>
+        </div>
+
+        <div class="slot-row">
+          <div class="slot-icon">🛡️</div>
+          <div class="slot-info">
+            <span class="slot-title">${armorName}</span>
+            <span class="slot-sub">${armorRefine > 0 ? `Tempa: +${armorRefine} Aegis` : "Belum Ditempa"}</span>
+          </div>
+        </div>
+
+        <div class="slot-row">
+          <div class="slot-icon">🐾</div>
+          <div class="slot-info">
+            <span class="slot-title">${petName}</span>
+            <span class="slot-sub">${petBuffText}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Attributes (STR, VIT, AGI, INT) -->
+      <div class="card-panel">
+        <div style="font-size: 12px; font-weight: 800; color: #ecc94b; text-transform: uppercase;">DISTRIBUSI ATRIBUT</div>
+
+        <div class="attr-row">
+          <span class="attr-name">💪 STRENGTH (STR)</span>
+          <span class="attr-num">${stats.str}</span>
+        </div>
+        <div class="attr-row">
+          <span class="attr-name">🛡️ VITALITY (VIT)</span>
+          <span class="attr-num">${stats.vit}</span>
+        </div>
+        <div class="attr-row">
+          <span class="attr-name">⚡ AGILITY (AGI)</span>
+          <span class="attr-num">${stats.agi}</span>
+        </div>
+        <div class="attr-row">
+          <span class="attr-name">🔮 INTELLIGENCE (INT)</span>
+          <span class="attr-num">${stats.int}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Bar -->
+    <div class="bottom-bar">
+      <span>Gunakan tombol di bawah untuk mengalokasikan poin atribut karakter.</span>
+      <span class="points-badge">SISA POIN: ${freePoints} POIN</span>
+    </div>
+  </div>
+</body>
+</html>

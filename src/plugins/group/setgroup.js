@@ -1,6 +1,35 @@
 import axios from "axios";
 
 import * as antilink from "@/core/antilink.js";
+import * as protect from "@/core/protect.js";
+
+// Nama perintah & alias yang harus dibuang dari teks sebelum parsing.
+const COMMANDS = [
+  "setgroup",
+  "groupsetting",
+  "gcset",
+  "gcsetting",
+  "groupconfig",
+  "welcome",
+  "leave",
+  "detect",
+  "antidelete",
+  "antilink",
+  "antiviewonce",
+  "antivo",
+  "antibot",
+  "nsfw",
+  "setwelcome",
+  "setleave",
+  "level",
+  "protect",
+  "proteksi",
+  "proteksigroup",
+  "gcprotect",
+  "antitagall",
+  "antitagstory",
+  "antivirtex"
+];
 
 const GROUP_FEATURES = {
   welcome: {
@@ -39,30 +68,6 @@ const GROUP_FEATURES = {
     key: "antidelete",
     aliases: ["antitarik", "antidel", "deleted"]
   },
-  antilink: {
-    name: "Anti Link",
-    desc: "Hapus otomatis pesan berisi link: pilih jenis (grup WA, Telegram, semua link, …) + daftar buatan admin (.antilink type/add/del/list)",
-    key: "antilink",
-    aliases: ["antilinkgc", "linkprotect", "link"]
-  },
-  antiviewonce: {
-    name: "Anti View Once",
-    desc: "Buka & teruskan otomatis media sekali lihat (foto/video/audio) yang dikirim member",
-    key: "antiviewonce",
-    aliases: ["antivo", "antisekalilihat", "vo"]
-  },
-  antibot: {
-    name: "Anti Bot Protection",
-    desc: "Keluarkan otomatis bot WhatsApp lain yang masuk ke grup",
-    key: "antibot",
-    aliases: ["nobot", "botprotect"]
-  },
-  antitoxic: {
-    name: "Anti Toxic / Badword",
-    desc: "Hapus pesan yang mengandung kata-kata kasar atau kotor",
-    key: "antitoxic",
-    aliases: ["toxic", "antibadword", "badword"]
-  },
   autolevelup: {
     name: "Auto Level Up",
     desc: "Notifikasi & banner kenaikan level RPG otomatis saat EXP mencukupi",
@@ -83,11 +88,21 @@ const GROUP_FEATURES = {
   }
 };
 
+// Proteksi (anti) diambil dari satu katalog di src/core/protect.js supaya `.setgroup`,
+// `.setbot proteksi`, dashboard, dan handler memakai daftar yang sama.
+const ANTI_FEATURES = Object.fromEntries(
+  protect.ANTI.map(a => [
+    a.key,
+    { name: a.name, desc: a.desc, key: a.key, aliases: a.aliases, anti: true }
+  ])
+);
+const FEATURES = { ...GROUP_FEATURES, ...ANTI_FEATURES };
+
 function findFeatureKey(query = "") {
   if (!query) return null;
   const q = query.toLowerCase().trim();
-  if (GROUP_FEATURES[q]) return q;
-  for (const [key, val] of Object.entries(GROUP_FEATURES)) {
+  if (FEATURES[q]) return q;
+  for (const [key, val] of Object.entries(FEATURES)) {
     if (val.aliases?.includes(q)) return key;
   }
   return null;
@@ -126,31 +141,15 @@ function parseFlags(input = "") {
 }
 export default {
   name: "setgroup",
-  aliases: [
-    "groupsetting",
-    "gcset",
-    "gcsetting",
-    "groupconfig",
-    "welcome",
-    "leave",
-    "detect",
-    "antidelete",
-    "antilink",
-    "antiviewonce",
-    "antivo",
-    "antibot",
-    "antitoxic",
-    "nsfw",
-    "setwelcome",
-    "setleave",
-    "level"
-  ],
-  description: "Kelola seluruh setelan fitur dan proteksi otomatisasi grup",
+  aliases: COMMANDS,
+  description:
+    "Satu pintu untuk semua setelan grup: proteksi (anti link, view once, toxic, bot, stiker/video/audio/gambar, NSFW, tagall, tagstory, virtex) dan otomasi (welcome, leave, detect, antidelete, level, mute)",
   category: "Group",
   select: true,
   admin: true,
   group: true,
-  example: "setgroup | autolevelup on | welcome on | setwelcome Halo @user | leave off | detect on",
+  example:
+    "setgroup | antivirtex on | antitagall on | max 8 | level longgar | antilink add contoh.com | welcome on | setwelcome Halo @user",
   async execute({ sock, ctx, msg, app }) {
     try {
       if (!ctx.isGroup) {
@@ -195,29 +194,7 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        const allCmds = [
-          "setgroup",
-          "groupsetting",
-          "gcset",
-          "gcsetting",
-          "groupconfig",
-          "welcome",
-          "leave",
-          "detect",
-          "antidelete",
-          "antilink",
-          "antibot",
-          "antitoxic",
-          "nsfw",
-          "mute",
-          "setwelcome",
-          "setleave",
-          "autolevelup",
-          "levelup",
-          "autolevel",
-          "lvlup",
-          "level"
-        ];
+        const allCmds = COMMANDS;
         if (allCmds.some(a => firstWord.endsWith(a))) {
           rawText = raw.slice(firstWord.length).trim();
         }
@@ -429,7 +406,7 @@ ${allKeys}`);
               0,
               160
             ),
-            tag_a: groupData.antilink ? "ANTI_LINK" : "NO_ADS",
+            tag_a: pr.antilink ? "ANTI_LINK" : "NO_ADS",
             tag_b: groupData.autolevelup !== false ? "LEVELUP_ON" : "PRO_VIBES",
             tag_c: groupData.welcome ? "WELCOME_ON" : "CLEAN_JOIN",
             adm_title: "Security Admins",
@@ -461,14 +438,28 @@ ${allKeys}`);
           );
           if (data) mediaOutput = Buffer.from(data);
         } catch {}
-        let featureStatusText = "";
-        for (const [, item] of Object.entries(GROUP_FEATURES)) {
-          const val = groupData[item.key];
-          const isCustom = typeof val === "string";
-          const isActive = item.key === "autolevelup" ? val !== false : Boolean(val);
-          const badge = isActive ? (isCustom ? "🟢 [CUSTOM]" : "🟢 [ON]") : "🔴 [OFF]";
-          featureStatusText += `│  ◦  ${item.name} : ${badge}\n`;
-        }
+        // Satu panel: proteksi (anti) di atas, otomasi di bawah. Nilai anti memakai hasil
+        // protect.settings() supaya kelihatan mana yang ikut bawaan global `.setbot proteksi`.
+        const pr = protect.settings(groupData, app.config);
+        const statusOf = k => {
+          if (FEATURES[k]?.anti) return pr[k] === true;
+          const val = groupData[k];
+          return k === "autolevelup" ? val !== false : Boolean(val);
+        };
+        const badgeOf = k => {
+          const on = statusOf(k);
+          const ikut = FEATURES[k]?.anti && pr.sumber?.[k] === "global";
+          const custom = typeof groupData[k] === "string";
+          if (!on) return "🔴 [OFF]";
+          return custom ? "🟢 [CUSTOM]" : ikut ? "🟢 [ON·GLOBAL]" : "🟢 [ON]";
+        };
+        const antiStatusText = protect.ANTI.map(a => `│  ◦  ${a.name} : ${badgeOf(a.key)}\n`).join(
+          ""
+        );
+        const autoStatusText = Object.keys(GROUP_FEATURES)
+          .map(k => `│  ◦  ${FEATURES[k].name} : ${badgeOf(k)}\n`)
+          .join("");
+        const tuneText = `│  ◦  Ambang tagall : ${pr.tagallMax} member\n│  ◦  Mode virtex : ${pr.antivirtexLevel}\n└  ◦  Anti link : ${antilink.listOf(groupData).length} kata/domain tambahan`;
         const bodyText = `–  *G R O U P  S E T T I N G S*
 
 Berikut adalah konfigurasi status proteksi & fitur grup saat ini.
@@ -477,27 +468,48 @@ Berikut adalah konfigurasi status proteksi & fitur grup saat ini.
 │  ◦  *Peserta* : ${(groupMetadata.participants || []).length || 1} Member
 └  ◦  *Role* : Admin & Protection
 
-┌  ◦  *F I T U R*
-${featureStatusText.trimEnd()}
-└  ◦  *Scope* : Admin Only
+┌  ◦  *P R O T E K S I*
+${antiStatusText.trimEnd()}
+└  ◦  *Otomasi* : ${Object.keys(GROUP_FEATURES).length} fitur
 
-Silakan klik tombol di bawah untuk mengubah setelan fitur grup secara instan.`;
-        const actionRows = Object.entries(GROUP_FEATURES).map(([k, item]) => {
-          const isActive =
-            item.key === "autolevelup"
-              ? groupData[item.key] !== false
-              : Boolean(groupData[item.key]);
-          const nextAction = isActive ? "off" : "on";
+┌  ◦  *P E N G A T U R A N*
+${tuneText}
+
+_Anti yang bertanda GLOBAL ikut setelan ${prefix}setbot proteksi. Semua bisa diubah dari satu panel ini._`;
+        const rowOf = (k, item) => {
+          const isActive = statusOf(k);
+          const ikut = item.anti && pr.sumber?.[k] === "global";
           return {
             title: `${isActive ? "🟢" : "🔴"} ${item.name}`,
-            id: `${prefix}setgroup ${k} ${nextAction}`,
-            description: `Status: ${isActive ? "Aktif (ON)" : "Nonaktif (OFF)"} • Klik untuk ubah`
+            id: `${prefix}setgroup ${k} ${isActive ? "off" : "on"}`,
+            description: `Status: ${isActive ? "Aktif (ON)" : "Nonaktif (OFF)"}${ikut ? " • ikut global" : ""} • Klik untuk ubah`
           };
-        });
+        };
+        // WhatsApp membatasi 10 baris per section, jadi anti dipecah dua kelompok.
+        const ANTI_MEDIA = [
+          "antilink",
+          "antiviewonce",
+          "antitoxic",
+          "antibot",
+          "antisticker",
+          "antivideo",
+          "antiaudio",
+          "antiimage",
+          "antinsfw"
+        ];
+        const ANTI_TEKS = ["antitagall", "antitagstory", "antivirtex"];
         const listSections = [
           {
-            title: "🛡️ PENGATURAN OTOMASI & KEAMANAN",
-            rows: actionRows
+            title: "🛡️ PROTEKSI LINK & MEDIA",
+            rows: ANTI_MEDIA.filter(k => FEATURES[k]).map(k => rowOf(k, FEATURES[k]))
+          },
+          {
+            title: "🧹 PROTEKSI TEKS",
+            rows: ANTI_TEKS.filter(k => FEATURES[k]).map(k => rowOf(k, FEATURES[k]))
+          },
+          {
+            title: "⚙️ OTOMASI GRUP",
+            rows: Object.keys(GROUP_FEATURES).map(k => rowOf(k, FEATURES[k]))
           }
         ];
         const buttons = [
@@ -535,6 +547,115 @@ Silakan klik tombol di bawah untuk mengubah setelan fitur grup secara instan.`;
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
+      // ── Penyetelan angka & level proteksi, satu tempat dengan panel di atas ──
+      // .setgroup max 8 · ratio 0.4 · level longgar · uji <teks>   (boleh didahului nama fitur)
+      const TUNE_WORDS = [
+        "max",
+        "maks",
+        "maksimal",
+        "ratio",
+        "rasio",
+        "level",
+        "mode",
+        "uji",
+        "tes",
+        "test"
+      ];
+      const tuneAt = freeTokens.findIndex(t => TUNE_WORDS.includes(t.toLowerCase()));
+      if (tuneAt >= 0) {
+        const sub = freeTokens[tuneAt].toLowerCase();
+        const rest = freeTokens.slice(tuneAt + 1);
+        const teks = rest.join(" ").trim();
+        const prSekarang = protect.settings(groupData, app.config);
+        const simpan = () => {
+          if (typeof db.write === "function") db.write(app.db);
+        };
+        const balas = async (judul, isi) => {
+          if (typeof ctx.react === "function") await ctx.react("✅");
+          return ctx.reply(`–  *${judul}*\n\n${isi}`);
+        };
+        if (["max", "maks", "maksimal"].includes(sub)) {
+          if (!teks) {
+            return ctx.reply(
+              `–  *A M B A N G  T A G A L L*\n\n` +
+                `┌  ◦  *Sekarang* : ${prSekarang.tagallMax} member\n` +
+                `│  ◦  *Ubah* : ${prefix}setgroup max 8\n` +
+                `└  ◦  *Rasio* : ${prefix}setgroup ratio 0.4 (bagian member, 0.1–1)`
+            );
+          }
+          const n = Number(teks.split(/\s+/)[0]);
+          if (!Number.isFinite(n)) {
+            if (typeof ctx.react === "function") await ctx.react("❌");
+            return ctx.reply(
+              `–  *A M B A N G  T A G A L L*\n\n┌  ◦  *Error* : angka tidak valid\n└  ◦  *Contoh* : ${prefix}setgroup max 8`
+            );
+          }
+          protect.set(chatId, { tagallMax: n });
+          simpan();
+          const baru = protect.settings(groupData, app.config);
+          return balas(
+            "A M B A N G  T A G A L L",
+            `┌  ◦  *Sebelum* : ${prSekarang.tagallMax} member\n│  ◦  *Sekarang* : ${baru.tagallMax} member\n│  ◦  *Rasio* : ${Math.round(baru.tagallRatio * 100)}% member\n└  ◦  *Grup* : ${groupName}`
+          );
+        }
+        if (["ratio", "rasio"].includes(sub)) {
+          if (!teks) {
+            return ctx.reply(
+              `–  *R A S I O  T A G A L L*\n\n┌  ◦  *Sekarang* : ${Math.round(prSekarang.tagallRatio * 100)}% member\n└  ◦  *Contoh* : ${prefix}setgroup ratio 0.4`
+            );
+          }
+          const n = Number(teks.split(/\s+/)[0]);
+          if (!Number.isFinite(n) || n <= 0) {
+            if (typeof ctx.react === "function") await ctx.react("❌");
+            return ctx.reply(
+              `–  *R A S I O  T A G A L L*\n\n┌  ◦  *Error* : angka tidak valid\n└  ◦  *Contoh* : ${prefix}setgroup ratio 0.4`
+            );
+          }
+          protect.set(chatId, { tagallRatio: n });
+          simpan();
+          const baru = protect.settings(groupData, app.config);
+          return balas(
+            "R A S I O  T A G A L L",
+            `┌  ◦  *Sebelum* : ${Math.round(prSekarang.tagallRatio * 100)}% member\n│  ◦  *Sekarang* : ${Math.round(baru.tagallRatio * 100)}% member\n└  ◦  *Grup* : ${groupName}`
+          );
+        }
+        if (["level", "mode"].includes(sub)) {
+          const pilihan = teks.split(/\s+/)[0]?.toLowerCase();
+          if (!["ketat", "longgar"].includes(pilihan)) {
+            if (typeof ctx.react === "function") await ctx.react("❌");
+            return ctx.reply(
+              `–  *M O D E  V I R T E X*\n\n┌  ◦  *Sekarang* : ${prSekarang.antivirtexLevel}\n│  ◦  *Pilihan* : ketat · longgar\n└  ◦  *Contoh* : ${prefix}setgroup level longgar`
+            );
+          }
+          protect.set(chatId, { antivirtexLevel: pilihan });
+          simpan();
+          return balas(
+            "M O D E  V I R T E X",
+            `┌  ◦  *Sebelum* : ${prSekarang.antivirtexLevel}\n│  ◦  *Sekarang* : ${pilihan}\n│  ◦  *Arti* : ${pilihan === "ketat" ? "skrip asing 3 huruf pun dihapus" : "hanya pengulangan dan penanda ekstrem"}\n└  ◦  *Grup* : ${groupName}`
+          );
+        }
+        // uji / tes — coba deteksi pada teks (atau pesan yang dikutip) tanpa menghapus apa pun
+        const contoh = teks || ctx.quoted?.text || ctx.quotedText || "";
+        if (!contoh) {
+          return ctx.reply(
+            `–  *U J I  P R O T E K S I*\n\n┌  ◦  *Pakai* : ${prefix}setgroup uji ৭৭৭৭৭৭৭৭\n│  ◦  *Atau* : balas pesan dengan ${prefix}setgroup uji\n└  ◦  *Catatan* : tidak ada pesan yang dihapus`
+          );
+        }
+        const vx = protect.virtex(contoh, { level: prSekarang.antivirtexLevel });
+        const ta = protect.tagallOf(
+          { text: contoh, mentioned: [], participants: ctx.participants || [] },
+          prSekarang
+        );
+        const status = (hit, alasan) =>
+          hit ? `🟢 terdeteksi${alasan ? ` · ${alasan}` : ""}` : "🔴 aman";
+        return balas(
+          "U J I  P R O T E K S I",
+          `┌  ◦  *Virtex* : ${status(vx.hit, vx.alasan.slice(0, 2).join(" · "))}\n` +
+            `│  ◦  *Tagall* : ${status(ta.hit, ta.alasan)}\n` +
+            `│  ◦  *Mode virtex* : ${prSekarang.antivirtexLevel}\n` +
+            `└  ◦  *Teks* : ${contoh.slice(0, 40)}${contoh.length > 40 ? "…" : ""}`
+        );
+      }
       let targetKey = flags.key ? findFeatureKey(flags.key) : null;
       let targetVal = null;
       if (flags.state !== undefined) {
@@ -567,8 +688,8 @@ Silakan klik tombol di bawah untuk mengubah setelan fitur grup secara instan.`;
           targetVal = !current;
         }
       }
-      if (!targetKey || !GROUP_FEATURES[targetKey]) {
-        const listKeys = Object.keys(GROUP_FEATURES)
+      if (!targetKey || !FEATURES[targetKey]) {
+        const listKeys = Object.keys(FEATURES)
           .map(k => `\`${k}\``)
           .join(", ");
         if (typeof ctx.react === "function") await ctx.react("❌");
@@ -576,7 +697,7 @@ Silakan klik tombol di bawah untuk mengubah setelan fitur grup secara instan.`;
           `–  *S E T  G R O U P*\n\nFitur pengaturan tidak ditemukan.\n\n┌  ◦  *Pilihan* : ${listKeys}\n└  ◦  *Example* : ${prefix}autolevelup on atau ${prefix}welcome on`
         );
       }
-      const item = GROUP_FEATURES[targetKey];
+      const item = FEATURES[targetKey];
       groupData[item.key] = targetVal;
       if (typeof db.write === "function") db.write(app.db);
       if (typeof ctx.react === "function") await ctx.react(targetVal ? "✅" : "🛑");

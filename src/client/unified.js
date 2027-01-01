@@ -6,6 +6,7 @@ import crypto from "node:crypto";
 
 import * as wa from "@/client/wa/index.js";
 import { nativeForward, nativeOn } from "@/client/rich-native.js";
+import { styleOutgoing } from "@/helper/utils/util.js";
 import { editEnvelope, newMsgId, relayRich } from "@/client/wa/rich-relay.js";
 
 import { autobind } from "@/helper/autobind.js";
@@ -281,11 +282,12 @@ class UnifiedRich {
         }
       : {};
     const out = [];
-    if (this._title) out.push({ messageType: 2, messageText: `**${this._title}**` });
-    for (const t of this._intro) out.push({ messageType: 2, messageText: t });
+    const sty = t => (options.noStyle === true ? t : styleOutgoing(t));
+    if (this._title) out.push({ messageType: 2, messageText: `**${sty(this._title)}**` });
+    for (const t of this._intro) out.push({ messageType: 2, messageText: sty(t) });
     if (!this._intro.length && !this._title && this._items.length)
       out.push({ messageType: 2, messageText: "📎 Media" });
-    if (this._footer) out.push({ messageType: 2, messageText: `_${this._footer}_` });
+    if (this._footer) out.push({ messageType: 2, messageText: `_${sty(this._footer)}_` });
     if (!out.length) out.push({ messageType: 2, messageText: " " });
     return {
       botForwardedMessage: {

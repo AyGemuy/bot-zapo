@@ -62,6 +62,12 @@ app.config = {
     mode: "code",
     customCode: "LAVENDER" // kode pairing kustom 8 karakter huruf/angka; kosong = acak. Server bisa menolak & memberi kode lain
   },
+  // Jadibot (sub-bot menumpang pada bot utama): batas jumlah, pemulihan otomatis, dan jeda antar sesi.
+  jadibot: {
+    max: 10, // batas jumlah sub-bot (aktif + dijeda). 0 = tanpa batas
+    autoRestore: true, // pulihkan sesi sub-bot yang tidak dijeda saat bot utama mulai
+    restoreDelayMs: 3000 // jeda antar pemulihan agar tidak menumpuk saat start
+  },
   // Menu: umumnya diatur di dashboard › Tampilan › Menu (dashboard menimpa kunci yang disimpan di sana).
   // Di sini boleh diisi dasarnya, termasuk "layout" lanjutan (video/GIF, chip musik, teks di footer, banyak daftar & tombol URL,
   // offer, bottom-sheet, tap-target, kutipan produk) — lihat contoh lengkap di core/menu-layout.js → MENU_PRESETS.contoh1 / contoh2.

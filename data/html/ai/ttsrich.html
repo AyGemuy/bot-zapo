@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${title}</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:#f4f5f7;color:#1f2328}
+  .stage{width:100%;height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+  .glass{width:100%;max-width:420px;padding:18px;border-radius:8px;
+    background:#fff;border:1px solid #d0d4da}
+  .header{margin-bottom:14px}
+  .mic-icon{display:none}
+  .meta .label{font-size:12px;color:#5c6570;font-weight:600}
+  .meta .name{font-size:16px;font-weight:700;margin-top:2px}
+  .meta .sub{font-size:13px;color:#5c6570;margin-top:2px}
+  .viz-container{height:110px;display:flex;align-items:center;justify-content:center;margin:8px 0 14px}
+  .viz-bars{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:100%}
+  .bar{width:5px;border-radius:2px;background:${accent};height:8px;transition:height .08s ease-out}
+  .orb-wrap{display:none}
+  .controls{display:flex;align-items:center;gap:12px}
+  .btn-play{width:44px;height:44px;border-radius:50%;background:${accent};border:none;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .btn-play svg{width:18px;height:18px;fill:#fff;margin-left:2px}
+  .btn-play.playing .play-icon{display:none}
+  .btn-play:not(.playing) .pause-icon{display:none}
+  .btn-play.playing svg{margin-left:0}
+  .progress-wrap{flex:1;height:6px;background:#dde1e6;border-radius:3px;cursor:pointer;overflow:hidden}
+  .progress-fill{height:100%;width:0%;background:${accent}}
+  .time{font-size:12px;color:#5c6570;font-variant-numeric:tabular-nums;min-width:36px;text-align:right}
+  audio{display:none}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="glass">
+    <div class="header">
+      <div class="mic-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+      </div>
+      <div class="meta">
+        <div class="label">Suara (TTS)</div>
+        <div class="name">${title}</div>
+        <div class="sub">${subtitle}</div>
+      </div>
+    </div>
+
+    <div class="viz-container">
+      <div class="viz-bars" id="bars"></div>
+      <div class="orb-wrap"><div class="orb" id="orb"></div></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-play" id="playBtn">
+        <svg class="play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg class="pause-icon" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <span class="time" id="time">0:00</span>
+    </div>
+  </div>
+
+  <audio id="audio" preload="auto"></audio>
+</div>
+
+<script>
+(() => {
+  const BARS = 40;
+  const barsEl   = document.getElementById('bars');
+  const orbEl    = document.getElementById('orb');
+  const audioEl  = document.getElementById('audio');
+  const playBtn  = document.getElementById('playBtn');
+  const progWrap = document.getElementById('progressWrap');
+  const progFill = document.getElementById('progressFill');
+  const timeEl   = document.getElementById('time');
+
+  // Render waveform bars
+  const bars = [];
+  for (let i = 0; i < BARS; i++) {
+    const b = document.createElement('div');
+    b.className = 'bar';
+    barsEl.appendChild(b);
+    bars.push(b);
+  }
+
+  // Inject audio as data URI (opus/webm)
+  audioEl.src = "data:audio/webm;codecs=opus;base64,${audioBase64}";
+
+  let audioCtx, analyser, dataArray, source, rafId = null;
+
+  function setupAudioGraph() {
+    if (audioCtx) return;
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.8;
+      source = audioCtx.createMediaElementSource(audioEl);
+      source.connect(analyser);
+      analyser.connect(audioCtx.destination);
+      dataArray = new Uint8Array(analyser.frequencyBinCount);
+    } catch (e) {
+      // Fallback: WebAudio blocked → bar animasi idle
+      console.warn('WebAudio unavailable:', e);
+    }
+  }
+
+  function animate() {
+    rafId = requestAnimationFrame(animate);
+    if (!analyser) {
+      // Idle animation if analyser unavailable
+      const t = Date.now() / 300;
+      bars.forEach((b, i) => {
+        b.style.height = (12 + Math.sin(t + i * 0.4) * 8 + 8) + 'px';
+      });
+      return;
+    }
+    analyser.getByteFrequencyData(dataArray);
+    const step = Math.floor(dataArray.length / BARS) || 1;
+    for (let i = 0; i < BARS; i++) {
+      const v = dataArray[i * step] || 0;
+      bars[i].style.height = Math.max(8, (v / 255) * 140) + 'px';
+    }
+    const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+    orbEl.style.transform = \`translateY(\${-avg / 40}px) scale(\${1 + avg / 500})\`;
+  }
+
+  function stopAnim() {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+    bars.forEach(b => b.style.height = '8px');
+    orbEl.style.transform = '';
+  }
+
+  function fmtTime(s) {
+    if (!isFinite(s)) return '0:00';
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return m + ':' + sec.toString().padStart(2, '0');
+  }
+
+  playBtn.addEventListener('click', async () => {
+    setupAudioGraph();
+    if (audioCtx && audioCtx.state === 'suspended') {
+      try { await audioCtx.resume(); } catch {}
+    }
+    if (audioEl.paused) {
+      try { await audioEl.play(); } catch (e) { console.warn(e); }
+      playBtn.classList.add('playing');
+      animate();
+    } else {
+      audioEl.pause();
+      playBtn.classList.remove('playing');
+      stopAnim();
+    }
+  });
+
+  audioEl.addEventListener('timeupdate', () => {
+    const pct = audioEl.duration ? (audioEl.currentTime / audioEl.duration) * 100 : 0;
+    progFill.style.width = pct + '%';
+    timeEl.textContent = fmtTime(audioEl.currentTime);
+  });
+
+  audioEl.addEventListener('ended', () => {
+    playBtn.classList.remove('playing');
+    progFill.style.width = '100%';
+    stopAnim();
+  });
+
+  progWrap.addEventListener('click', (e) => {
+    const rect = progWrap.getBoundingClientRect();
+    const pct = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1);
+    if (audioEl.duration) audioEl.currentTime = pct * audioEl.duration;
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,5 +1,270 @@
 # Changelog
 
+## Proteksi jadi satu setelan: `.setgroup` + `.setbot proteksi` (1 Jan 2027)
+
+Plugin `src/plugins/group/protect.js` dihapus — tidak perlu plugin sendiri karena `.setgroup` dan
+`.setbot` sudah ada. Semua anti sekarang satu katalog di `src/core/protect.js` (`ANTI`, 12 fitur):
+antilink, antiviewonce, antitoxic, antibot, antisticker, antivideo, antiaudio, antiimage, antinsfw,
+antitagall, antitagstory, antivirtex.
+
+1. `src/core/protect.js`: katalog `ANTI` + `findAnti()`, `settings(groupData, config)` kini berurutan
+   grup → bawaan global → kode (plus `sumber` per fitur), `globals()`, `setGlobal()`, `clearGlobal()`.
+   Bawaan global disimpan di `app.db.bot.protect` sehingga ikut tersimpan oleh `db.write`, bukan hanya
+   di memori.
+2. `.setgroup` (satu pintu): panel berisi 12 anti dalam dua section (link & media, teks) + 9 otomasi,
+   tiap baris menandai "ikut global" bila memakai bawaan. Penyetelan angka/level masuk ke perintah yang
+   sama: `max 8`, `ratio 0.4`, `level longgar`, `uji <teks>` (uji deteksi tanpa menghapus), plus
+   `antilink add|del|list` yang sudah ada. Alias plugin kini satu sumber (`COMMANDS`), termasuk
+   `protect`, `proteksi`, `antitagall`, `antitagstory`, `antivirtex` — jadi `.protect` tetap jalan
+   sebagai nama lain `.setgroup`.
+3. `.setbot proteksi`: panel bawaan global untuk semua grup (owner), `setbot proteksi <fitur> on|off`,
+   `hapus` untuk kembali ke nilai kode, `setbot proteksi max|ratio|level`. Fitur anti juga dikenali
+   lewat `ALL_SETTINGS`, dan di chat pribadi `.setbot antivirtex on` otomatis berarti bawaan global
+   (dengan catatan bahwa setelan per grup tetap menang).
+4. Handler memakai satu nilai efektif (`protectSet`) untuk anti bot, anti link, anti toxic, dan blok
+   tagstory/tagall/virtex. Plugin auto `sticker`, `viewonce`, `nsfw`, `audio`, `video`, `image` juga
+   membaca nilai efektif, jadi bawaan global berlaku untuk semuanya.
+5. Dashboard: `GET/POST /api/groups/:id/protect` mengembalikan/menerima semua 12 anti + `sumber` +
+   `items`, dan halaman Kelola grup menggambar saklarnya dari daftar server. Halaman Pengaturan dapat
+   kartu **Proteksi global** (`POST /api/settings` key `protect`).
+6. Uji sandbox: panel `.setgroup` (21 baris dalam 3 section, batas 10 baris/section aman), `.protect`
+   alias, toggle `antivirtex on`, `max 8`, `level longgar`, `uji ৭৭৭৭৭৭৭৭` (terdeteksi, tagall aman),
+   panel `.setbot proteksi`, `setbot proteksi antivirtex on` (tersimpan di `db.bot.protect`), dan
+   `setbot antivirtex off` dari chat pribadi → bawaan global. Plugin auto stiker menghapus stiker
+   karena bawaan global dan berhenti saat grup punya setelan `false`. 2.077 plugin termuat tanpa gagal
+   dan tanpa nama bentrok. Belum diuji di WhatsApp sungguhan.
+
+## Nama template HTML tanpa angka, alias -1 tetap jalan (1 Jan 2027)
+
+Penyebab: `scripts/html-extract.mjs` memberi nama berkas `${base}-${n}` dengan `n` mulai dari 1,
+jadi blok HTML pertama pun menjadi `rpg/quest-1.html`, `game/trivia-1.html`, `lain/index-1.html`, dan
+seterusnya — 57 berkas ikut berakhiran "-1" padahal hanya berkas multi-blok yang perlu akhiran.
+
+Perbaikan:
+1. 57 berkas di `data/html/` dinamai ulang ke bentuk polos (`rpg/quest.html`, `game/trivia.html`,
+   `lain/index.html`, …). Hanya blok kedua dan seterusnya yang tetap berakhiran angka: `game/bingo-2`,
+   `game/domino-2`, `info/cuaca-2..4`, `render/fallback-2`.
+2. 57 pemanggilan `htmlFile("…-1", …)` di plugin ikut diperbarui menjadi nama polos.
+3. `scripts/html-extract.mjs` sekarang memakai nama polos untuk blok pertama, dan bila nama sudah dipakai
+   plugin lain dengan isi berbeda otomatis lanjut ke `-2`, `-3`, … Skrip juga melaporkan bila masih ada
+   berkas berakhiran `-1`.
+4. `data/html/index.js` mendapat `resolve()`: nama lama berakhiran `-1` tetap dilayani (dipetakan ke berkas
+   polos), sehingga template buatan sendiri yang disimpan dengan nama lama dan perintah `.html` lama tidak
+   patah. `resolve` ikut diekspor.
+5. Uji sandbox: 64/64 template dirender ulang tanpa gagal, semua 63 nama yang dipanggil plugin ketemu,
+   `.html list` menampilkan folder dengan hitungan bersih, `.html lihat rpg/quest` menampilkan nama polos,
+   2.078 plugin termuat tanpa gagal dan tanpa nama bentrok.
+
+## Proteksi grup, sider, list online realtime, gerbang akses (1 Jan 2027)
+
+1. `src/core/protect.js` (baru): mesin proteksi grup — `virtex()` (skrip asing Bengali/Thai/Lao/Myanmar/
+   Khmer/dll, pengulangan ekstrem, penanda bertumpuk, karakter tak terlihat, area private use, mode
+   ketat/longgar), `tagallOf()` (ambang jumlah tag, rasio peserta, kata @all/@everyone/@semua),
+   `tagstory()` (groupStatusMentionMessage/statusMentionMessage, termasuk di dalam pembungkus ephemeral/
+   view once/device sent), plus `settings()`/`set()` per grup.
+2. `src/core/handler.js`: blok proteksi dijalankan untuk setiap pesan grup sebelum perintah diproses —
+   hapus otomatis bila bot admin, peringatan dengan jeda 60 detik per pelanggar, admin/owner dikecualikan.
+3. `src/plugins/group/protect.js` (baru): `.protect` panel + tombol (on/off tiap proteksi, ambang tagall,
+   mode virtex, uji deteksi). Fitur juga terdaftar di `setgroup` sehingga `.setgroup antitagall on` jalan.
+4. `src/plugins/group/getsider.js` (baru): `.getsider` (sider grup ini), `.getsider <link undangan>`
+   (lewat groupGetInviteInfo, tanpa gabung), `--admin`, `--json`.
+5. `src/plugins/group/list-online.js` ditulis ulang: presence dibaca dari cache listener + sock.store,
+   berlangganan dibatasi 15 detik per grup, menunggu dengan keluar lebih awal (uji sandbox 0,5 detik
+   untuk 4 peserta, sebelumnya selalu 2,5 detik), batas segar 45 detik, status mengetik/merekam,
+   opsi `--semua` dan `--tunggu`.
+6. Gerbang akses: `scripts/audit-gate.mjs` + `npm run audit:gate` melaporkan plugin yang memeriksa sendiri
+   tanpa flag deklaratif; 15 plugin dipasangi flag (13 game `group: true`, hidetag `group+admin`,
+   spr `group`, voipcall `owner`). Plugin yang gerbangnya bergantung subperintah sengaja dilewati.
+7. Dashboard: setelan proteksi grup (anti tagall, anti tagstory, anti virtex, ambang tagall, mode virtex)
+   bisa diubah dari halaman Kelola grup; `GET/POST /api/groups/:id/protect` mengembalikan field baru.
+8. Uji sandbox: 2.078 plugin termuat tanpa gagal & tanpa nama bentrok; deteksi virtex benar untuk empat
+   contoh (৭৭৭৭৭৭৭৭, ๒๒๒๒๒๒๒๒, ๑๑๑๑๑๑๑๑, ดุท้่เึางื) dan aman untuk teks Indonesia biasa; tagall/tagstory
+   sesuai; panel `.protect`, `.getsider`, `.listonline` diuji dengan socket tiruan. Belum diuji di
+   WhatsApp sungguhan (perlu grup dengan bot admin untuk melihat pesan terhapus).
+
+## HTML keluar dari plugin → data/html/ + pemuat index.js (1 Jan 2027)
+
+1. `data/html/index.js` (baru): pemuat semua tampilan HTML. `list()` memindai folder secara rekursif
+   (daftar otomatis, tanpa registri manual), `render(nama, vars)` menyusun HTML, plus `has/read/save/
+   remove/reload/info/jsKeys`. Cache per mtime: berkas yang diedit langsung dipakai pada render berikutnya.
+2. Dua gaya template, dipilih otomatis: mustache ringan `{{x}}`, `{{#if x}}…{{/if}}`, `{{{x}}}` (nilai
+   di-escape) dan template JS `${x}` untuk papan game/kartu RPG. Kompilasi memakai nama variabel dari
+   pemanggil, jadi ekspresi lama tidak perlu diubah.
+3. Alias baru `@data/` → folder `data/` (src/alias.js), dipakai semua plugin untuk memuat template.
+4. 63 blok HTML dipindahkan dari plugin ke `data/html/<folder>/<plugin>-<n>.html` (game 30, rpg 19,
+   info 4, search 2, tools 2, ai 1, owner 1, render 2, lain 1) dan tiap plugin memanggil
+   `htmlFile("…", { …variabel })`. Pemindahan diverifikasi dengan parser (acorn): 63/63 panggilan
+   mengirim tepat variabel yang dipakai templatnya.
+5. `src/ui/rich-info.js` htmlCard memakai `data/html/rich/card.html`; cadangan teks tetap ada bila
+   berkas hilang.
+6. Perintah baru `.html` (owner): list/lihat/simpan/uji/hapus/muat/cari — HTML bisa diedit langsung
+   dari chat dengan membalas kode HTML-nya.
+7. Dashboard: kartu "Tampilan HTML" di halaman Tampilan (daftar, pencarian, editor + simpan) dan API
+   `GET /api/html`, `GET /api/html/:name`, `POST /api/html`.
+8. `scripts/html-extract.mjs` + `npm run html:extract`: menarik HTML dari plugin ke data/html/ dengan
+   analisis variabel (teks CSS/HTML dan isi string diabaikan), `--write` untuk menulis, `--uji` untuk
+   uji render. Berkas kecil yang hanya pembungkus (yttest, fallback htmlCard) sengaja dilewati.
+9. Uji sandbox: 2.075 plugin termuat tanpa gagal & tanpa nama bentrok; 64 template render bersih;
+   63 panggilan htmlFile cocok 100% dengan variabel templat. Belum diuji di WhatsApp sungguhan.
+
+## Standar penulisan semua plugin + .sc terstruktur (1 Jan 2027)
+
+1. `src/ui/text-standard.js` (baru): satu standar teks untuk semua plugin — spasi tanda baca, tab kolom
+   "Label : nilai" yang sejajar, pemisah " · ", butir "▸"/"◦", backtick otomatis untuk perintah dan nilai
+   teknis, label tebal, judul "–  *J U D U L*", keterangan miring. Ekspor `kvBlock`, `bullets`, `section`,
+   `dots`, `note`, `mono`, `standardize`.
+2. `src/ui/tidy-text.js`: `polish()` memanggil `standardize()` sebagai langkah akhir (opsi `standard`),
+   jadi berlaku untuk balasan plugin, caption, pesan sistem, dan teks kartu.
+3. `src/core/custom.js`: kunci baru `textStandard` (default aktif) + `setStyle({ textStandard })`;
+   `textStyler` meneruskannya ke `polish`.
+4. `src/ui/rich-info.js`: `specToText()` menulis ulang — judul tabel jadi judul bagian, kolom disejajarkan,
+   blok kode berpagar benar dengan bahasa, tautan berbentuk butir, tip/footer miring. Berlaku untuk semua
+   plugin rich (.ping, .sc, .runtime, .note, .diary, .reptop, …). Perbaikan regex `replaceAll` non-global.
+5. `src/plugins/info/sourcecode.js`: `.sc` ditata ulang — ringkasan satu baris titik (bintang · fork · issue ·
+   lisensi), tabel Ringkasan/GitHub/Rilis/Bot ini, pasang cepat berbentuk butir, cadangan teks memakai
+   `section` + `kvBlock` + `bullets` (bukan lagi satu baris butir).
+6. `src/plugins/owner/sintaks.js` (baru): `.sintaks` untuk melihat status standar, contoh langsung
+   (`.sintaks uji`), dan menyalakan/mematikan (`.sintaks hidup|mati`). Nama `.gaya` tetap milik `.tema`.
+7. Uji sandbox: 2.075 plugin termuat tanpa gagal dan tanpa nama bentrok; keluaran `.ping`, `.sc`, `.sintaks`,
+   `.apisync status`, tabel `.modul`, daftar bernomor, dan checklist tampil rapi setelah `polish`.
+   Belum diuji di WhatsApp sungguhan.
+
+## Sinkron API full auto — tanpa api-spec.json / chat-specs.json (1 Jan 2027)
+
+1. `src/api/api-discovery.js` (baru): spesifikasi API diambil dari server sendiri lewat `GET /api/routes`
+   dan `GET /api/openapi?index=1`, dinormalkan jadi peta keluarga/versi, di-cache di
+   `src/storage/data/api-spec-auto.json`, disegarkan tiap 12 jam di latar belakang (1 permintaan, ±0,7 detik).
+2. `src/api/api-learn.js` (baru): belajar dari panggilan sungguhan — versi yang menjawab dipakai lebih dulu,
+   versi 404/410 tidak dicoba lagi, nama parameter dari pesan galat server ikut diisi, keluarga yang
+   menjawab obrolan ditandai otomatis. Disimpan di `src/storage/data/api-learned.json`.
+3. `src/api/wudysoft.js`: peta WORKING kini gabungan bawaan + hasil belajar (versi mati disaring),
+   `routeOf()` membaca discovery, dan tiap panggilan mencatat ok/mati/param. Impor `api-spec.json` dibuang.
+4. `src/api/ai-session.js`: daftar AI obrolan dibangun dari `const API = {...}` pada plugin (dipindai sekali)
+   plus tanda belajar, jadi `chat-specs.json` tidak dipakai lagi. Berkas `api-spec.json` dan
+   `chat-specs.json` dihapus dari repo.
+5. `src/plugins/auto/api-auto.js` (baru) + `dynamic()` di `src/core/loader.js`: keluarga endpoint yang belum
+   punya plugin otomatis jadi perintah (275 perintah, 105 tampil di menu, sisanya bisa dipanggil langsung).
+   Endpoint ber-action diberi aksi otomatis: daftar aksi ditanya ke server sekali, lalu dipilih yang cocok
+   (download/search/chat/info sesuai kategori).
+6. Perintah baru `.apisync` (status, cari, segarkan, uji, lupa, jalankan keluarga apa pun). Nama `.api`
+   tetap milik plugin lama supaya tidak bentrok.
+7. Dasbor: `GET /api/api-sync`, `POST /api/api-sync/refresh`, `POST /api/api-sync/forget` dan kartu
+   "Sinkron API otomatis" di halaman Tampilan (rute server, umur cache, versi hidup/mati, param dipelajari).
+8. `npm run sync:api` (baru) untuk mengisi cache tanpa menyalakan bot; `scripts/tes-api.mjs` mengambil
+   spesifikasi dari server, bukan berkas manual.
+9. Uji di sandbox: discovery 3.027 rute / 1.654 keluarga dalam 666 ms; `.download-spotify`, `.download-tiktok`,
+   `.apisync download/spotify`, `.apisync ythub`, dan perintah otomatis `.ythub` semuanya menyajikan hasil.
+   `.realy2mate` masih dijawab 500 oleh server upstream, `ai/ai-bg` dijawab 400 oleh penyedia modelnya.
+
+## Sinkron API wudysoft dari kode sumber (1 Jan 2027)
+
+Sumber: paket API Next.js (`pages/api`, 3.029 berkas) yang dikirim pemilik bot. Semua turunan plugin
+dibangun ulang dari kode server, bukan dari tebakan.
+
+1. `src/api/api-spec.json` diperbarui: 1.613 endpoint, 2.983 versi (sebelumnya 1.594). `nano-banana` naik ke v75.
+2. `scripts/api-catalog.json` diperbarui: 1.614 keluarga, 41 baru (`ai/allgpt`, `ai/portraitart`, `ai/v2fun`, `anime/anime-play`, `anime/hatsu`, `anime/kuroanime`, `anime/noonanime`, `anime/piupiu`, `anime/reanime`, `anime/vynime`, `anime/yomi`, `download/ythub`, `download/ytmusic`, `download/realy2mate`, `info/cuaca/open-mateo`, `info/cuaca/windy`, `search/edge`, …). Tiga `stalker/*` yang hilang dari server ikut dibuang.
+3. Plugin: 2.073 berkas, semua termuat tanpa bentrok. 1.548 plugin hasil generate, 41 keluarga baru semuanya dapat plugin. Enam duplikat dari plugin tulisan tangan (anonyig, gram-snap, igram, insta-super-save, picuki, snap-insta) disembunyikan dari menu.
+4. Generator membaca `example` pada route sebagai daftar parameter. Efeknya `download/ythub`, `download/ytmusic`, `download/realy2mate`, `download/snap-tube` kini mengenal `url`/`q` yang dibaca lewat `...params`.
+5. Validasi downloader memakai versi WORKING, bukan versi terbaru. Sebelumnya `download/spotify` (v9 hanya `action`) menolak tautan biasa dengan "Parameter wajib: action"; sekarang otomatis memakai v8.
+6. Versi `--v` berupa teks ("9") tidak lagi dianggap versi tak dikenal.
+7. Endpoint ber-action diberi aksi bawaan: `ythub` → download, `ytmusic` → search, `realy2mate` → resolve, `snap-tube` → download.
+8. `scripts/tes-downloader.mjs` baru (`npm run tes:downloader`): menguji tiap versi downloader hidup-hidup, melaporkan ok/eror/kosong/timeout, dan `--write` menulis ulang peta `WORKING`.
+9. Peta WORKING diperbarui dari uji hidup: `tiktok` 12 versi ok (v30, v25, v23, v21, v19, v18, v15, v14, v11, v8, v6, v2), `facebook` v10/v1, `pinterest` v14 (plus 18/16 dari laporan lama), `spotify` v8/v7/v6/v2, `save-tube` v3/v1, `likee` v3.
+10. Uji jalan di sandbox: `.download-spotify`, `.download-tiktok`, `.download-facebook`, `.ythub`, `.ytmusic` (cari & tautan), `.snap-tube` semuanya menyajikan hasil. `.download-instagram` belum bisa diuji karena butuh tautan posting yang masih hidup; `.realy2mate` dijawab 500 oleh server upstream.
+
+## Builder lengkap (A2UI penuh) + kelola Jadibot (1 Jan 2027)
+
+**A2UI diperbaiki dan dilengkapi.** Builder widget Bloks kini sepadan `lib/Builders/A2UI.js` pada involvex/baileys:
+
+- Komponen baru: `slider`, `switch`, `list`, `progressBar`, `avatar`, `badge`, `spacer`, `tabs`, `raw()`, plus `listCard()` untuk daftar produk.
+- Validasi rujukan id (`child`/`children`/`trigger`/`content`), `validate()`, `assertValid()`, `findOrphans()`, `has/get/ids/count/remove/clear/setCatalogId/setVersion`.
+- Id otomatis tidak lagi bentrok bila pemanggil memakai id mirip (`text_0`), `listCard()` menolak dicampur dengan `root()`, dan `build()` menghormati `type`.
+- `bizNode` menangani `templateMessage` juga, jadi node `<biz>` selalu cocok dengan isi yang dikirim.
+
+**Semua builder disinkronkan** (`src/client/builders/`, satu pintu lewat `MB`):
+
+| Baru | Isi |
+| --- | --- |
+| `ButtonV3` | templateMessage generasi 1, validasi 3 tombol, kirim lewat relay + node biz |
+| `LiveMessage` | satu pesan yang mengedit dirinya: throttle, hemat edit, budget, TTL, selalu berhenti |
+| `Quorum` | voting grup: ambang, veto, kedaluwarsa, hasil siap render |
+| `Digest` | kumpulkan kejadian per jam/hari/minggu, dedupe, render ringkas |
+| `rich.js` | `createRich/jap/buildRich/sendRich` satu baris + penolakan kunci salah ("titel" → "title") |
+| `airich-plain.js` | render rich card jadi teks/interaktif untuk klien tanpa renderer |
+| `a2ui-fn.js` | pembantu A2UI berbentuk fungsi (node → surface → payload → kirim) |
+| `shared.js` | jembatan API baileys (buildMsg, prepMedia, msg id, biz node, progressBar) |
+
+`AIRich` di `msg-builder.js` mendapat 12 metode yang belum ada: `addMarkdown`, `addChecklist`, `addKeyValue`, `addProgressBar`, `addProfileCard`, `addRawPrimitive`, `addViewModel`, `addQuotaUpsell`, `addBloks`, `addSocialEntity`, `addInlineVideo`, `addContentItems`.
+
+Perintah baru `.builder` (owner): `.builder status`, `.builder a2ui`, `.builder buttonv3`, `.builder live`, `.builder quorum`, `.builder digest`, `.builder rich`, `.builder plain`. Semua delapan jalur diuji di sandbox: A2UI, template, live (3 kiriman: 1 awal + 2 edit), quorum, digest, rich, plain.
+
+**Jadibot bisa dikelola dengan benar.**
+
+- Inti (`src/client/jadibot.js`): status lengkap (`ONLINE/CONNECTING/PAIRING/RECONNECTING/PAUSED/OFFLINE/EXPIRED`), `mode`, `label`, `lastError`, `attempts`, `startedBy`, uptime, plus `jadibotStats()`.
+- Fungsi baru: `restartJadiBot`, `pauseJadiBot`, `resumeJadiBot`, `botDetail`, `botLogs`, `setBotLabel`, `isPaused`, `setPaused`, `botLog` (ring buffer 40 kejadian per sub-bot).
+- Jeda disimpan di `registry.json`, jadi sub-bot yang dijeda tidak ikut dipulihkan saat bot utama mulai dan dilewati watchdog.
+- Batas jumlah sub-bot + opsi pemulihan lewat `config.jadibot` (`max`, `autoRestore`, `restoreDelayMs`).
+- Perintah: `.jadibot kelola`, `.jadibot status`, `.jadibot jeda|lajut|restart|label|log <nomor>`; rincian `.infojadibot` kini menampilkan label, mode, dan error terakhir serta tombol aksi.
+- Web: `GET /api/jadibot` menyertakan `stats`, endpoint baru `POST /api/jadibot/:num/pause|resume|label` dan `GET /api/jadibot/:num/logs`; halaman `/jadibot` dirombak (kartu ringkasan, tabel lengkap, pencarian, aksi jeda/lanjut/restart/label/log, panel log).
+
+## Template siap pakai (76) + modul modern similarity/chokidar/Turso/better-sqlite3 (1 Jan 2027)
+
+**Template siap pakai.** Keluarga baru `siap-…` berisi 76 template yang langsung terpasang utuh (tema, bingkai, header, posisi teks, offer, susunan tombol), menutup seluruh kombinasi jenis pesan:
+
+- 9 jenis header (produk, gambar, video/GIF, dokumen, lokasi, legacy, offer, A2UI, tanpa header) × 8 cara memilih (daftar/tombol × isi di footer/body × mendatar/menurun × offer aktif/mati) = 72.
+- 4 jenis pesan tanpa header media: `siap-poll`, `siap-teks`, `siap-carousel`, `siap-rich`.
+- Total template 84 → **160**, semuanya unik (id, label ≤24 huruf, dan tanda tangan tampilan) dan sudah diuji terpasang + dipratinjau satu per satu.
+
+**Cara memakai.** `.setmenu template` → pilih kelompok → pilih template. `.setmenu siap` → pilih jenis pesan (menerima kunci maupun sebutan Indonesia: `dokumen`, `gambar`, `tanpa`) → pilih varian. Perintah mentah tetap jalan: `.setmenu paket siap-video-daftar-turun`.
+
+**Batas WhatsApp.** `ctx.pickList` kini memecah bagian yang lebih dari 10 baris menjadi `Judul 1`, `Judul 2`, … dan membatasi maksimal 10 bagian, jadi daftar panjang (160 template) tidak lagi ditolak WhatsApp. Daftar template dibuat bertingkat supaya tiap pesan tetap di bawah batas itu.
+
+**Modul modern.**
+
+- `similarity` (baru, v1.2.1) dipakai `src/helper/similarity.js` untuk skor Dice bigram, digabung dengan **Damerau-Levenshtein** baru sehingga huruf tertukar ikut tertangkap: `pign` → `ping` 75%, `tsikcer` → `sticker` 71%, `tebaklgu` → `tebaklagu` 89%. `.dym` memakai `best()` dari helper ini; tanpa paket, semuanya jatuh ke perhitungan bawaan.
+- `chokidar` (v4.0.3) melaporkan mode aktif (`watchMode`) lewat loader; `better-sqlite3` dan Turso (`@libsql/client`) kini punya `db.status()` dengan ping nyata ke Turso (`latencyMs`, `replica`, pesan galat).
+- Perintah baru `.modul` (alias `.modules`, `.deps`): status similarity, chokidar, driver SQLite, Turso, versi Node, plus tombol Cek Ulang & Menu.
+- Endpoint baru `GET /api/modules` dan kartu **Modul modern** di dashboard › Tampilan, plus kotak pencarian template (160 template bisa disaring).
+
+## Template menu "GIF Ikon" (video header + isi di footer + tombol ikon) (1 Jan 2027)
+
+Meniru pesan `relayMessage` contoh: `interactiveMessage` dengan `header.videoMessage` (gifPlayback), `body.text` = `"\u0000"`, seluruh isi menu di `footer`, lalu `nativeFlowMessage.buttons` = penanda kosong + dua `single_select` bertitel `"\u0000"` (ikon `DEFAULT` dan `REVIEW`) + `cta_url` tanpa teks (ikon `PROMOTION`), plus `messageParamsJson.limited_time_offer`.
+
+- **Template baru `gif-ikon`** (`src/ui/template-pack.js`): header video/GIF, `textIn: footer`, offer aktif, bingkai `welcome`, dan layout menu lengkap. Muncul otomatis di `.setmenu template` (84 template, semua unik) dan dashboard › Tampilan.
+- **Preset `gif.icon`** (`src/ui/menu-layout.js`): versi layout-nya, bisa dipakai langsung lewat `.setmenu gif.icon` atau disalin ke `app.config.menu.layout`.
+- **Tombol ikon**: `buttons[].icon` baru (DEFAULT/REVIEW/PROMOTION/DOCUMENT/PRODUCT/LIST). `text` kosong dikirim sebagai `"\u0000"` sehingga WhatsApp menampilkan ikon bawaan tanpa teks. CTA tanpa URL memakai `app.config.link` agar tombol tidak hilang.
+- **Font khusus baris daftar**: `layout.list.font` (mis. `sansitalic` → 𝘈𝘥𝘮𝘪𝘯). Hanya judul baris yang berubah, deskripsi tetap mengikuti font menu.
+- **Rakit menu**: dua pilihan baru, `ikonDaftar` (ikon tombol daftar) dan `hurufBaris` (huruf judul baris), tersimpan ke layout dan tampil di ringkasan rakit.
+- **Penanda mendatar tidak lagi hilang**: `styleButtons` mempertahankan `{ name: "" }` dari pemanggil walau tombolnya berisi `single_select` (sebelumnya penanda dibuang), dan tetap tidak menambah penanda pada daftar pilihan hasil pelipatan.
+- **Pratinjau dashboard** (`web/server/api.js`, `src/ui/menu.js`): paket berlayout dipratinjau memakai layout aslinya (header video, body kosong, teks di footer), dan tombol ikon tampil sebagai "Tombol ikon" alih-alih hilang.
+- **Template kustom** ikut menyimpan `menuLayout`, `gif`, dan `videoUrl`, jadi gaya ini bisa disimpan sendiri lewat `.setmenu paket simpan`.
+
+## Kartu rapi, tombol mendatar, pesan sistem in-app, input AI semua jenis pesan (1 Jan 2027)
+
+- **Tombol mendatar benar-benar mendatar** (`src/ui/button-look.js`, `src/ui/buttons.js`): penanda `{ name: "" }` kini selalu membawa `buttonParamsJson: "{}"` (sebelumnya dibuat tanpa params sehingga diabaikan WhatsApp dan tombol turun vertikal). 1 sampai 3 tombol balasan/CTA mendatar (termasuk tombol tunggal seperti *Menyerah*), 4+ tombol jadi satu daftar, daftar pilihan dan tombol in-app tidak diberi penanda. `{ name: '' }` dari plugin tetap dihormati walau tata letak global vertikal. `bottom_sheet` game tidak lagi memaksa daftar untuk 1 sampai 3 tombol.
+- **Pesan sistem pakai tombol in-app asli** (`src/ui/system-msg.js`): Khusus grup / owner / premium / admin / limit dan sejenisnya mengirim `inapp_signup` (params `{}`) lewat opsi `inapp`, bukan quick_reply `Daftar` yang terlipat jadi tombol biasa. Tombol kontekstual (Menu, Hubungi Owner, Cek Limit) mendatar di atasnya. Gagal terkirim: jatuh ke tombol biasa lalu teks polos.
+- **Kartu tidak lagi tampak dobel** (`src/client/serialize.js`): kartu bertombol tidak membawa blok kutipan "Anda · teks" di dalam kartu. Aktifkan lagi per pesan dengan `{ quote: true }` atau global lewat `app.config.cardQuote = true`.
+- **Input AI semua jenis pesan** (`src/ui/ai-input.js`, `ctx.input`): teks, caption media, isi pesan yang di-reply, gambar/video/audio/suara/stiker/dokumen, lokasi, kontak, polling, produk, acara. Untuk kategori AI, bila pengguna tidak mengetik prompt, caption (awalan perintah dibuang) atau isi pesan yang di-reply otomatis menjadi `ctx.query`. Plugin yang sudah punya teks ketikan tidak berubah. `ctx.input.download()` mengunduh media (pesan sendiri diutamakan, lalu pesan yang di-reply).
+
+## Dua pintu tampilan, rakit sampai akar, 83 template unik, kartu game/RPG bertema (31 Des 2026)
+
+- **`.setmenu` jadi dua pintu**: *Template menu* (satu ketuk, 83 tampilan) dan *Rakit menu* (atur sendiri sampai detail). Subperintah lama tetap jalan.
+- **Rakit menu sampai akar** (`src/ui/rakit.js`, 26 bagian): tema, bingkai pesan, huruf, gaya teks, header, jenis tombol, isi tombol, panel Menu, berlaku untuk, posisi teks, susunan, ikon, format, gaya daftar, sub-daftar, nav sub, kategori per bagian, maks tombol, badge, label offer, teks menu, dan kartu game/RPG. Satu sumber untuk bot (`.setmenu rakit`) dan dashboard (`/api/custom/compose`).
+- **22 bingkai pesan baru** (inspirasi desain menu SUKUNA_MD): crimson, oracle, glitch, runic, obsidian, vapor, mirage, eclipse, phantom, monolith, void, titanium, inferno, codex, onyx, kord, arcade, matrix, samurai, ghost, classy, freeway. Total 49 bingkai.
+- **22 template desain baru**, total 83 template; 83 kombinasi unik (tema + bingkai + header + mode + offer + set + sheet + posisi teks + susunan + gaya daftar), tidak ada yang kembar.
+- **Kartu Game/RPG bertema** (`src/ui/game-card.js`): 18 tema warna, 14 bingkai, 6 gaya, 5 pilihan huruf, lingkup (Game/RPG saja atau semua gambar HTML). Berlaku untuk semua kartu hasil API game/RPG lewat satu titik suntik `src/render/templates/gameui/skin.js`. Bingkai dipasang sebagai overlay di dalam body karena layanan gambar memotong elemen `position:fixed`.
+- **Perintah baru `.kartugame`** (alias `setkartu`, `karturpg`): pilih tema/bingkai/gaya/huruf/lingkup lewat tombol, dan `.kartugame uji` mengirim contoh kartu sungguhan.
+- **Dashboard**: kartu *Rakit menu sampai akar* (semua bagian + editor teks menu) dan *Kartu Game/RPG* dengan pratinjau iframe langsung, lewat endpoint baru `/api/custom/gamecard` dan `/api/custom/gamecard/preview`.
+- **Perbaikan**: `applyPack` tidak lagi menghapus tema/font per kategori (setelan pengguna tetap menang di menu kategori), dan ringkasan paket kini menampilkan bingkai + gaya daftar.
+
+## Rich tampil langsung, menu kategori ikut tema, gaya tembus ke rich, 61 template (31 Des 2026)
+
+- **Rich tampil langsung tanpa banner "WhatsApp tidak bisa memverifikasi... Unduh".** `richReport` (ping, sc, airich, runtime, rep, note, diary, q) sebelumnya memaksa `native:false` (jalur unified + botMetadata + edit susulan) yang memicu banner dan label "Diteruskan berkali-kali". Sekarang default native. Primitif lanjutan (HTML/tab HTML, grid, imagine, sumber, dll.) tetap membawa `unifiedResponse` sebagai wadah tetapi tanpa `botMetadata`/signature; hanya widget bloks yang memakai jalur lama (`_needsBloks`). `relayRichMessage` tidak lagi mengirim edit susulan untuk pesan tanpa `botMetadata` (diuji: 1 relay per pesan untuk tabel, HTML, dan tab HTML).
+- **`.minigame`**: tabel rich yang terpotong ("Baca selengkapnya") dihapus; daftar singkat + tombol pilih game tampil dalam satu pesan, dan `forwardingScore: 999` yang memunculkan "Diteruskan berkali-kali" dibuang.
+- **Menu per kategori mengikuti tema yang diset.** `resolveStyle` (ui/menu.js): tema kategori (Pengaturan › Tema per kategori) kini menang atas tema menu umum; sebelumnya `cfg.theme` selalu menimpa. Font per kategori (`categoryFonts`) juga ikut. Diuji: kategori bertema `neon` memakai kutipan « » dan judul ✦, kategori lain mengikuti tema menu `minimal`.
+- **Gaya penuh tembus ke rich.** Judul, paragraf, dan footer bubble rich (`AIRich` native di msg-builder dan `UnifiedRich._nativeContent`) memakai `styleOutgoing`, jadi bingkai tema + font dashboard berlaku di rich seperti di teks plugin. Tabel dan kode tidak diubah. Matikan per pesan dengan `{ noStyle: true }`.
+- **61 template** (dari 47): kawai-manis, kawai-poll, kawai-kartu, kawai-teks, cool-gelap, cool-video, cool-panel, cool-rich, retro-arcade, retro-teks, bisnis-katalog, bisnis-dokumen, zen-minimal, ocean-lokasi. Semua 61 diterapkan + dirender tanpa error, 61 kombinasi tema/bingkai/header/mode/offer unik. Dashboard membaca daftar paket dari loader sehingga paket baru langsung muncul.
+
 ## Template kustom penuh, gaya offer, fake quote kustom (31 Des 2026)
 
 - **Template menu bisa dibuat sendiri.** `src/ui/template-pack.js` sekarang menyimpan paket kustom di `app.db.custom.packs`: `savePack` (setelan tertentu), `saveCurrentPack` (menyimpan tampilan yang sedang aktif), `deletePack` (bawaan dilindungi, 403), `customPacks`, dan `allPacks` yang menggabungkan 47 template bawaan (× 72 bentuk) + milik sendiri. Resolusi `resolvePack`, `randomPack`, `.setmenu`, `.setmenu bentuk`, dan acak-semua otomatis ikut membaca template kustom.

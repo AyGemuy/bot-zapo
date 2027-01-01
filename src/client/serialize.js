@@ -3202,7 +3202,9 @@ async function smsg(sock, msg) {
         else btn.setImage(mediaTarget, options.mediaOpts ?? {});
       }
       // bottom_sheet dari plugin dihormati (daftar di dalam daftar) kecuali app.config.buttons.sheet === false
-      const keepSheet = app.config?.buttons?.sheet !== false && Boolean(options.params?.bottom_sheet);
+      // bottom_sheet dari game (Bantuan/Menyerah) hanya dipertahankan bila tombolnya banyak; 1–3 tombol tetap mendatar
+      const quickCount = (Array.isArray(buttons) ? buttons : []).filter(x => x && (x.name === "quick_reply" || x.name === undefined || Array.isArray(x))).length;
+      const keepSheet = app.config?.buttons?.sheet !== false && Boolean(options.params?.bottom_sheet) && quickCount > 3;
       if (options.params?.bottom_sheet && !keepSheet) {
         const { bottom_sheet: _bs, ...restParams } = options.params;
         options = { ...options, params: Object.keys(restParams).length ? restParams : undefined };
@@ -3231,10 +3233,14 @@ async function smsg(sock, msg) {
         mentionedJid: uniqueCtaMentions
       };
       btn.setContextInfo(ctaContextInfo);
-      const targetQuoted = cleanQuoted(options.quoted || (msg?.key ? msg : undefined), jid);
+      // Kartu bertombol tidak membawa blok kutipan "Anda · teks" (tampak dobel di dalam kartu).
+      // Aktifkan kembali per pesan dengan { quote: true } atau global lewat app.config.cardQuote = true.
+      const wantQuote = options.quote === true || app.config?.cardQuote === true;
+      const targetQuoted = wantQuote ? cleanQuoted(options.quoted || (msg?.key ? msg : undefined), jid) : undefined;
+      const { quote: _q, quoted: _qq, ...sendOpts } = options;
       return await btn.send(jid, {
-        quoted: targetQuoted,
-        ...options
+        ...(targetQuoted ? { quoted: targetQuoted } : {}),
+        ...sendOpts
       });
     } catch (err) {
       const errorMsg = String(err?.message ?? "").toLowerCase();
@@ -3574,10 +3580,29 @@ async function smsg(sock, msg) {
       description: String(r.description ?? "").slice(0, 72),
       id: String(r.id ?? r.title ?? "")
     });
-    let sections = Array.isArray(o.sections) && o.sections.length ? o.sections.map(sec => ({
-      title: String(sec.title ?? title).slice(0, 24),
-      rows: (sec.rows ?? []).slice(0, 100).map(mapRow)
-    })) : [];
+    // Batas WhatsApp: maksimal 10 bagian, 10 baris per bagian. Bagian yang lebih besar dipecah
+    // ("Judul 1", "Judul 2", …) supaya daftar panjang tetap terkirim, bukan ditolak.
+    const MAX_SEC = 10;
+    const MAX_ROWS = 10;
+    let sections = [];
+    if (Array.isArray(o.sections) && o.sections.length) {
+      for (const sec of o.sections) {
+        const all = (sec.rows ?? []).map(mapRow);
+        if (!all.length) continue;
+        const name = String(sec.title ?? title);
+        if (all.length <= MAX_ROWS) {
+          sections.push({ title: name.slice(0, 24), rows: all });
+          continue;
+        }
+        const parts = Math.ceil(all.length / MAX_ROWS);
+        for (let i = 0; i < parts; i++)
+          sections.push({ title: `${name.slice(0, 20)} ${i + 1}`.slice(0, 24), rows: all.slice(i * MAX_ROWS, (i + 1) * MAX_ROWS) });
+      }
+      if (sections.length > MAX_SEC) {
+        console.warn(`[pickList] ${sections.length} bagian melebihi batas WhatsApp (${MAX_SEC}); sisanya dipotong — pakai daftar bertingkat.`);
+        sections = sections.slice(0, MAX_SEC);
+      }
+    }
     if (!sections.length) {
       const list = (rows?.length ? rows : (o.rows ?? [])).slice(0, 100).map(mapRow);
       for (let i = 0; i < list.length; i += PER) {

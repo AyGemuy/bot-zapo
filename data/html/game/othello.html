@@ -1,0 +1,61 @@
+
+  <!DOCTYPE html>
+  <html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&family=Rajdhani:wght@700&display=swap');
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { width: 750px; height: 520px; background: #06090c; font-family: 'Plus Jakarta Sans', sans-serif; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+      .table-stage { width: 710px; height: 480px; background: radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.2) 0%, rgba(8, 12, 16, 0.98) 85%); border: 2px solid #1c2b26; border-radius: 20px; box-shadow: 0 25px 60px rgba(0,0,0,0.85); padding: 20px 24px; display: flex; flex-direction: column; justify-content: space-between; }
+      .top-row { display: flex; justify-content: space-between; align-items: center; }
+      .brand { display: flex; align-items: center; gap: 10px; }
+      .brand-icon { background: #10b981; color: #032314; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; }
+      .brand-text { color: #f8fafc; font-size: 18px; font-weight: 900; letter-spacing: 0.5px; }
+      .status-pill { border: 1px solid #10b981; color: #34d399; background: rgba(16, 185, 129, 0.1); padding: 4px 14px; border-radius: 20px; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+      .arena-box { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+      .player-podium { width: 140px; background: #0c1411; border: 2px solid #1b2e26; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+      .player-podium.active { border-color: #10b981; background: rgba(16, 185, 129, 0.1); box-shadow: 0 0 15px rgba(16, 185, 129, 0.3); }
+      .p-coin-sample { width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+      .p-coin-sample.black { background: radial-gradient(circle at 35% 35%, #334155 0%, #0f172a 70%, #020617 100%); border: 2px solid #475569; }
+      .p-coin-sample.white { background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f1f5f9 70%, #cbd5e1 100%); border: 2px solid #94a3b8; }
+      .p-name { font-size: 13px; font-weight: 800; color: #f8fafc; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+      .p-count { font-size: 16px; font-weight: 900; color: #10b981; }
+      .board-grid-wrapper { background: #064e3b; border: 6px solid #042f24; border-radius: 14px; padding: 8px; box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 10px 25px rgba(0,0,0,0.6); display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+      .cell { width: 52px; height: 52px; background: #047857; border: 1px solid #065f46; border-radius: 6px; display: flex; justify-content: center; align-items: center; position: relative; }
+      .piece { width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 4px 8px rgba(0,0,0,0.5); }
+      .black-piece { background: radial-gradient(circle at 35% 35%, #334155 0%, #0f172a 70%, #020617 100%); border: 1px solid #475569; }
+      .white-piece { background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f1f5f9 70%, #cbd5e1 100%); border: 1px solid #94a3b8; }
+      .hint-dot { width: 24px; height: 24px; background: rgba(255, 255, 255, 0.2); border: 1px dashed rgba(255, 255, 255, 0.5); border-radius: 50%; display: flex; justify-content: center; align-items: center; }
+      .hint-dot span { font-size: 8px; font-weight: 900; color: #ffffff; }
+      .footer-meta { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #162420; padding-top: 10px; color: #94a3b8; font-size: 12px; font-weight: 700; }
+      .footer-meta b { color: #10b981; }
+    </style>
+  </head>
+  <body>
+    <div class="table-stage">
+      <div class="top-row">
+        <div class="brand"><div class="brand-icon">⚪</div><div class="brand-text">OTHELLO <span>REVERSI</span></div></div>
+        <div class="status-pill">${statusText}</div>
+      </div>
+      <div class="arena-box">
+        <div class="player-podium ${game.turn === 1 ? "active" : ""}">
+          <div class="p-coin-sample black"></div>
+          <div class="p-name">${p1Name}</div>
+          <div class="p-count">${p1Count} KOIN</div>
+        </div>
+        <div class="board-grid-wrapper">${gridCells}</div>
+        <div class="player-podium ${game.turn === 2 ? "active" : ""}">
+          <div class="p-coin-sample white"></div>
+          <div class="p-name">${p2Name}</div>
+          <div class="p-count">${p2Count} KOIN</div>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <div>RULE : <b>JEPIT KOIN LAWAN UNTUK MEMBALIKKAN WARNA</b></div>
+        <div>TARUHAN : <b style="color: #22c55e;">Rp ${(game.bet ? game.bet * 2 : 0).toLocaleString()}</b></div>
+        <div>BOT : <b>${botName}</b></div>
+      </div>
+    </div>
+  </body>
+  </html>

@@ -162,14 +162,26 @@ function analyze(code) {
   const meta = lit(def) ?? {};
   const exec = def.properties.find(p => p.type === "Property" && src(p.key) === "execute")?.value;
   if (!exec?.body) return null;
-  const params = new Set([...(meta.required ?? []), ...(meta.optional ?? []), ...Object.keys(meta.options ?? {})]);
+  const params = new Set([
+    ...(meta.required ?? []),
+    ...(meta.optional ?? []),
+    ...Object.keys(meta.options ?? {})
+  ]);
+  // contoh pemakaian menyebut parameter yang dibaca lewat `...params` (tidak terlihat di daftar arg)
+  if (typeof meta.example === "string")
+    for (const [, k] of meta.example.matchAll(/[?&]([A-Za-z_][\w]*)=/g)) params.add(k);
   // execute({ req, res, prompt, ...rest }) → nama langsung + rest.<x>
   let rest = null;
   const arg = exec.params[0];
   if (arg?.type === "ObjectPattern")
     for (const p of arg.properties) {
       if (p.type === "RestElement") rest = src(p.argument);
-      else if (p.type === "Property" && p.key.type === "Identifier" && !["req", "res"].includes(p.key.name)) params.add(p.key.name);
+      else if (
+        p.type === "Property" &&
+        p.key.type === "Identifier" &&
+        !["req", "res"].includes(p.key.name)
+      )
+        params.add(p.key.name);
     }
   // alias: const params = req.method === "GET" ? req.query : req.body;  (juga `|| {}` / `?? {}`)
   const alias = new Set(rest ? [rest] : []);
@@ -204,16 +216,27 @@ function analyze(code) {
       for (const p of d.id.properties)
         if (p.type === "Property" && p.key.type === "Identifier") {
           params.add(p.key.name);
-          if (p.value.type === "Identifier" || (p.value.type === "AssignmentPattern" && false)) localFromReq.add(p.value.name);
+          if (p.value.type === "Identifier" || (p.value.type === "AssignmentPattern" && false))
+            localFromReq.add(p.value.name);
         }
     }
   });
   // wajib = pemeriksaan 400 di tingkat atas fungsi (bukan di dalam switch/case action tertentu)
-  const top = [...exec.body.body, ...exec.body.body.filter(x => x.type === "TryStatement").flatMap(x => x.block.body)];
+  const top = [
+    ...exec.body.body,
+    ...exec.body.body.filter(x => x.type === "TryStatement").flatMap(x => x.block.body)
+  ];
   for (const st of top) {
-    if (st.type !== "IfStatement" || !/status\(\s*400/.test(code.slice(st.consequent.start, st.consequent.end))) continue;
+    if (
+      st.type !== "IfStatement" ||
+      !/status\(\s*400/.test(code.slice(st.consequent.start, st.consequent.end))
+    )
+      continue;
     const terms = [];
-    const flat = n => (n.type === "LogicalExpression" && n.operator === "||" ? (flat(n.left), flat(n.right)) : terms.push(n));
+    const flat = n =>
+      n.type === "LogicalExpression" && n.operator === "||"
+        ? (flat(n.left), flat(n.right))
+        : terms.push(n);
     flat(st.test);
     for (const t of terms)
       if (t.type === "UnaryExpression" && t.operator === "!") {
@@ -227,10 +250,22 @@ function analyze(code) {
   return {
     meta,
     respKeys: responseKeys(ast, exec),
-    params: [...params, ...(Array.isArray(opt.targetAction) && !params.has("action") ? ["action"] : [])].filter(p => p && !(Array.isArray(opt.targetAction) && p === "targetAction") && (!["method", "req", "res", "path"].includes(p) || (meta.required ?? []).includes(p))),
+    params: [
+      ...params,
+      ...(Array.isArray(opt.targetAction) && !params.has("action") ? ["action"] : [])
+    ].filter(
+      p =>
+        p &&
+        !(Array.isArray(opt.targetAction) && p === "targetAction") &&
+        (!["method", "req", "res", "path"].includes(p) || (meta.required ?? []).includes(p))
+    ),
     required: [...new Set([...(meta.required ?? []), ...inferred])],
     options: opt,
-    actions: Array.isArray(opt.action) ? opt.action : Array.isArray(opt.targetAction) ? opt.targetAction : [],
+    actions: Array.isArray(opt.action)
+      ? opt.action
+      : Array.isArray(opt.targetAction)
+        ? opt.targetAction
+        : [],
     methods,
     auth: !!meta.auth
   };
@@ -270,7 +305,8 @@ for (const file of files()) {
   info.params.forEach(p => f.params.add(p));
   info.actions.forEach(a => f.actions.add(a));
   if (info.auth) f.auth = true;
-  for (const [k, v] of Object.entries(info.options)) if (Array.isArray(v)) f.options[k] = [...new Set([...(f.options[k] ?? []), ...v])];
+  for (const [k, v] of Object.entries(info.options))
+    if (Array.isArray(v)) f.options[k] = [...new Set([...(f.options[k] ?? []), ...v])];
   f.desc ||= info.meta.description;
   f.aliases = [...new Set([...(f.aliases ?? []), ...(info.meta.aliases ?? [])])];
   info.respKeys.forEach(k => (f.resp ??= new Set()).add(k));
@@ -288,8 +324,9 @@ const pluginSrc = fs.existsSync(pluginsArg)
         .map(e =>
           e.isDirectory()
             ? readAll(path.join(d, e.name))
-            : e.name.endsWith(".js") && !path.join(d, e.name).includes(`${path.sep}api${path.sep}`)
-              && !fs.readFileSync(path.join(d, e.name), "utf8").includes("@generated wudysoft-api")
+            : e.name.endsWith(".js") &&
+                !path.join(d, e.name).includes(`${path.sep}api${path.sep}`) &&
+                !fs.readFileSync(path.join(d, e.name), "utf8").includes("@generated wudysoft-api")
               ? fs.readFileSync(path.join(d, e.name), "utf8")
               : ""
         )

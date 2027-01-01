@@ -24,7 +24,27 @@ let BASE = BASES[0];
 const SKIP = /(otp|spam|sms|bomb|call|send|pay|top-?up|order|delete|remove|register|login|claim|webhook|mails?|report)/i;
 const SAMPLE = { url: "https://example.com", link: "https://example.com", imageurl: "https://picsum.photos/200", image: "https://picsum.photos/200", q: "halo", query: "halo", text: "halo", prompt: "halo" };
 
-const spec = JSON.parse(fs.readFileSync(path.join(ROOT, "src/api/api-spec.json"), "utf8"));
+// Spesifikasi diambil dari server (GET /api/routes) — tidak ada berkas api-spec.json manual.
+const spec = await (async () => {
+  const base = norm(process.env.WUDYSOFT_API || BASES[0]);
+  try {
+    const res = await fetch(`${base}/api/routes`);
+    const routes = await res.json();
+    const out = {};
+    for (const r of routes) {
+      const segs = String(r?.path ?? "").replace(/^\/api\/?/, "").split("/").filter(Boolean);
+      const m = /^v(\d+)$/i.exec(segs[segs.length - 1] ?? "");
+      const id = (m ? segs.slice(0, -1) : segs).join("/");
+      if (!id) continue;
+      const params = (r.params ?? []).map(x => x.name);
+      (out[id] ??= {})[m ? Number(m[1]) : 0] = { p: params, r: (r.params ?? []).filter(x => x.required).map(x => x.name) };
+    }
+    return out;
+  } catch (e) {
+    console.log(`spesifikasi tidak terbaca dari ${base}: ${e.message}`);
+    return {};
+  }
+})();
 const files = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith(".js") ? [path.join(dir, e.name)] : []));
 const used = new Map(); // id -> { files, versions }
 for (const f of files(PLUGINS)) {

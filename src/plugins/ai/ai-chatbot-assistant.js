@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/ai-chatbot-assistant
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/ai-chatbot-assistant","name":"ai-chatbot-assistant","params":["prompt","mode"],"required":["prompt"],"primary":"prompt","image":null,"title":"Ai Chatbot Assistant","kind":"data","resp":["status","error","result"],"defaults":{"mode":"chat"}};
+const API = {"id":"ai/ai-chatbot-assistant","name":"ai-chatbot-assistant","params":[],"required":[],"primary":null,"image":null,"title":"Ai Chatbot Assistant","kind":"data","resp":["status","error","result"]};
 
 export default {
   name: "ai-chatbot-assistant",

@@ -45,9 +45,23 @@ function cleanParams(json, look) {
   return JSON.stringify(p);
 }
 
+// Penanda mendatar WhatsApp: tombol pertama bernama kosong DENGAN buttonParamsJson "{}".
+// Tanpa params, penanda diabaikan dan semua tombol turun vertikal.
+const FLAT = () => ({ name: "", buttonParamsJson: "{}" });
+const isFlat = b => b && b.name === "";
+const isInApp = b => b?.name === "inapp_signup";
+
 function styleButtons(buttons = [], look = getLook()) {
-  const real = buttons.filter(b => b?.name).map(b => (look.labels === "bersih" ? { ...b, buttonParamsJson: cleanParams(b.buttonParamsJson, look) } : b));
-  return look.layout === "horizontal" && real.length && !String(real[0].buttonParamsJson ?? "").includes("has_multiple_buttons") && !(real.length === 1 && real[0].name === "inapp_signup") ? [{ name: "" }, ...real] : real; // tombol in-app sendirian: tanpa penanda kosong
+  const list = Array.isArray(buttons) ? buttons.filter(Boolean) : [];
+  const hasBlank = list.some(isFlat); // penanda dari pemanggil (mis. layout menu dengan daftar ikon) dihormati apa pun tata letaknya
+  const real = list.filter(b => b.name).map(b => (look.labels === "bersih" && !isInApp(b) ? { ...b, buttonParamsJson: cleanParams(b.buttonParamsJson, look) } : b));
+  if (!real.length) return real;
+  const onlyInApp = real.every(isInApp); // tombol in-app sendirian: tanpa penanda kosong
+  const multi = String(real[0].buttonParamsJson ?? "").includes("has_multiple_buttons");
+  const hasSelect = real.some(b => b.name === "single_select");
+  // 1–3 tombol biasa: penanda ditambahkan otomatis. Daftar pilihan tanpa penanda dari pemanggil tidak diberi penanda.
+  const flat = hasBlank || (look.layout === "horizontal" && !hasSelect && !multi);
+  return flat && !onlyInApp ? [FLAT(), ...real] : real;
 }
 
 registerButtonLook({ buttons: styleButtons, label: cleanLabel });

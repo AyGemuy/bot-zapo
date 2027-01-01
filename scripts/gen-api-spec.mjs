@@ -8,9 +8,20 @@ import path from "node:path";
 import * as acorn from "acorn";
 
 const [, , dirArg, outArg = "src/api/api-spec.json"] = process.argv;
-if (!dirArg) throw new Error("pemakaian: node scripts/gen-api-spec.mjs <folder pages/api> [keluaran]");
+if (!dirArg)
+  throw new Error("pemakaian: node scripts/gen-api-spec.mjs <folder pages/api> [keluaran]");
 const ROOT = path.resolve(dirArg);
-const SKIP = new Set(["auth", "stats", "avatar", "playground", "hook", "system", "general", "user", "top-up"]);
+const SKIP = new Set([
+  "auth",
+  "stats",
+  "avatar",
+  "playground",
+  "hook",
+  "system",
+  "general",
+  "user",
+  "top-up"
+]);
 const HIDDEN = new Set(["req", "res", "method"]);
 
 function* walk(node, stop) {
@@ -34,27 +45,37 @@ const literal = n => {
   if (n.type === "Literal") return n.value;
   if (n.type === "ArrayExpression") return n.elements.map(literal).filter(x => x !== undefined);
   if (n.type === "ObjectExpression")
-    return Object.fromEntries(n.properties.filter(p => p.type === "Property").map(p => [keyName(p), literal(p.value)]).filter(([, v]) => v !== undefined));
+    return Object.fromEntries(
+      n.properties
+        .filter(p => p.type === "Property")
+        .map(p => [keyName(p), literal(p.value)])
+        .filter(([, v]) => v !== undefined)
+    );
   return undefined;
 };
 const isReqBag = n =>
-  n?.type === "MemberExpression" && idName(n.object) === "req" && ["query", "body"].includes(idName(n.property));
+  n?.type === "MemberExpression" &&
+  idName(n.object) === "req" &&
+  ["query", "body"].includes(idName(n.property));
 /** Ekspresi yang nilainya seluruh query/body: req.query, params, a ? query : body, { ...req.body }, … */
 function isBag(n, bags) {
   if (!n) return false;
   if (isReqBag(n)) return true;
   if (n.type === "Identifier") return bags.has(n.name);
-  if (n.type === "ConditionalExpression") return isBag(n.consequent, bags) || isBag(n.alternate, bags);
+  if (n.type === "ConditionalExpression")
+    return isBag(n.consequent, bags) || isBag(n.alternate, bags);
   if (n.type === "LogicalExpression") return isBag(n.left, bags) || isBag(n.right, bags);
   if (n.type === "AssignmentExpression") return isBag(n.right, bags);
-  if (n.type === "ObjectExpression") return n.properties.some(p => p.type === "SpreadElement" && isBag(p.argument, bags));
+  if (n.type === "ObjectExpression")
+    return n.properties.some(p => p.type === "SpreadElement" && isBag(p.argument, bags));
   return false;
 }
 
 function findRoute(ast) {
   const decls = new Map();
   for (const st of ast.body)
-    if (st.type === "VariableDeclaration") for (const d of st.declarations) decls.set(idName(d.id), d.init);
+    if (st.type === "VariableDeclaration")
+      for (const d of st.declarations) decls.set(idName(d.id), d.init);
   for (const st of ast.body) {
     if (st.type !== "ExportDefaultDeclaration") continue;
     let d = st.declaration;
@@ -65,7 +86,10 @@ function findRoute(ast) {
     if (!exec?.body) return null;
     const meta = {};
     for (const p of d.properties)
-      if (p.type === "Property" && ["required", "optional", "options", "methods", "example", "auth"].includes(keyName(p)))
+      if (
+        p.type === "Property" &&
+        ["required", "optional", "options", "methods", "example", "auth"].includes(keyName(p))
+      )
         meta[keyName(p)] = literal(p.value);
     return { exec, meta };
   }
@@ -99,7 +123,8 @@ function inputs(exec) {
     if (n.type !== "VariableDeclarator" || !n.init) continue;
     if (idName(n.init) === "req" && n.id.type === "ObjectPattern") {
       // const { query, body } = req
-      for (const p of n.id.properties) if (["query", "body"].includes(keyName(p)) && idName(p.value)) bags.add(p.value.name);
+      for (const p of n.id.properties)
+        if (["query", "body"].includes(keyName(p)) && idName(p.value)) bags.add(p.value.name);
       continue;
     }
     if (!isBag(n.init, bags)) continue;
@@ -107,13 +132,18 @@ function inputs(exec) {
     else if (idName(n.id)) bags.add(n.id.name);
   }
   for (const n of nodes) {
-    if (n.type === "MemberExpression" && !n.computed && (isReqBag(n.object) || bags.has(idName(n.object)))) {
+    if (
+      n.type === "MemberExpression" &&
+      !n.computed &&
+      (isReqBag(n.object) || bags.has(idName(n.object)))
+    ) {
       const key = idName(n.property);
       if (key && !HIDDEN.has(key)) read.add(key);
     }
     // { ...params } / api.x(params) → parameter tambahan diteruskan
     if (n.type === "SpreadElement" && bags.has(idName(n.argument))) open = true;
-    if (n.type === "CallExpression" && n.arguments.some(a => bags.has(idName(a)) || isReqBag(a))) open = true;
+    if (n.type === "CallExpression" && n.arguments.some(a => bags.has(idName(a)) || isReqBag(a)))
+      open = true;
   }
   return { read, local, bags, defaults, open };
 }
@@ -121,20 +151,33 @@ function inputs(exec) {
 /** Nama parameter yang dirujuk sebuah ekspresi (variabel lokal / params.x / req.query.x). */
 function paramOf(n, info) {
   if (idName(n)) return info.local.get(n.name) ?? null;
-  if (n?.type === "MemberExpression" && !n.computed && (isReqBag(n.object) || info.bags.has(idName(n.object))))
+  if (
+    n?.type === "MemberExpression" &&
+    !n.computed &&
+    (isReqBag(n.object) || info.bags.has(idName(n.object)))
+  )
     return idName(n.property);
   return null;
 }
-const flat = (n, op) => (n.type === "LogicalExpression" && n.operator === op ? [...flat(n.left, op), ...flat(n.right, op)] : [n]);
+const flat = (n, op) =>
+  n.type === "LogicalExpression" && n.operator === op
+    ? [...flat(n.left, op), ...flat(n.right, op)]
+    : [n];
 const fails = node => {
   for (const x of walk(node))
-    if (x.type === "CallExpression" && idName(x.callee?.property) === "status" && x.arguments[0]?.value === 400) return true;
+    if (
+      x.type === "CallExpression" &&
+      idName(x.callee?.property) === "status" &&
+      x.arguments[0]?.value === 400
+    )
+      return true;
   return false;
 };
 /** Syarat `if (!a || !b) return 400` → wajib; `if (!a && !b)` → salah satu wajib. */
 function guard(st, info, need, anyOf) {
   if (st.type !== "IfStatement" || !fails(st.consequent)) return;
-  const neg = t => (t.type === "UnaryExpression" && t.operator === "!" ? paramOf(t.argument, info) : null);
+  const neg = t =>
+    t.type === "UnaryExpression" && t.operator === "!" ? paramOf(t.argument, info) : null;
   for (const term of flat(st.test, "||")) {
     const one = neg(term);
     if (one) need.add(one);
@@ -144,7 +187,14 @@ function guard(st, info, need, anyOf) {
     }
   }
 }
-const statements = list => list.flatMap(s => (s.type === "TryStatement" ? statements(s.block.body) : s.type === "BlockStatement" ? statements(s.body) : [s]));
+const statements = list =>
+  list.flatMap(s =>
+    s.type === "TryStatement"
+      ? statements(s.block.body)
+      : s.type === "BlockStatement"
+        ? statements(s.body)
+        : [s]
+  );
 
 function requirements(exec, meta, info) {
   const need = new Set();
@@ -180,15 +230,20 @@ function responses(ast, exec) {
   const methods = new Map();
   const funcs = new Map();
   for (const n of walk(ast)) {
-    if (n.type === "MethodDefinition" || (n.type === "Property" && n.method)) methods.set(idName(n.key), n.value);
+    if (n.type === "MethodDefinition" || (n.type === "Property" && n.method))
+      methods.set(idName(n.key), n.value);
     if (n.type === "FunctionDeclaration") funcs.set(n.id.name, n);
   }
   const keys = new Set();
   let binary = null;
   const isFn = n => /Function/.test(n.type);
-  const returnsOf = fn => [...walk(fn.body, isFn)].filter(n => n.type === "ReturnStatement" && n.argument).map(n => n.argument);
+  const returnsOf = fn =>
+    [...walk(fn.body, isFn)]
+      .filter(n => n.type === "ReturnStatement" && n.argument)
+      .map(n => n.argument);
   const lookup = (fn, name) => {
-    for (const n of walk(fn.body)) if (n.type === "VariableDeclarator" && idName(n.id) === name && n.init) return n.init;
+    for (const n of walk(fn.body))
+      if (n.type === "VariableDeclarator" && idName(n.id) === name && n.init) return n.init;
     return null;
   };
   const resolve = (node, scope, depth = 0) => {
@@ -208,7 +263,10 @@ function responses(ast, exec) {
       return;
     }
     if (node.type === "CallExpression") {
-      const fn = node.callee.type === "MemberExpression" ? methods.get(idName(node.callee.property)) : funcs.get(idName(node.callee));
+      const fn =
+        node.callee.type === "MemberExpression"
+          ? methods.get(idName(node.callee.property))
+          : funcs.get(idName(node.callee));
       if (fn?.body) for (const r of returnsOf(fn)) resolve(r, fn, depth + 1);
     }
   };
@@ -216,8 +274,15 @@ function responses(ast, exec) {
     if (n.type === "CallExpression" && n.callee.type === "MemberExpression") {
       const name = idName(n.callee.property);
       const target = n.callee.object;
-      const status = target.type === "CallExpression" && idName(target.callee.property) === "status" ? target.arguments[0]?.value : undefined;
-      if (name === "json" && (idName(target) === "res" || status !== undefined) && (status === undefined || (status >= 200 && status < 300)))
+      const status =
+        target.type === "CallExpression" && idName(target.callee.property) === "status"
+          ? target.arguments[0]?.value
+          : undefined;
+      if (
+        name === "json" &&
+        (idName(target) === "res" || status !== undefined) &&
+        (status === undefined || (status >= 200 && status < 300))
+      )
         resolve(n.arguments[0], exec);
       if (name === "setHeader" && /^content-type$/i.test(String(n.arguments[0]?.value ?? ""))) {
         const m = /^(image|video|audio)\//.exec(String(n.arguments[1]?.value ?? ""));
@@ -233,12 +298,19 @@ const out = {};
 let total = 0,
   failed = 0;
 for (const file of files(ROOT)) {
-  const rel = path.relative(ROOT, file).replace(/\\/g, "/").replace(/\.js$/, "").replace(/\/index$/, "");
+  const rel = path
+    .relative(ROOT, file)
+    .replace(/\\/g, "/")
+    .replace(/\.js$/, "")
+    .replace(/\/index$/, "");
   const parts = rel.split("/");
   if (parts.length < 2 || SKIP.has(parts[0]) || rel.includes("[")) continue;
   let route, ast;
   try {
-    ast = acorn.parse(fs.readFileSync(file, "utf8"), { ecmaVersion: "latest", sourceType: "module" });
+    ast = acorn.parse(fs.readFileSync(file, "utf8"), {
+      ecmaVersion: "latest",
+      sourceType: "module"
+    });
     route = findRoute(ast);
   } catch {
     failed++;
@@ -254,12 +326,25 @@ for (const file of files(ROOT)) {
   // nama metadata yang berbeda dari nama yang dibaca: userMessage → prompt
   const alias = {};
   for (const name of [...(route.meta.required ?? []), ...(route.meta.optional ?? [])])
-    if (typeof name === "string" && !info.read.has(name) && info.local.has(name)) alias[name] = info.local.get(name);
+    if (typeof name === "string" && !info.read.has(name) && info.local.has(name))
+      alias[name] = info.local.get(name);
   const versioned = /^(.*)\/v(\d+)$/.exec(rel);
   const id = versioned ? versioned[1] : rel;
   const ver = versioned ? Number(versioned[2]) : 0;
+  // parameter yang hanya muncul di contoh/opsi tetap dicatat (mis. url pada handler ber-action)
+  const shown = new Set();
+  if (typeof route.meta.example === "string")
+    for (const [, k] of route.meta.example.matchAll(/[?&]([A-Za-z_][\w]*)=/g)) shown.add(k);
+  for (const k of Object.keys(route.meta.options ?? {})) shown.add(k);
   const entry = {
-    p: [...info.read].filter(k => !["query", "body"].includes(k) || (route.meta.required ?? []).includes(k)),
+    p: [
+      ...new Set([
+        ...[...info.read].filter(
+          k => !["query", "body"].includes(k) || (route.meta.required ?? []).includes(k)
+        ),
+        ...shown
+      ])
+    ],
     ...(info.open ? { o: 1 } : {}),
     ...(need.length ? { r: need } : {}),
     ...(anyOf.length ? { any: anyOf } : {}),
@@ -272,4 +357,6 @@ for (const file of files(ROOT)) {
   total++;
 }
 fs.writeFileSync(outArg, JSON.stringify(out));
-console.log(`${Object.keys(out).length} endpoint, ${total} versi, ${failed} tidak terbaca → ${outArg}`);
+console.log(
+  `${Object.keys(out).length} endpoint, ${total} versi, ${failed} tidak terbaca → ${outArg}`
+);

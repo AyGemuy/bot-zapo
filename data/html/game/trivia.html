@@ -1,0 +1,194 @@
+
+  <!DOCTYPE html>
+  <html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&family=Rajdhani:wght@700&display=swap');
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        width: 750px;
+        height: 500px;
+        background: #080a12;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+      }
+      .stage {
+        width: 710px;
+        height: 460px;
+        background: radial-gradient(circle at 50% 10%, rgba(139, 92, 246, 0.22) 0%, rgba(11, 14, 24, 0.98) 85%);
+        border: 2px solid #282b42;
+        border-radius: 20px;
+        box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+        padding: 22px 26px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .top-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .brand-icon {
+        background: #8b5cf6;
+        color: #fff;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+      }
+      .brand-text {
+        color: #f8fafc;
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: 0.5px;
+      }
+      .status-pill {
+        border: 1px solid ${statusColor};
+        color: ${statusColor};
+        background: rgba(15, 23, 42, 0.8);
+        padding: 5px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+      }
+      .question-box {
+        background: #111526;
+        border: 1px solid #272d4d;
+        border-radius: 14px;
+        padding: 20px 22px;
+        box-shadow: inset 0 0 20px rgba(0,0,0,0.6);
+        text-align: center;
+      }
+      .topic-badge {
+        display: inline-block;
+        background: rgba(139, 92, 246, 0.2);
+        color: #c4b5fd;
+        border: 1px solid #8b5cf6;
+        font-size: 11px;
+        font-weight: 800;
+        padding: 3px 12px;
+        border-radius: 20px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+      .question-text {
+        color: #f1f5f9;
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 1.4;
+      }
+      .options-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 14px;
+      }
+      .opt-card {
+        height: 48px;
+        background: #121629;
+        border: 1px solid #242c4c;
+        border-radius: 10px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .opt-card.correct-slot {
+        background: rgba(16, 185, 129, 0.2);
+        border-color: #10b981;
+      }
+      .opt-letter {
+        width: 26px;
+        height: 26px;
+        background: #252d4e;
+        color: #a78bfa;
+        border-radius: 6px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 900;
+        font-size: 13px;
+      }
+      .opt-card.correct-slot .opt-letter {
+        background: #10b981;
+        color: #042416;
+      }
+      .opt-text {
+        flex: 1;
+        color: #e2e8f0;
+        font-size: 13px;
+        font-weight: 800;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .footer-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid #1f253d;
+        padding-top: 12px;
+        color: #94a3b8;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .footer-meta b {
+        color: #8b5cf6;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="top-row">
+        <div class="brand">
+          <div class="brand-icon">💡</div>
+          <div class="brand-text">TRIVIA <span>QUIZ</span></div>
+        </div>
+        <div class="status-pill">${statusLabel}</div>
+      </div>
+      <div class="question-box">
+        <div class="topic-badge">${topic || "GENERAL"} • SOAL ${qIndex} / ${totalQ}</div>
+        <div class="question-text">${q.question || "Pertanyaan Kuis"}</div>
+      </div>
+      <div class="options-grid">
+        <div class="opt-card ${isAnsA ? "correct-slot" : ""}">
+          <div class="opt-letter">A</div>
+          <div class="opt-text">${q.optionA || "-"}</div>
+        </div>
+        <div class="opt-card ${isAnsB ? "correct-slot" : ""}">
+          <div class="opt-letter">B</div>
+          <div class="opt-text">${q.optionB || "-"}</div>
+        </div>
+        <div class="opt-card ${isAnsC ? "correct-slot" : ""}">
+          <div class="opt-letter">C</div>
+          <div class="opt-text">${q.optionC || "-"}</div>
+        </div>
+        <div class="opt-card ${isAnsD ? "correct-slot" : ""}">
+          <div class="opt-letter">D</div>
+          <div class="opt-text">${q.optionD || "-"}</div>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <div>REWARD : <b>+Rp 2.500 | +100 EXP</b></div>
+        <div>TIMEOUT : <b>${QUESTION_TIMEOUT}s</b></div>
+        <div>SYSTEM : <b>${botName}</b></div>
+      </div>
+    </div>
+  </body>
+  </html>
+  

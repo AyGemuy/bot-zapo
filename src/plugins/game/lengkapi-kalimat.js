@@ -4,6 +4,7 @@ import { lastSent } from "@/core/scope.js";
 import { normalizeText, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
 import { wrongFeedback } from "@/ui/game-feedback.js";
+import { render as htmlFile } from "@data/html/index.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/game/lengkapi-kalimat`;
 function renderHtmlToImage(html) {
@@ -36,188 +37,7 @@ function buildLengkapiKalimatCanvasHtml(pertanyaan, displayClueOrWord, status = 
       return `<div class="tile-box ${isLetter ? "active" : ""}">${char}</div>`;
     })
     .join("");
-  return `
-  <!DOCTYPE html>
-  <html>
-  <head>
-    <meta charset="utf-8">
-    <style>
-      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&family=Rajdhani:wght@700&display=swap');
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      body {
-        width: 750px;
-        height: 480px;
-        background: #06090e;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        overflow: hidden;
-      }
-      .stage-card {
-        width: 710px;
-        height: 440px;
-        background: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.22) 0%, rgba(9, 14, 22, 0.98) 75%);
-        border: 2px solid #1f2c3f;
-        border-radius: 20px;
-        box-shadow: 0 25px 60px rgba(0,0,0,0.85);
-        padding: 24px 28px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-      }
-      .top-nav {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-      .brand-icon {
-        background: #06b6d4;
-        color: #03151e;
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 900;
-        font-size: 16px;
-      }
-      .brand-text {
-        color: #f8fafc;
-        font-size: 18px;
-        font-weight: 900;
-        letter-spacing: 0.5px;
-      }
-      .status-pill {
-        border: 1px solid ${statusColor};
-        color: ${statusColor};
-        background: rgba(15, 23, 42, 0.8);
-        padding: 5px 14px;
-        border-radius: 20px;
-        font-size: 12px;
-        font-weight: 800;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-      }
-      .sentence-board {
-        background: #0f1724;
-        border: 1px solid #1e2d42;
-        border-radius: 14px;
-        padding: 24px 26px;
-        box-shadow: inset 0 0 20px rgba(0,0,0,0.6);
-        position: relative;
-        text-align: center;
-      }
-      .board-tag {
-        position: absolute;
-        top: -12px;
-        left: 20px;
-        background: #06b6d4;
-        color: #051a24;
-        font-size: 11px;
-        font-weight: 900;
-        padding: 2px 10px;
-        border-radius: 4px;
-        letter-spacing: 1.5px;
-      }
-      .sentence-text {
-        font-size: 22px;
-        font-weight: 800;
-        color: #f1f5f9;
-        line-height: 1.5;
-      }
-      .highlight-slot {
-        display: inline-block;
-        padding: 2px 12px;
-        border-radius: 6px;
-        font-weight: 900;
-      }
-      .highlight-slot.pending {
-        background: rgba(6, 182, 212, 0.15);
-        color: #38bdf8;
-        border: 1px dashed #0ea5e9;
-      }
-      .highlight-slot.solved {
-        background: rgba(16, 185, 129, 0.2);
-        color: #34d399;
-        border: 1px solid #10b981;
-      }
-      .tiles-bay {
-        display: flex;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        padding: 8px 0;
-      }
-      .tile-box {
-        width: 38px;
-        height: 44px;
-        background: #121d2d;
-        border: 2px solid #22354e;
-        border-radius: 8px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        font-family: 'Rajdhani', sans-serif;
-        font-size: 24px;
-        font-weight: 700;
-        color: #64748b;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.4);
-      }
-      .tile-box.active {
-        background: #06b6d4;
-        border-color: #38bdf8;
-        color: #041620;
-      }
-      .space-box {
-        width: 14px;
-      }
-      .meta-footer {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        border-top: 1px solid #1a273a;
-        padding-top: 12px;
-        color: #94a3b8;
-        font-size: 13px;
-        font-weight: 700;
-      }
-      .meta-footer b {
-        color: #06b6d4;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="stage-card">
-      <div class="top-nav">
-        <div class="brand">
-          <div class="brand-icon">✏️</div>
-          <div class="brand-text">LENGKAPI <span>KALIMAT</span></div>
-        </div>
-        <div class="status-pill">${statusLabel}</div>
-      </div>
-      <div class="sentence-board">
-        <div class="board-tag">PERIBAHASA / KALIMAT</div>
-        <div class="sentence-text">"${sentenceDisplay}"</div>
-      </div>
-      <div class="tiles-bay">
-        ${tilesHtml}
-      </div>
-      <div class="meta-footer">
-        <div>REWARD : <b>+Rp 3.500 | +100 EXP</b></div>
-        <div>TIMEOUT : <b>120s</b></div>
-        <div>SYSTEM : <b>${botName}</b></div>
-      </div>
-    </div>
-  </body>
-  </html>
-  `;
+  return htmlFile("game/lengkapi-kalimat", { statusColor, statusLabel, sentenceDisplay, tilesHtml, botName });
 }
 
 function initDB(jid = null, name = "") {
@@ -388,6 +208,7 @@ export default {
   description:
     "Game melengkapi kalimat rumpang dan peribahasa dengan visual canvas realistis bertema Neoxr",
   category: "Game",
+  group: true,
   limit: true,
   example: "lengkapikalimat",
   async before({ msg, sock, ctx }) {

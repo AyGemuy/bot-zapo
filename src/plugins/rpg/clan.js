@@ -1,4 +1,5 @@
 import { renderHtml } from "@/render/index.js";
+import { render as htmlFile } from "@data/html/index.js";
 
 function initClanDB() {
   if (!app.db) app.db = {};
@@ -10,46 +11,7 @@ function generateClanHTML(clan) {
     .slice(0, 5)
     .map(m => `<span>• @${m.split("@")[0]}</span>`)
     .join("<br>");
-  return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { width: 960px; height: 540px; background: #0c080e; font-family: 'Segoe UI', sans-serif; color: #fff; display: flex; justify-content: center; align-items: center; }
-    .canvas { width: 960px; height: 540px; background: radial-gradient(circle at 50% 20%, #2b1130 0%, #130717 70%, #060208 100%); border: 8px solid #230d29; outline: 2px solid #b794f4; padding: 24px 32px; display: flex; flex-direction: column; justify-content: space-between; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid rgba(183, 148, 244, 0.4); padding-bottom: 12px; }
-    .title { font-size: 24px; font-weight: 900; color: #d6bcfa; letter-spacing: 2px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 16px 0; }
-    .panel { background: rgba(22, 10, 27, 0.85); border: 1.5px solid rgba(183, 148, 244, 0.3); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
-    .treasury { font-size: 26px; font-weight: 900; color: #ecc94b; }
-    .footer { background: rgba(0,0,0,0.7); border: 1px solid rgba(183, 148, 244, 0.3); border-radius: 10px; padding: 8px 16px; font-size: 12px; display: flex; justify-content: space-between; }
-  </style>
-</head>
-<body>
-  <div class="canvas">
-    <div class="header">
-      <div class="title">🏰 BENTENG KLAN: ${clan.name.toUpperCase()} 🏰</div>
-      <div style="font-weight: 800; color: #d6bcfa;">LEVEL BENTENG: ${clan.level}</div>
-    </div>
-    <div class="grid">
-      <div class="panel">
-        <span style="font-weight: 800; color: #b794f4;">KAS BENDARA KLAN</span>
-        <span class="treasury">🪙 Rp ${clan.treasury.toLocaleString("id-ID")}</span>
-        <span style="color: #a0aec0; font-size: 11px;">Semakin banyak donasi, level benteng akan naik dan melipatgandakan buff anggota.</span>
-      </div>
-      <div class="panel">
-        <span style="font-weight: 800; color: #b794f4;">ANGGOTA AKTIF (${clan.members.length}/10)</span>
-        <div style="font-size: 12px; color: #e2e8f0; line-height: 1.6;">${membersList}</div>
-      </div>
-    </div>
-    <div class="footer">
-      <span>Pemimpin: @${clan.leader.split("@")[0]}</span>
-      <span style="color: #b794f4; font-weight: 800;">BUFF KLAN: +${clan.level * 10}% EXP & GOLD DROP</span>
-    </div>
-  </div>
-</body>
-</html>`;
+  return htmlFile("rpg/clan", { clan, membersList });
 }
 function renderHtmlToImage(html) {
   return renderHtml(html);

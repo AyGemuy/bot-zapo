@@ -1,0 +1,41 @@
+
+  <!DOCTYPE html>
+  <html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Plus+Jakarta+Sans:wght@700;800;900&display=swap');
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { width: 750px; height: 520px; background: #050508; font-family: 'Share Tech Mono', monospace; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+      .arena-box { width: 710px; height: 480px; background: radial-gradient(circle at 50% 20%, rgba(236, 72, 153, 0.25) 0%, rgba(10, 5, 12, 0.98) 85%); border: 2px solid #3d1428; border-radius: 20px; box-shadow: 0 0 45px rgba(236, 72, 153, 0.2), inset 0 0 30px rgba(0,0,0,0.9); padding: 20px 24px; display: flex; flex-direction: column; justify-content: space-between; }
+      .header-row { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #4a1530; padding-bottom: 8px; }
+      .game-logo { color: #ec4899; font-size: 19px; font-weight: 900; letter-spacing: 2px; }
+      .status-pill { border: 1px solid #ec4899; color: #f472b6; background: rgba(236, 72, 153, 0.15); padding: 4px 14px; border-radius: 4px; font-size: 11px; letter-spacing: 1.5px; }
+      .bridge-container { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; overflow: hidden; }
+      .bridge-row { display: flex; align-items: center; gap: 12px; background: #0f0710; border: 1px solid #290d1c; border-radius: 8px; padding: 4px 14px; }
+      .bridge-row.active-step { border-color: #ec4899; background: rgba(236, 72, 153, 0.12); box-shadow: 0 0 12px rgba(236, 72, 153, 0.3); }
+      .step-num { width: 32px; color: #94a3b8; font-size: 12px; font-weight: 800; }
+      .glass-panel { flex: 1; height: 32px; border-radius: 6px; display: flex; justify-content: center; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+      .glass-panel.intact { background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35); color: #7dd3fc; }
+      .glass-panel.safe { background: rgba(34, 197, 94, 0.25); border: 1px solid #22c55e; color: #4ade80; box-shadow: 0 0 10px rgba(34, 197, 94, 0.4); }
+      .glass-panel.shattered { background: rgba(239, 68, 68, 0.3); border: 1px dashed #ef4444; color: #f87171; }
+      .bridge-divider { width: 14px; height: 2px; background: #3b1626; }
+      .footer-hud { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #3d1428; padding-top: 8px; color: #9d4d73; font-size: 11px; }
+      .footer-hud b { color: #ec4899; }
+    </style>
+  </head>
+  <body>
+    <div class="arena-box">
+      <div class="header-row">
+        <div class="game-logo">🦑 SQUID GAME: GLASS BRIDGE</div>
+        <div class="status-pill">${statusText}</div>
+      </div>
+      <div class="bridge-container">${bridgeRows}</div>
+      <div class="footer-hud">
+        <div>PELARI AKTIF : <b>${activePlayer.name} (#${game.activePlayerIndex + 1})</b></div>
+        <div>PESERTA HIDUP : <b>${aliveCount} / ${totalPlayers}</b></div>
+        <div>POT HADIAH : <b style="color: #22c55e;">Rp ${(game.bet ? game.bet * totalPlayers : 5e4).toLocaleString()}</b></div>
+      </div>
+    </div>
+  </body>
+  </html>

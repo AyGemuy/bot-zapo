@@ -1,4 +1,5 @@
-// Widget Bloks / A2UI (im_a2ui): kartu portofolio — kolom, teks, gambar, kartu — dikirim sebagai interactiveMessage.bloksWidget.
+// Widget Bloks / A2UI (im_a2ui): contoh lengkap komponen katalog — teks, gambar, progres, pilihan, tab, tombol.
+// Builder A2UI-nya sama dengan .builder a2ui; di sini bentuk ringkas untuk uji cepat.
 import { sendA2UIWidget } from "@/ui/a2ui.js";
 
 export default {
@@ -12,14 +13,18 @@ export default {
       .split("|")
       .map(s => s.trim());
     const ui = ctx.a2ui();
-    const h = ui.text(title, { variant: "h1" });
-    const t = ui.text(text, { variant: "body" });
-    const c1 = ui.text("Fitur: poll • quiz • sticker pack • rich • widget", { variant: "caption" });
-    const col = ui.column([t, c1]);
-    const card = ui.card(col);
-    ui.root([h, card]);
+    const head = ui.text(title, { variant: "title" });
+    const body = ui.text(text, { variant: "body" });
+    const bar = ui.progressBar(60);
+    const pick = ui.choicePicker("Pilih", [
+      { label: "Menu", value: "menu" },
+      { label: "Semua fitur", value: "allmenu" }
+    ]);
+    const card = ui.card(ui.column([body, bar, pick]));
+    ui.root([head, card]);
     await sendA2UIWidget(sock, ctx.chat, {
       a2ui: ui,
+      bodyText: "",
       footer: app.config?.footer || "",
       buttons: [
         {

@@ -4,6 +4,7 @@ import { lastSent } from "@/core/scope.js";
 import { normalizeText, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
 import { wrongFeedback } from "@/ui/game-feedback.js";
+import { render as htmlFile } from "@data/html/index.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/game/cak-lontong`;
 function renderHtmlToImage(html) {
@@ -23,183 +24,7 @@ function buildCaklontong(soal, displayClueOrAnswer, status = "QUESTION", deskrip
       return `<div class="letter-box ${char !== "•" ? "active" : ""}">${char}</div>`;
     })
     .join("");
-  return `
-  <!DOCTYPE html>
-  <html>
-  <head>
-    <meta charset="utf-8">
-    <style>
-      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&family=Rajdhani:wght@700&display=swap');
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      body {
-        width: 750px;
-        height: 480px;
-        background: #090b10;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        overflow: hidden;
-      }
-      .stage-card {
-        position: relative;
-        width: 710px;
-        height: 440px;
-        background: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.22) 0%, rgba(12, 15, 23, 0.98) 75%);
-        border: 2px solid #232b3e;
-        border-radius: 20px;
-        box-shadow: 0 25px 60px rgba(0,0,0,0.85);
-        padding: 24px 28px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-      }
-      .top-nav {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-      .brand-title {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-      .badge-icon {
-        width: 32px;
-        height: 32px;
-        background: #f59e0b;
-        color: #000;
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 900;
-        font-size: 18px;
-      }
-      .brand-text {
-        color: #f8fafc;
-        font-size: 18px;
-        font-weight: 900;
-        letter-spacing: 1px;
-      }
-      .status-pill {
-        background: rgba(245, 158, 11, 0.15);
-        border: 1px solid ${statusColor};
-        color: ${statusColor};
-        padding: 6px 14px;
-        border-radius: 20px;
-        font-size: 12px;
-        font-weight: 800;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-      }
-      .question-board {
-        background: #111522;
-        border: 1px solid #283248;
-        border-radius: 14px;
-        padding: 22px 24px;
-        box-shadow: inset 0 0 20px rgba(0,0,0,0.6);
-        position: relative;
-      }
-      .quote-mark {
-        position: absolute;
-        top: -12px;
-        left: 20px;
-        background: #f59e0b;
-        color: #0b0f19;
-        font-size: 11px;
-        font-weight: 900;
-        padding: 2px 10px;
-        border-radius: 4px;
-        letter-spacing: 1.5px;
-      }
-      .question-text {
-        font-size: 22px;
-        font-weight: 800;
-        color: #f1f5f9;
-        line-height: 1.45;
-        text-align: center;
-      }
-      .reason-box {
-        margin-top: 10px;
-        font-size: 14px;
-        color: #38bdf8;
-        text-align: center;
-        font-weight: 700;
-        font-style: italic;
-      }
-      .letters-bay {
-        display: flex;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        padding: 10px 0;
-      }
-      .letter-box {
-        width: 36px;
-        height: 44px;
-        background: #161b2a;
-        border: 2px solid #2f3b54;
-        border-radius: 8px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        font-family: 'Rajdhani', sans-serif;
-        font-size: 24px;
-        font-weight: 700;
-        color: #64748b;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.4);
-      }
-      .letter-box.active {
-        background: #f59e0b;
-        border-color: #fbbf24;
-        color: #090d16;
-        text-shadow: none;
-      }
-      .space-box {
-        width: 16px;
-      }
-      .meta-footer {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        border-top: 1px solid #1f2738;
-        padding-top: 12px;
-        color: #94a3b8;
-        font-size: 13px;
-        font-weight: 700;
-      }
-      .meta-footer b {
-        color: #f59e0b;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="stage-card">
-      <div class="top-nav">
-        <div class="brand-title">
-          <div class="badge-icon">?</div>
-          <div class="brand-text">CAK LONTONG <span>ARENA</span></div>
-        </div>
-        <div class="status-pill">${statusLabel}</div>
-      </div>
-      <div class="question-board">
-        <div class="quote-mark">PERTANYAAN</div>
-        <div class="question-text">${soal}</div>
-        ${deskripsi ? `<div class="reason-box">"${deskripsi}"</div>` : ""}
-      </div>
-      <div class="letters-bay">
-        ${boxesHtml}
-      </div>
-      <div class="meta-footer">
-        <div>REWARD : <b>+Rp 4.000 | +120 EXP</b></div>
-        <div>TIMEOUT : <b>120s</b></div>
-        <div>BOT : <b>${botName}</b></div>
-      </div>
-    </div>
-  </body>
-  </html>
-  `;
+  return htmlFile("game/cak-lontong", { statusColor, statusLabel, soal, deskripsi, boxesHtml, botName });
 }
 
 function initDB(jid = null, name = "") {
@@ -370,6 +195,7 @@ export default {
   description:
     "Game teka-teki logika nyeleneh ala Cak Lontong dengan canvas realistis bertema Neoxr",
   category: "Game",
+  group: true,
   limit: true,
   example: "caklontong",
   async before({ msg, sock, ctx }) {

@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/apero (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/apero","name":"apero","params":["action","prompt","mode"],"required":["action","prompt"],"actions":["generate","styles"],"options":{"action":["generate","styles"]},"primary":"prompt","image":null,"title":"Apero","resp":["action","status"],"defaults":{"action":"generate","mode":"texttoimage"}};
+const API = {"id":"ai/apero","name":"apero","params":["action"],"required":["action"],"actions":["generate","styles"],"options":{"action":["generate","styles"]},"primary":null,"image":null,"title":"Apero","resp":["action","status"]};
 
 export default {
   name: "apero",

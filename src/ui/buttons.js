@@ -284,15 +284,19 @@ function tidyButtons(list = [], { fold: doFold = true, mode } = {}) {
   });
   const bcfg = (typeof app !== "undefined" && app?.config?.buttons) || {};
   // mode eksplisit menang; selain itu pilihan lebih dari `listAfter` tombol dilipat jadi satu daftar single_select
-  const after = Number(bcfg.listAfter ?? 2);
+  const after = Number(bcfg.listAfter ?? 3); // 1–3 tombol balasan tetap tombol mendatar; lebih dari itu jadi satu daftar
   const foldQuick = mode ? mode === "list" : bcfg.mode === "list" || (after > 0 && items.filter(x => x.kind === "quick").length > after);
   const finish = arr => {
     const out = arr.sort((a, b) => a.i - b.i);
     const real = out.length;
     // penanda { name: "" } = susunan mendatar otomatis (dipertahankan bila ada; ditambahkan untuk 2–3 tombol)
-    let b = blank;
-    if (!b && bcfg.horizontal !== false && real >= 2 && real <= 3) b = { n: { name: "" }, kind: "blank", i: -1 };
     const mapped = out.map(x => (x.kind === "raw" ? (x.n.raw ?? x.n) : x.p ? mk(x.n.name, x.p) : x.n));
+    // hitung hanya tombol yang benar-benar tampil sebagai tombol (bukan daftar pilihan / in-app)
+    const flatCount = mapped.filter(x => x?.name && x.name !== "single_select" && x.name !== "inapp_signup").length;
+    const hasSelect = mapped.some(x => x?.name === "single_select");
+    let b = blank;
+    // 1–3 tombol: susunan mendatar (termasuk tombol tunggal seperti "Menyerah"); daftar pilihan tidak diberi penanda
+    if (!b && bcfg.horizontal !== false && flatCount >= 1 && flatCount <= 3 && !hasSelect) b = { n: { name: "" }, kind: "blank", i: -1 };
     return b ? [{ name: "", buttonParamsJson: "{}" }, ...mapped] : mapped;
   };
   const quick = items.filter(x => x.kind === "quick");

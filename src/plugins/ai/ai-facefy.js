@@ -1,7 +1,7 @@
 // @generated wudysoft-api — /api/ai/ai-facefy (bentuk hasil belum dikenali: dirender otomatis)
 import { callApi } from "@/api/wudysoft.js";
 
-const API = {"id":"ai/ai-facefy","name":"ai-facefy","params":["prompt","type"],"required":["prompt"],"primary":"prompt","image":null,"title":"Ai Facefy","kind":"text","resp":["success","message","availableTypes","config"],"defaults":{"type":"flux-schnell"}};
+const API = {"id":"ai/ai-facefy","name":"ai-facefy","params":[],"required":[],"primary":null,"image":null,"title":"Ai Facefy","kind":"text","resp":["success","message","availableTypes","config"]};
 
 export default {
   name: "ai-facefy",

@@ -3568,3 +3568,25 @@ button:has(> .mut) {
 .tcard[hidden] { display: none; }
 details.adv > summary { cursor: pointer; padding: 12px 4px; font-weight: 600; }
 details.adv[open] > summary { margin-bottom: 8px; }
+
+/* ---- status modul (kartu Tampilan) + pencarian template ---- */
+.pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.pill.ok {
+  background: color-mix(in srgb, #22c55e 24%, transparent);
+  color: #22c55e;
+}
+#pkSearch {
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}

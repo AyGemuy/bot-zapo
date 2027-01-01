@@ -1,6 +1,7 @@
 import chalk from "chalk";
 
 import { sameUser } from "@/client/wa/index.js";
+import * as protect from "@/core/protect.js";
 
 export default {
   name: "antiimage",
@@ -13,7 +14,7 @@ export default {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;
       const groupData = app.db?.group?.[ctx.chat] || {};
-      const isAntiImage = groupData?.antiimage === true || app.config?.antiimage === true;
+      const isAntiImage = protect.settings(groupData, app.config).antiimage;
       if (!isAntiImage) return;
       const rawMsgObj = msg?.message || ctx.rawMessage || {};
       const innerMessage =

@@ -9,6 +9,8 @@ export default {
   aliases: ["ht", "h", "totag", "tagall"],
   description: "Tag seluruh anggota grup (teks, foto, video, VN, stiker, dokumen, polling, dll.)",
   category: "Group",
+  group: true,
+  admin: true,
   example: ".hidetag Pengumuman  |  reply pesan apa pun + .totag  |  .tagall Kumpul",
   async execute({ sock, ctx, msg, isOwner }) {
     if (!ctx.isGroup) return ctx.msg("group");

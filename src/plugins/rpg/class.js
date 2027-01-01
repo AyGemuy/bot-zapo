@@ -1,4 +1,5 @@
 import { renderHtml } from "@/render/index.js";
+import { render as htmlFile } from "@data/html/index.js";
 const CLASSES = {
   warrior: {
     name: "Berserker Warrior",
@@ -63,43 +64,7 @@ function generateClassHTML(data) {
       </div>
     `;
   }
-  return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { width: 960px; height: 540px; background: #08090e; font-family: 'Segoe UI', Tahoma, sans-serif; color: #fff; display: flex; justify-content: center; align-items: center; }
-    .canvas { width: 960px; height: 540px; background: radial-gradient(circle at 50% 20%, #171c2b 0%, #090c13 70%, #040508 100%); border: 8px solid #1a233a; outline: 2px solid #4299e1; padding: 24px 30px; display: flex; flex-direction: column; justify-content: space-between; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid rgba(66, 153, 225, 0.4); padding-bottom: 12px; }
-    .title { font-size: 24px; font-weight: 900; color: #63b3ed; letter-spacing: 2px; }
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 12px 0; }
-    .class-card { background: rgba(18, 24, 38, 0.85); border: 1.5px solid rgba(66, 153, 225, 0.3); border-radius: 14px; padding: 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; position: relative; }
-    .class-card.selected { border-color: #ecc94b; box-shadow: 0 0 20px rgba(236, 201, 75, 0.4); }
-    .class-badge { font-size: 9px; font-weight: 900; background: #2b6cb0; padding: 2px 8px; border-radius: 8px; }
-    .class-card.selected .class-badge { background: #d69e2e; color: #000; }
-    .class-icon { font-size: 38px; margin: 2px 0; }
-    .class-name { font-size: 13px; font-weight: 900; color: #fff; }
-    .class-desc { font-size: 10px; color: #a0aec0; height: 32px; }
-    .stat-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 9px; font-weight: 800; color: #bee3f8; width: 100%; }
-    .skill-tag { background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 4px; font-size: 9px; font-weight: 700; color: #ecc94b; width: 100%; margin-top: 4px; }
-    .footer { background: rgba(0,0,0,0.7); border: 1px solid rgba(66, 153, 225, 0.3); border-radius: 10px; padding: 8px 16px; font-size: 12px; display: flex; justify-content: space-between; }
-  </style>
-</head>
-<body>
-  <div class="canvas">
-    <div class="header">
-      <div class="title">⚔️ AWAKENING CLASS HALL ⚔️</div>
-      <div style="font-weight: 800; color: #bee3f8;">HERO: ${playerName}</div>
-    </div>
-    <div class="grid">${cardsHTML}</div>
-    <div class="footer">
-      <span>Ganti job class membutuhkan biaya <b>Rp 100.000</b>.</span>
-      <span style="color: #63b3ed; font-weight: 800;">STATUS PASIF PERMANEN</span>
-    </div>
-  </div>
-</body>
-</html>`;
+  return htmlFile("rpg/class", { playerName, cardsHTML });
 }
 function renderHtmlToImage(html) {
   return renderHtml(html);

@@ -2,6 +2,7 @@ import axios from "axios";
 
 import { parseFlags, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
+import { render as htmlFile } from "@data/html/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/lyrics/v13`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -59,116 +60,7 @@ function genLyricsHtml(song, lyricsText) {
       return line.trim() ? `<div class="line">${line}</div>` : `<div class="spacer"></div>`;
     })
     .join("");
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #0f0f13;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      display: flex;
-      justify-content: center;
-      padding: 40px;
-    }
-    .canvas-card {
-      width: 720px;
-      background: linear-gradient(145deg, #181924, #0d0e14);
-      border-radius: 28px;
-      padding: 40px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 30px 60px rgba(0,0,0,0.6);
-      color: #ffffff;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 22px;
-      border-bottom: 1px solid rgba(255,255,255,0.08);
-      padding-bottom: 28px;
-      margin-bottom: 30px;
-    }
-    .cover-art {
-      width: 100px;
-      height: 100px;
-      border-radius: 18px;
-      object-fit: cover;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-    }
-    .meta { flex: 1; }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      color: #ffde59;
-      text-transform: uppercase;
-      margin-bottom: 6px;
-    }
-    .title {
-      font-size: 26px;
-      font-weight: 800;
-      line-height: 1.25;
-      color: #ffffff;
-      margin-bottom: 6px;
-    }
-    .artist {
-      font-size: 17px;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.65);
-    }
-    .lyrics-container {
-      font-size: 18px;
-      line-height: 1.65;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.88);
-    }
-    .line { margin-bottom: 4px; }
-    .spacer { height: 16px; }
-    .section-tag {
-      font-size: 14px;
-      font-weight: 700;
-      color: #ffde59;
-      margin-top: 20px;
-      margin-bottom: 8px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-    .footer {
-      margin-top: 35px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.35);
-      border-top: 1px solid rgba(255,255,255,0.06);
-      padding-top: 20px;
-      font-weight: 600;
-    }
-  </style>
-</head>
-<body>
-  <div class="canvas-card">
-    <div class="header">
-      <img class="cover-art" src="${coverUrl}">
-      <div class="meta">
-        <span class="badge">Genius Official Lyrics</span>
-        <div class="title">${title}</div>
-        <div class="artist">${artist}</div>
-      </div>
-    </div>
-    <div class="lyrics-container">
-      ${formattedLyrics}
-    </div>
-    <div class="footer">
-      <span>bot-zapo Engine • Genius Media Canvas</span>
-      <span>Verified Music Archive</span>
-    </div>
-  </div>
-</body>
-</html>`;
+  return htmlFile("search/lyrics", { coverUrl, title, artist, formattedLyrics });
 }
 async function requestLyrics(params = {}) {
   const { data } = await axios.get(API_URL, {

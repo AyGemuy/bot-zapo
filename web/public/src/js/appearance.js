@@ -1183,6 +1183,152 @@ function bindOffer() {
 
 /* ---------- Template kustom (simpan tampilan sekarang) ---------- */
 let PK = null;
+let MD = null;
+
+/** Kartu status modul modern: similarity, chokidar, SQLite/better-sqlite3, Turso. */
+function modCard() {
+  const m = MD;
+  const ok = b => (b ? '<span class="pill ok">aktif</span>' : '<span class="pill">tidak ada</span>');
+  const rows = !m
+    ? '<div class="mut small">Memuat status modul…</div>'
+    : [
+        ["similarity", `${ok(m.similarity.installed)} <span class="mut small">${m.similarity.installed ? `v${m.similarity.version} · skor ${m.similarity.provider === "similarity" ? "Dice + Damerau" : "Damerau"}` : "pakai Damerau bawaan"}</span>`],
+        ["chokidar", `${ok(m.chokidar.installed)} <span class="mut small">${m.chokidar.installed ? `v${m.chokidar.version} · ${esc(m.chokidar.watchMode)}` : "pakai fs.watch"}</span>`],
+        ["better-sqlite3", `<span class="pill ok">${esc(m.sqlite.driver)}</span> <span class="mut small">${Number(m.sqlite.rows).toLocaleString("id-ID")} baris${m.sqlite.dirty ? " · belum tersinkron" : ""}</span>`],
+        ["Turso", `${ok(m.turso.configured && m.turso.ok)} <span class="mut small">${m.turso.configured ? (m.turso.ok ? `tersambung · ${m.turso.latencyMs} ms${m.turso.replica ? " · replica" : ""}` : `gagal: ${esc(m.turso.error || "-")}`) : "belum diatur, pakai SQLite lokal"}</span>`],
+        ["Template menu", `<span class="pill ok">${m.templates.total}</span> <span class="mut small">${m.templates.ready} siap pakai</span>`]
+      ]
+        .map(([k, v]) => `<div class="row" style="gap:10px;justify-content:space-between"><b>${k}</b><span style="text-align:right">${v}</span></div>`)
+        .join("");
+  return kc({
+    i: "cpu",
+    t: "Modul modern",
+    s: "Pustaka yang dipakai bot saat ini, sama dengan .modul di chat",
+    id: "modCard",
+    actions: `<button class="btn sm" id="modRefresh">Cek ulang</button>`,
+    body: `<div class="stack" style="gap:8px">${rows}</div>
+      <div class="mut small" style="margin-top:8px">Node ${esc(m?.node || "-")} · ${esc(m?.platform || "-")}</div>`
+  });
+}
+
+let AS = null;
+
+/** Kartu sinkron API otomatis: spesifikasi dibaca dari server, tanpa berkas data manual. */
+function apiSyncCard() {
+  const a = AS;
+  const d = a?.spec;
+  const l = a?.learn;
+  const ok = b => (b ? '<span class="pill ok">ya</span>' : '<span class="pill">belum</span>');
+  const umur = m => (m == null ? "belum pernah" : m < 90 ? `${m} menit lalu` : `${Math.round(m / 60)} jam lalu`);
+  const rows = !a
+    ? '<div class="mut small">Memuat status sinkron API…</div>'
+    : [
+        ["Sumber", `<span class="mut small">${esc(d.base || "-")}</span>`],
+        ["Rute server", `<span class="pill ok">${Number(d.routes).toLocaleString("id-ID")}</span> <span class="mut small">${Number(d.families).toLocaleString("id-ID")} keluarga · ${Number(d.versions).toLocaleString("id-ID")} versi</span>`],
+        ["Diperbarui", `<span class="mut small">${esc(umur(d.ageMinutes))}${d.refreshing ? " · sedang menyegarkan" : ""}</span>`],
+        ["Versi menjawab", `<span class="pill ok">${Number(l?.ok || 0)}</span> <span class="mut small">${Number(l?.dead || 0)} versi mati · ${Number(l?.params || 0)} param dipelajari</span>`],
+        ["Obrolan AI", `<span class="pill ok">${Number(l?.chats || 0)}</span> <span class="mut small">dikenali otomatis dari plugin</span>`],
+        ["Berkas manual", `${ok(false)} <span class="mut small">api-spec.json & chat-specs.json tidak dipakai lagi</span>`]
+      ]
+        .map(([k, v]) => `<div class="row" style="gap:10px;justify-content:space-between"><b>${k}</b><span style="text-align:right">${v}</span></div>`)
+        .join("");
+  return kc({
+    i: "refresh",
+    t: "Sinkron API otomatis",
+    s: "Spesifikasi endpoint dibaca dari server saat bot jalan, lalu versi yang hidup dipelajari dari panggilan sungguhan",
+    id: "asCard",
+    actions: `<button class="btn sm" id="asRefresh">Segarkan sekarang</button>`,
+    body: `<div class="stack" style="gap:8px">${rows}</div>
+      <div class="mut small" style="margin-top:8px">Di chat: .apisync status · .apisync cari &lt;kata&gt; · .apisync segarkan</div>`
+  });
+}
+
+let HT = null;
+
+/** Kartu tampilan HTML: semua berkas di data/html/ (kartu rich, papan game, kartu RPG). */
+function htmlCard() {
+  const h = HT;
+  const rows = !h
+    ? '<div class="mut small">Memuat daftar HTML…</div>'
+    : h.folders
+        .map(
+          f =>
+            `<div class="row" style="gap:10px;justify-content:space-between"><b>${esc(f.folder)}</b><span class="mut small">${f.files} berkas · ${(f.bytes / 1024).toFixed(1)} KB</span></div>`
+        )
+        .join("");
+  const list = !h
+    ? ""
+    : h.files
+        .map(
+          f =>
+            `<div class="row" data-htrow="${esc(f.name.toLowerCase())}" style="gap:8px;justify-content:space-between"><span><b>${esc(f.name)}</b> <span class="mut small">· ${(f.bytes / 1024).toFixed(1)} KB · ${f.mode === "js" ? "template JS" : "mustache"}</span></span><button class="btn sm" data-htopen="${esc(f.name)}">Edit</button></div>`
+        )
+        .join("");
+  return kc({
+    i: "code",
+    t: "Tampilan HTML",
+    s: "Kartu rich, papan game, dan kartu RPG tersimpan sebagai berkas di data/html/ — bisa diedit langsung dari sini",
+    id: "htCard",
+    actions: `<button class="btn sm" id="htReload">Muat ulang</button>`,
+    body: `<div class="stack" style="gap:8px">${rows}</div>
+      <div class="mut small" style="margin-top:8px">${h ? `${h.total} berkas · ${(h.bytes / 1024).toFixed(1)} KB` : ""} · daftar dibaca otomatis oleh data/html/index.js</div>
+      <div class="row" style="gap:8px;margin-top:12px;align-items:center;justify-content:space-between">
+        <div class="mut small">BERKAS</div>
+        <input class="inp" id="htSearch" placeholder="Cari nama berkas…" style="max-width:260px" />
+      </div>
+      <div class="stack" style="gap:6px;max-height:260px;overflow:auto" id="htList">${list || '<div class="mut small">Belum ada berkas.</div>'}</div>
+      <div id="htEdit" class="stack" style="gap:8px;margin-top:12px;display:none">
+        <div class="row" style="gap:8px;align-items:center;justify-content:space-between"><b id="htName">-</b><span class="mut small" id="htMeta"></span></div>
+        <textarea class="inp" id="htBody" rows="12" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea>
+        <div class="row" style="gap:8px"><button class="btn sm pri" id="htSave">Simpan</button><button class="btn sm" id="htCancel">Tutup</button></div>
+      </div>
+      <div class="mut small" style="margin-top:8px">Di chat: .html list · .html lihat &lt;nama&gt; · .html simpan &lt;nama&gt; (balas kode HTML)</div>`
+  });
+}
+
+function bindHtmlCard() {
+  const reload = $("#htReload");
+  if (reload)
+    reload.onclick = async () => {
+      HT = await run(() => api("/api/html"), "");
+      if (HT && D) draw();
+    };
+  const search = $("#htSearch");
+  if (search)
+    search.oninput = () => {
+      const q = search.value.trim().toLowerCase();
+      $$("[data-htrow]").forEach(r => {
+        r.style.display = !q || r.dataset.htrow.includes(q) ? "" : "none";
+      });
+    };
+  const open = async name => {
+    const r = await run(() => api(`/api/html/${encodeURIComponent(name)}`), "");
+    if (!r?.ok) return;
+    const box = $("#htEdit");
+    if (!box) return;
+    box.style.display = "";
+    $("#htName").textContent = r.name;
+    $("#htMeta").textContent = `${(r.bytes / 1024).toFixed(1)} KB · ${r.lines} baris · ${r.mode === "js" ? "template JS" : "mustache"} · ${r.vars.length} variabel`;
+    $("#htBody").value = r.body;
+  };
+  $$("[data-htopen]").forEach(b => (b.onclick = () => open(b.dataset.htopen)));
+  const cancel = $("#htCancel");
+  if (cancel) cancel.onclick = () => ($("#htEdit").style.display = "none");
+  const save = $("#htSave");
+  if (save)
+    save.onclick = async () => {
+      const name = $("#htName").textContent;
+      const body = $("#htBody").value;
+      save.disabled = true;
+      const r = await run(() => api("/api/html", { method: "POST", body: { name, body } }), `Tersimpan: ${name}`);
+      save.disabled = false;
+      if (r?.ok) {
+        HT = await run(() => api("/api/html"), "");
+        if (HT && D) draw();
+      }
+    };
+}
+
 function packCard() {
   const mine = PK?.mine || [];
   const packs = PK?.packs || [];
@@ -1205,12 +1351,15 @@ function packCard() {
             )
             .join("") || '<div class="mut small">Belum ada template kustom.</div>'
         }</div>
-        <div class="mut small" style="margin-top:8px">TEMPLATE BAWAAN (${packs.filter(p => !p.custom).length})</div>
+        <div class="row" style="gap:8px;margin-top:8px;align-items:center;justify-content:space-between">
+          <div class="mut small" id="pkCount">TEMPLATE BAWAAN (${packs.filter(p => !p.custom).length})</div>
+          <input class="inp" id="pkSearch" placeholder="Cari template… (mis. siap gambar daftar)" style="max-width:280px" />
+        </div>
         <div class="stack" style="gap:6px" id="pkList">${packs
           .filter(p => !p.custom)
           .map(
             p =>
-              `<div class="row" style="gap:8px;justify-content:space-between"><span>${PK?.active === p.id ? "✓ " : ""}<b>${esc(p.label)}</b> <span class="mut small">· ${esc(p.info)}</span></span><span class="row" style="gap:6px"><button class="btn sm" data-pkview="${esc(p.id)}">Lihat</button><button class="btn sm pri" data-pk="${esc(p.id)}">Pakai</button></span></div>`
+              `<div class="row" data-pkrow="${esc((p.id + " " + p.label + " " + p.info).toLowerCase())}" style="gap:8px;justify-content:space-between"><span>${PK?.active === p.id ? "✓ " : ""}<b>${esc(p.label)}</b> <span class="mut small">· ${esc(p.info)}</span></span><span class="row" style="gap:6px"><button class="btn sm" data-pkview="${esc(p.id)}">Lihat</button><button class="btn sm pri" data-pk="${esc(p.id)}">Pakai</button></span></div>`
           )
           .join("")}</div>
       </div>
@@ -1220,6 +1369,40 @@ function packCard() {
   });
 }
 function bindPack() {
+  // pencarian template: 160+ template, saring baris tanpa memuat ulang kartu
+  const search = $("#pkSearch");
+  if (search) {
+    const rows = $$("[data-pkrow]");
+    search.oninput = () => {
+      const q = search.value.trim().toLowerCase();
+      let shown = 0;
+      rows.forEach(r => {
+        const hit = !q || q.split(/\s+/).every(w => r.dataset.pkrow.includes(w));
+        r.style.display = hit ? "" : "none";
+        if (hit) shown++;
+      });
+      const count = $("#pkCount");
+      if (count) count.textContent = q ? `HASIL PENCARIAN (${shown})` : `TEMPLATE BAWAAN (${rows.length})`;
+    };
+  }
+  bindHtmlCard();
+  const asRefresh = $("#asRefresh");
+  if (asRefresh)
+    asRefresh.onclick = async () => {
+      asRefresh.disabled = true;
+      AS = await run(() => api("/api/api-sync/refresh", { method: "POST" }), "");
+      if (AS) {
+        AS = await run(() => api("/api/api-sync"), "");
+        if (D) draw();
+      }
+      asRefresh.disabled = false;
+    };
+  const refresh = $("#modRefresh");
+  if (refresh)
+    refresh.onclick = async () => {
+      MD = await run(() => api("/api/modules"), "");
+      if (MD) draw();
+    };
   const preview = async id => {
     const el = $("#pkPrev");
     if (el) el.innerHTML = '<div class="mut small">Memuat pratinjau…</div>';
@@ -1291,7 +1474,7 @@ let advOpen = false;
 function draw() {
   advOpen = $("#advBox")?.open ?? advOpen;
   $("#root").innerHTML =
-    `<details class="adv" id="advBox" ${advOpen ? "open" : ""}><summary>Pengaturan lanjutan (tema, detail menu, tombol, font)</summary><div class="stack" style="gap:18px">${themeCard()}${menuCard()}${buttonsCard()}${styleCard()}${brandCard()}</div></details><div class="stack" style="gap:18px;margin-top:18px">${quoteCard()}${offerCard()}${packCard()}${respondCard()}${reactionCard()}${connectionCard()}</div>`;
+    `<details class="adv" id="advBox" ${advOpen ? "open" : ""}><summary>Pengaturan lanjutan (tema, detail menu, tombol, font)</summary><div class="stack" style="gap:18px">${themeCard()}${menuCard()}${buttonsCard()}${styleCard()}${brandCard()}</div></details><div class="stack" style="gap:18px;margin-top:18px">${quoteCard()}${offerCard()}${apiSyncCard()}${htmlCard()}${packCard()}${modCard()}${respondCard()}${reactionCard()}${connectionCard()}</div>`;
   hydrateIcons($("#root"));
   bind();
   bindQuote();
@@ -1306,6 +1489,18 @@ function draw() {
 }
 api("/api/custom/pack").then(p => {
   PK = p;
+  if (D) draw();
+}).catch(() => {});
+api("/api/modules").then(m => {
+  MD = m;
+  if (D) draw();
+}).catch(() => {});
+api("/api/api-sync").then(a => {
+  AS = a;
+  if (D) draw();
+}).catch(() => {});
+api("/api/html").then(h => {
+  HT = h;
   if (D) draw();
 }).catch(() => {});
 api("/api/custom").then(d => {

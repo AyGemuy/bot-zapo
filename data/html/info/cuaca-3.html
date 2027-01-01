@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  ${baseHead}
+  <style>
+    .indices-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      z-index: 10;
+    }
+    .idx-card {
+      background: var(--glass-surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      backdrop-filter: blur(15px);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.4), var(--glass-specular);
+    }
+    .idx-name { font-size: 12px; font-weight: 800; color: #f1c40f; }
+    .idx-cat { font-size: 14px; font-weight: 900; color: #00dfd8; }
+    .idx-desc { font-size: 11px; font-weight: 600; color: #94a3b8; line-height: 1.3; }
+  </style>
+</head>
+<body>
+  <div class="canvas-wrapper">
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+    <div class="header-capsule">
+      <div class="city-title">📍 ${cityName.toUpperCase()}</div>
+      <div class="badge-mode">INDEKS AKTIVITAS & KESEHATAN</div>
+    </div>
+    <div class="indices-grid">
+      ${indexCards}
+    </div>
+  </div>
+</body>
+</html>

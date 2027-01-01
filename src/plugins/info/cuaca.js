@@ -1,6 +1,7 @@
 import axios from "axios";
 
 import { renderHtml } from "@/render/index.js";
+import { render as htmlFile } from "@data/html/index.js";
 
 function getAccuWeatherIconUrl(iconNum) {
   if (!iconNum) return "https://developer.accuweather.com/sites/default/files/01-s.png";
@@ -172,52 +173,7 @@ function generateWeatherHTML(viewMode, data) {
         </div>
       `;
     });
-    return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  ${baseHead}
-  <style>
-    .hourly-track {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 10px;
-      z-index: 10;
-    }
-    .hourly-pod {
-      background: var(--glass-surface);
-      border: 1px solid var(--glass-border);
-      border-radius: 20px;
-      backdrop-filter: blur(15px);
-      padding: 14px 6px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5), var(--glass-specular);
-    }
-    .h-time { font-size: 12px; font-weight: 800; color: #94a3b8; }
-    .h-icon { width: 44px; height: 30px; object-fit: contain; }
-    .h-temp { font-size: 18px; font-weight: 900; color: #00dfd8; }
-    .h-phrase { font-size: 9px; font-weight: 700; color: #cbd5e1; text-align: center; height: 22px; display: flex; align-items: center; }
-    .h-rain { font-size: 10px; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.15); padding: 2px 6px; border-radius: 6px; }
-  </style>
-</head>
-<body>
-  <div class="canvas-wrapper">
-    <div class="ambient-blob blob-1"></div>
-    <div class="ambient-blob blob-2"></div>
-    <div class="header-capsule">
-      <div class="city-title">📍 ${cityName.toUpperCase()}</div>
-      <div class="badge-mode">PRAKIRAAN TIAP JAM</div>
-    </div>
-    <div class="hourly-track">
-      ${hourlyRows}
-    </div>
-  </div>
-</body>
-</html>`;
+    return htmlFile("info/cuaca", { baseHead, cityName, hourlyRows });
   }
   if (viewMode === "daily") {
     let dailyRows = "";
@@ -239,53 +195,7 @@ function generateWeatherHTML(viewMode, data) {
         </div>
       `;
     });
-    return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  ${baseHead}
-  <style>
-    .daily-container {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      z-index: 10;
-    }
-    .daily-item {
-      background: var(--glass-surface);
-      border: 1px solid var(--glass-border);
-      border-radius: 16px;
-      backdrop-filter: blur(15px);
-      padding: 12px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 6px 15px rgba(0,0,0,0.4), var(--glass-specular);
-    }
-    .daily-date { font-size: 13px; color: #cbd5e1; min-width: 130px; }
-    .daily-condition { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #f8fafc; flex: 1; }
-    .d-icon { width: 38px; height: 26px; object-fit: contain; }
-    .daily-temp { display: flex; gap: 8px; font-size: 13px; font-weight: 800; }
-    .temp-min { color: #38bdf8; }
-    .temp-max { color: #f43f5e; }
-    .temp-sep { color: #64748b; }
-  </style>
-</head>
-<body>
-  <div class="canvas-wrapper">
-    <div class="ambient-blob blob-1"></div>
-    <div class="ambient-blob blob-2"></div>
-    <div class="header-capsule">
-      <div class="city-title">📍 ${cityName.toUpperCase()}</div>
-      <div class="badge-mode">PRAKIRAAN 5 HARI</div>
-    </div>
-    <div class="daily-container">
-      ${dailyRows}
-    </div>
-  </div>
-</body>
-</html>`;
+    return htmlFile("info/cuaca-2", { baseHead, cityName, dailyRows });
   }
   if (viewMode === "index") {
     let indexCards = "";
@@ -298,49 +208,7 @@ function generateWeatherHTML(viewMode, data) {
         </div>
       `;
     });
-    return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  ${baseHead}
-  <style>
-    .indices-grid {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      z-index: 10;
-    }
-    .idx-card {
-      background: var(--glass-surface);
-      border: 1px solid var(--glass-border);
-      border-radius: 18px;
-      backdrop-filter: blur(15px);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      box-shadow: 0 8px 18px rgba(0,0,0,0.4), var(--glass-specular);
-    }
-    .idx-name { font-size: 12px; font-weight: 800; color: #f1c40f; }
-    .idx-cat { font-size: 14px; font-weight: 900; color: #00dfd8; }
-    .idx-desc { font-size: 11px; font-weight: 600; color: #94a3b8; line-height: 1.3; }
-  </style>
-</head>
-<body>
-  <div class="canvas-wrapper">
-    <div class="ambient-blob blob-1"></div>
-    <div class="ambient-blob blob-2"></div>
-    <div class="header-capsule">
-      <div class="city-title">📍 ${cityName.toUpperCase()}</div>
-      <div class="badge-mode">INDEKS AKTIVITAS & KESEHATAN</div>
-    </div>
-    <div class="indices-grid">
-      ${indexCards}
-    </div>
-  </div>
-</body>
-</html>`;
+    return htmlFile("info/cuaca-3", { baseHead, cityName, indexCards });
   }
   const tempVal = curr.temperature?.metric?.value ?? "--";
   const realFeel = curr.real_feel_temperature?.metric?.value ?? tempVal;
@@ -348,152 +216,7 @@ function generateWeatherHTML(viewMode, data) {
   const windSpeed = curr.wind?.speed?.metric?.value ?? "--";
   const uvIdx = `${curr.u_v_index || 0} (${curr.u_v_index_text || "Aman"})`;
   const minuteCast = data.minute_cast?.summary?.phrase || "Kondisi presipitasi stabil saat ini.";
-  return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  ${baseHead}
-  <style>
-    .hero-weather {
-      width: 100%;
-      background: var(--glass-surface);
-      border: 1px solid var(--glass-border);
-      border-radius: 28px;
-      backdrop-filter: blur(20px);
-      padding: 22px 28px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 20px 45px rgba(0,0,0,0.6), var(--glass-specular);
-      margin-bottom: 16px;
-      z-index: 10;
-    }
-    .hero-left { display: flex; flex-direction: column; }
-    .temp-row { display: flex; align-items: baseline; gap: 8px; }
-    .temp-value {
-      font-size: 64px;
-      font-weight: 900;
-      letter-spacing: -2px;
-      background: linear-gradient(135deg, #ffffff 0%, #00f2fe 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .temp-feel {
-      font-size: 13px;
-      font-weight: 700;
-      color: #94a3b8;
-    }
-    .condition-badge {
-      font-size: 16px;
-      font-weight: 800;
-      color: #f8fafc;
-      margin-top: 4px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .hero-right {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .big-icon {
-      width: 90px;
-      height: 60px;
-      object-fit: contain;
-      filter: drop-shadow(0 8px 12px rgba(0,0,0,0.6));
-    }
-
-    /* Grid Metrik 4 Kolom */
-    .metrics-grid {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-bottom: 16px;
-      z-index: 10;
-    }
-    .metric-card {
-      background: var(--glass-surface);
-      border: 1px solid var(--glass-border);
-      border-radius: 18px;
-      backdrop-filter: blur(15px);
-      padding: 12px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.4), var(--glass-specular);
-    }
-    .metric-label { font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; }
-    .metric-value { font-size: 16px; font-weight: 900; color: #00dfd8; }
-
-    /* MinuteCast Strip */
-    .minutecast-box {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid var(--glass-border);
-      border-radius: 14px;
-      padding: 10px 18px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #cbd5e1;
-      backdrop-filter: blur(10px);
-      box-shadow: var(--glass-specular);
-      z-index: 10;
-    }
-  </style>
-</head>
-<body>
-  <div class="canvas-wrapper">
-    <div class="ambient-blob blob-1"></div>
-    <div class="ambient-blob blob-2"></div>
-
-    <div class="header-capsule">
-      <div class="city-title">📍 ${cityName.toUpperCase()}</div>
-      <div class="badge-mode">ACCUWEATHER REALTIME</div>
-    </div>
-
-    <div class="hero-weather">
-      <div class="hero-left">
-        <div class="temp-row">
-          <div class="temp-value">${tempVal}°C</div>
-          <div class="temp-feel">Terasa ${realFeel}°C</div>
-        </div>
-        <div class="condition-badge">${curr.weather_text || "Cerah Berawan"}</div>
-      </div>
-      <div class="hero-right">
-        <img src="${iconUrl}" class="big-icon" alt="" />
-      </div>
-    </div>
-
-    <div class="metrics-grid">
-      <div class="metric-card">
-        <span class="metric-label">💧 Kelembapan</span>
-        <span class="metric-value">${humidity}%</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-label">💨 Kecepatan Angin</span>
-        <span class="metric-value">${windSpeed} km/j</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-label">☀️ Indeks UV</span>
-        <span class="metric-value">${uvIdx}</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-label">📊 Status Udara</span>
-        <span class="metric-value">Normal</span>
-      </div>
-    </div>
-
-    <div class="minutecast-box">
-      <span>⏱️ <b>MinuteCast:</b> ${minuteCast}</span>
-    </div>
-  </div>
-</body>
-</html>`;
+  return htmlFile("info/cuaca-4", { baseHead, cityName, tempVal, realFeel, curr, iconUrl, humidity, windSpeed, uvIdx, minuteCast });
 }
 export default {
   name: "cuaca",

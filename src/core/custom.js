@@ -659,6 +659,7 @@ function getStyle() {
     consoleTheme: ct,
     syncConsole: syncConsoleOn(),
     tidyText: store().tidyText !== false,
+    textStandard: store().textStandard !== false,
     font: style.FONT_IDS.includes(f) ? f : "normal",
     themeOnPlugins: store().themeOnPlugins !== false,
     categoryThemes: cleanMap(store().categoryThemes, v => listThemes().some(t => t.id === v)),
@@ -677,6 +678,7 @@ function setStyle(input = {}) {
     st.categoryFonts = cleanMap(input.categoryFonts, v => style.FONT_IDS.includes(v));
   if (typeof input.syncConsole === "boolean") st.syncConsole = input.syncConsole;
   if (typeof input.tidyText === "boolean") st.tidyText = input.tidyText;
+  if (typeof input.textStandard === "boolean") st.textStandard = input.textStandard;
   // memilih tema konsol manual = melepas sinkron (kecuali sinkron diminta aktif di permintaan yang sama)
   if (
     consoleTheme.CONSOLE_THEME_IDS.includes(input.consoleTheme) &&
@@ -711,20 +713,25 @@ function textStyler(text, opts = {}) {
     text = mentionSender(text, store_);
     const th = s.themeOnPlugins ? themeById(s.categoryThemes[cat]) || activeTheme() : null;
     const tpl = store().tpl?.style;
-    return polish(tightenTitles(style.styleText(text, {
-      message: s.themeOnPlugins
-        ? {
-            style: tpl in FRAMES ? tpl : "modern",
-            name: app.config?.name || "Bot",
-            footer: opts.footer === true,
-            dash: th?.dash
-          }
-        : null,
-      theme: th,
-      font: s.categoryFonts[cat] || s.font,
-      tidy: s.tidyText,
-      structure: app.config?.structureText !== false // pesan polos pendek → kartu terstruktur (matikan: config.structureText=false)
-    })));
+    return polish(
+      tightenTitles(
+        style.styleText(text, {
+          message: s.themeOnPlugins
+            ? {
+                style: tpl in FRAMES ? tpl : "modern",
+                name: app.config?.name || "Bot",
+                footer: opts.footer === true,
+                dash: th?.dash
+              }
+            : null,
+          theme: th,
+          font: s.categoryFonts[cat] || s.font,
+          tidy: s.tidyText,
+          structure: app.config?.structureText !== false // pesan polos pendek → kartu terstruktur (matikan: config.structureText=false)
+        })
+      ),
+      { standard: s.textStandard }
+    );
   } catch {
     return text;
   }
@@ -1016,7 +1023,11 @@ function cleanMenu(m = {}) {
     header,
     compose: m.compose === true, // true = header/tombol/teks dari "Rakit menu"; gaya hanya mengatur teks
     textIn: m.textIn === "footer" ? "footer" : "body",
-    buttonSet: ["lengkap", "saja", "cepat", "tautan", "salin", "telepon", "halaman"].includes(m.buttonSet) ? m.buttonSet : "lengkap",
+    buttonSet: ["lengkap", "saja", "cepat", "tautan", "salin", "telepon", "halaman"].includes(
+      m.buttonSet
+    )
+      ? m.buttonSet
+      : "lengkap",
     sheet: m.sheet === true, // panel "Menu" (bottom_sheet): tombol diringkas dalam satu panel
     showBanner: m.showBanner !== false && header !== "none",
     bannerStyle: header === "a2ui" ? "a2ui" : "image",
@@ -1042,7 +1053,10 @@ function cleanMenu(m = {}) {
     locName: str(m.locName, 80),
     locAddress: str(m.locAddress, 120),
     // header "legacy": buttonsMessage asli (lokasi + tombol balasan biasa, bukan native flow / daftar). Format "Teks|perintah", maks 3 (bawaan 2)
-    legacyButtons: (Array.isArray(m.legacyButtons) ? m.legacyButtons : String(m.legacyButtons || "").split(/[,;\n]/))
+    legacyButtons: (Array.isArray(m.legacyButtons)
+      ? m.legacyButtons
+      : String(m.legacyButtons || "").split(/[,;\n]/)
+    )
       .map(x => String(x).trim())
       .filter(Boolean)
       .slice(0, 3),
@@ -1111,7 +1125,8 @@ function setProfileCfg({ name, footer }) {
 function applyProfile() {
   const p = store().profile;
   // Nama/footer lama yang tersimpan di database ikut diganti ke nama baru.
-  for (const k of ["name", "footer"]) if (typeof p?.[k] === "string") p[k] = p[k].replace(/wudysoft/gi, "bot-zapo");
+  for (const k of ["name", "footer"])
+    if (typeof p?.[k] === "string") p[k] = p[k].replace(/wudysoft/gi, "bot-zapo");
   if (!p || !app.config) return;
   if (p.name) app.config.name = p.name;
   if (p.footer) app.config.footer = p.footer;
@@ -1234,7 +1249,12 @@ function setRespond(input = {}) {
 }
 
 // ── Tombol: tipe bawaan, per kategori, per perintah (list | type | legacy) + horizontal / sheet ──
-const BUTTON_MODES = { list: "Satu daftar (single_select)", type: "Sesuai tipe plugin", legacy: "Legacy (buttonsMessage)", cta: "CTA (interactiveMessage)" };
+const BUTTON_MODES = {
+  list: "Satu daftar (single_select)",
+  type: "Sesuai tipe plugin",
+  legacy: "Legacy (buttonsMessage)",
+  cta: "CTA (interactiveMessage)"
+};
 const slugOk = k => /^[a-z0-9_. -]{1,40}$/i.test(k);
 function getButtons() {
   const b = store().buttons || {};
@@ -1288,7 +1308,16 @@ const SOCKET_FIELDS = {
   maxAttempts: [1, 10],
   retryDelayMs: [100, 10000]
 };
-const DEVICE_BROWSERS = ["auto", "Chrome", "Firefox", "Edge", "Safari", "Opera", "Desktop", "Android"]; // Android = payload login Android (View Once)
+const DEVICE_BROWSERS = [
+  "auto",
+  "Chrome",
+  "Firefox",
+  "Edge",
+  "Safari",
+  "Opera",
+  "Desktop",
+  "Android"
+]; // Android = payload login Android (View Once)
 function getConnection() {
   const c = store().connection || {};
   const bs = app.config?.socket ?? {};
@@ -1453,7 +1482,10 @@ function buildFakeQuote(f, orig, jid) {
         width: 1280,
         seconds: 12,
         fileLength: "1258291",
-        jpegThumbnail: f.media || f.thumb ? fakeThumb.thumbFor("mp4", f.media || f.thumb) : fakeThumb.botThumb("mp4")
+        jpegThumbnail:
+          f.media || f.thumb
+            ? fakeThumb.thumbFor("mp4", f.media || f.thumb)
+            : fakeThumb.botThumb("mp4")
       }
     };
   else message = { conversation: text || name };
@@ -1462,7 +1494,8 @@ function buildFakeQuote(f, orig, jid) {
   const mediaUrl = f.media || f.thumb;
   if (mediaUrl && (f.kind === "image" || f.kind === "video")) {
     const key = f.kind === "image" ? "imageMessage" : "videoMessage";
-    if (message[key]) message[key].jpegThumbnail = fakeThumb.thumbFor(f.kind === "image" ? "png" : "mp4", mediaUrl);
+    if (message[key])
+      message[key].jpegThumbnail = fakeThumb.thumbFor(f.kind === "image" ? "png" : "mp4", mediaUrl);
   }
   // diteruskan (forwarded) → contextInfo
   if (f.forwarded) {
@@ -1491,7 +1524,9 @@ function quoteTimestamp(f) {
     if (!f?.date && !f?.time) return 0;
     const base = f.date ? new Date(`${f.date}T00:00:00`) : new Date();
     if (Number.isNaN(base.getTime())) return 0;
-    const [h, m] = String(f.time || "00:00").split(":").map(Number);
+    const [h, m] = String(f.time || "00:00")
+      .split(":")
+      .map(Number);
     base.setHours(h || 0, m || 0, 0, 0);
     return Math.floor(base.getTime() / 1000);
   } catch {
@@ -1506,7 +1541,8 @@ function resolveQuote(quoted, jid) {
       return quoted;
     if (quoted.key.remoteJid && quoted.key.remoteJid !== jid) return quoted; // forward/kutip lintas chat: biarkan
     const q = getQuote();
-    if (q.mode === "normal" || /^(game|rpg)$/i.test(style.currentStyle().category ?? "")) return quoted;
+    if (q.mode === "normal" || /^(game|rpg)$/i.test(style.currentStyle().category ?? ""))
+      return quoted;
     const pool = q.fakes.filter(f => f.enabled);
     if (!pool.length) return quoted;
     if (q.mode === "random") {
@@ -1569,7 +1605,8 @@ function setReactions(input = {}) {
         L[k] = Math.max(lo, Math.min(hi, Math.round(n)));
       }
     if (i.kind !== undefined) {
-      if (!["text", "sticker", "plain"].includes(i.kind)) throw bad('"kind" harus text / sticker / plain.');
+      if (!["text", "sticker", "plain"].includes(i.kind))
+        throw bad('"kind" harus text / sticker / plain.');
       L.kind = i.kind;
     }
     if (i.sticker !== undefined) L.sticker = String(i.sticker).trim().slice(0, 300);
