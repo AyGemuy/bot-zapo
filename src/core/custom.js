@@ -1,5 +1,7 @@
 // Kustomisasi bot lewat dashboard web: tema pesan, template event grup, tampilan/mode menu, profil, saklar fitur.
 // Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
+import { resolveGaya } from "@/ui/gaya.js";
+import { pretty } from "@/ui/pro.js";
 import { mentionSender, tightenTitles } from "@/ui/responsive.js";
 import { polish } from "@/ui/tidy-text.js";
 import { FRAMES } from "@/ui/frame.js";
@@ -710,13 +712,19 @@ function textStyler(text, opts = {}) {
     store_ = style.currentStyle(),
     cat = store_.category;
   try {
+    const pick = opts.gaya ? resolveGaya(opts.gaya, FRAMES) : null; // gaya per pesan
+    const tpl = pick?.frame ?? store().tpl?.style ?? "pro";
+    if (tpl === "polos") return text;
     text = mentionSender(text, store_);
-    const th = s.themeOnPlugins ? themeById(s.categoryThemes[cat]) || activeTheme() : null;
-    const tpl = store().tpl?.style;
+    // "pro": penata terstruktur untuk semua plugin (ikon kategori, label tebal, backtick perintah)
+    if (tpl === "pro") return pretty(text, { category: cat });
+    const th = pick?.theme
+      ? themeById(pick.theme) || activeTheme()
+      : s.themeOnPlugins ? themeById(s.categoryThemes[cat]) || activeTheme() : null;
     return polish(
       tightenTitles(
         style.styleText(text, {
-          message: s.themeOnPlugins
+          message: s.themeOnPlugins || pick
             ? {
                 style: tpl in FRAMES ? tpl : "modern",
                 name: app.config?.name || "Bot",
@@ -725,7 +733,7 @@ function textStyler(text, opts = {}) {
               }
             : null,
           theme: th,
-          font: s.categoryFonts[cat] || s.font,
+          font: pick?.font || s.categoryFonts[cat] || s.font,
           tidy: s.tidyText,
           structure: app.config?.structureText !== false // pesan polos pendek → kartu terstruktur (matikan: config.structureText=false)
         })
@@ -999,6 +1007,8 @@ const MENU_VARIANTS = {
   daftar: "Daftar — ━━ bagian ━━ + keterangan",
   cabang: "Cabang — pohon perintah ├─ ◇",
   nexray: "Nexray — huruf kecil-kapital",
+  bingkai: "Bingkai — video + daftar di footer",
+  pro: "Pro — terstruktur, ikon, backtick",
   kapsul: "Kapsul — ◖ judul ◗",
   istana: "Istana — bingkai ┏ ♔",
   gelombang: "Gelombang — ﹏ bergelombang",

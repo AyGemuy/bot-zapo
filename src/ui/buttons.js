@@ -244,6 +244,8 @@ function keyOf(n, p) {
   ].join("|");
 }
 
+const isSurrender = p => /nyerah|surrender/i.test(`${p?.display_text ?? ""} ${p?.id ?? ""}`);
+
 /**
  * Rapikan daftar tombol:
  *  - buang tombol kosong & duplikat, label dipangkas (≤24 huruf)
@@ -296,7 +298,7 @@ function tidyButtons(list = [], { fold: doFold = true, mode } = {}) {
     const hasSelect = mapped.some(x => x?.name === "single_select");
     let b = blank;
     // 1–3 tombol: susunan mendatar (termasuk tombol tunggal seperti "Menyerah"); daftar pilihan tidak diberi penanda
-    if (!b && bcfg.horizontal !== false && flatCount >= 1 && flatCount <= 3 && !hasSelect) b = { n: { name: "" }, kind: "blank", i: -1 };
+    if (!b && bcfg.horizontal !== false && flatCount >= 1 && flatCount <= 3 && (!hasSelect || (flatCount === 1 && mapped.some(x => x?.name === "quick_reply" && isSurrender(parseParams(x)))))) b = { n: { name: "" }, kind: "blank", i: -1 };
     return b ? [{ name: "", buttonParamsJson: "{}" }, ...mapped] : mapped;
   };
   const quick = items.filter(x => x.kind === "quick");
@@ -316,8 +318,11 @@ function tidyButtons(list = [], { fold: doFold = true, mode } = {}) {
   const keep = new Set(raw.concat(cta)); // tombol URL/salin/telepon tidak dibatasi
   // semua tombol balasan → satu daftar single_select (dibagi ke beberapa bagian bila > 10), tanpa ada yang dibuang
   let fold = [];
-  if (foldQuick) fold = quick; // mode "list": semua tombol balasan masuk daftar pilihan
-  else quick.forEach(q => keep.add(q)); // mode "type": tombol balasan tetap tombol
+  // tombol Nyerah tidak pernah dilipat ke daftar: selalu tampil, mendatar di sebelah daftar pilihan
+  if (foldQuick) {
+    fold = quick.filter(q => !isSurrender(q.p));
+    quick.filter(q => isSurrender(q.p)).forEach(q => keep.add(q));
+  } else quick.forEach(q => keep.add(q)); // mode "type": tombol balasan tetap tombol
   if (fold.length) {
     const rows = fold.map(q => ({
       header: "",

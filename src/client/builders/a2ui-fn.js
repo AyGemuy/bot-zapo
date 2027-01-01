@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+
 // Pembantu A2UI berbentuk fungsi (tanpa kelas), sepadan dengan lib/Builders/a2ui-fn.js:
 // node → surface → payload bloks → kirim. Dipakai kalau pohon widget lebih nyaman ditulis
 // sebagai objek biasa daripada rangkaian pemanggilan kelas A2UI.
@@ -38,68 +40,41 @@ const a2uiSurface = (
   children: asChildren(children)
 });
 
-/** Daftarkan satu node deklaratif ke instance A2UI; mengembalikan id komponen. */
+/** Daftarkan satu node deklaratif ke instance A2UI; anak bersarang (node) didaftarkan lebih dulu. */
 function register(builder, spec) {
   if (!isNode(spec))
     throw new TypeError(
       `bloksWidget: expected an a2ui node, got ${spec === null ? "null" : typeof spec}`
     );
-  const { component, id } = spec;
-  switch (component) {
-    case "Text":
-      return builder.text(spec.text, { id, variant: spec.variant });
-    case "Image":
-      return builder.image(spec.url, { id, variant: spec.variant, fit: spec.fit });
-    case "Button":
-      return builder.button(register(builder, spec.child), {
-        id,
-        variant: spec.variant,
-        action: spec.action
-      });
-    case "Card":
-      return builder.card(register(builder, spec.child), { id });
-    case "Column":
-      return builder.column(
-        spec.children.map(child => register(builder, child)),
-        { id }
-      );
-    case "Row":
-      return builder.row(
-        spec.children.map(child => register(builder, child)),
-        { id }
-      );
-    case "Divider":
-      return builder.divider({ id });
-    case "Spacer":
-      return builder.spacer({ id, height: spec.height });
-    case "Video":
-      return builder.video(spec.url, { id });
-    case "CheckBox":
-      return builder.checkbox(spec.label, { id, value: spec.value });
-    case "TextField":
-      return builder.textField(spec.label, { id, variant: spec.variant });
-    case "ProgressBar":
-      return builder.progressBar(spec.value, {
-        id,
-        min: spec.min,
-        max: spec.max,
-        variant: spec.variant
-      });
-    case "Avatar":
-      return builder.avatar(spec.url, { id, variant: spec.variant, size: spec.size });
-    case "Surface":
-      throw new TypeError("bloksWidget: a Surface cannot be nested inside another node");
-    default:
-      // komponen lain (Slider, Switch, List, Tabs, ChoicePicker, Badge, …) lewat raw()
-      return builder.raw(
-        component,
-        Object.fromEntries(
-          Object.entries(spec).filter(([k]) => !["__a2ui", "component"].includes(k))
-        ),
-        { id }
-      );
-  }
+  const { __a2ui, component, id, ...props } = spec;
+  if (component === "Surface") throw new TypeError("bloksWidget: a Surface cannot be nested inside another node");
+  const ref = v => (isNode(v) ? register(builder, v) : v);
+  for (const key of ["child", "trigger", "content"]) if (props[key] !== undefined) props[key] = ref(props[key]);
+  if (props.children !== undefined) props.children = asChildren(props.children).map(ref);
+  if (Array.isArray(props.tabs)) props.tabs = props.tabs.map(t => ({ ...t, child: ref(t.child) }));
+  return builder.raw(component, Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined)), { id });
 }
+
+// komponen lain; nilai bawaan sama dengan metode di kelas A2UI
+const a2uiVideo = (url, { id } = {}) => node("Video", { id, url });
+const a2uiIcon = (name, { id } = {}) => node("Icon", { id, name });
+const a2uiCheckbox = (label, { id, value = false } = {}) => node("CheckBox", { id, label, value });
+const a2uiSwitch = (label, { id, value = false } = {}) => node("Switch", { id, label, value });
+const a2uiTextField = (label, { id, variant = "text", value } = {}) => node("TextField", { id, label, variant, value });
+const a2uiDateTime = (label, { id, value, enableDate = true, enableTime = false } = {}) =>
+  node("DateTimeInput", { id, label, value, enableDate, enableTime });
+const a2uiSlider = ({ id, value = 0, min = 0, max = 100, step = 1, label } = {}) =>
+  node("Slider", { id, value, min, max, step, label });
+const a2uiProgressBar = (value, { id, min = 0, max = 100, variant = "linear" } = {}) =>
+  node("ProgressBar", { id, value, min, max, variant });
+const a2uiAvatar = (url, { id, variant = "circle", size = 40 } = {}) => node("Avatar", { id, url, variant, size });
+const a2uiBadge = (child, { id, label } = {}) => node("Badge", { id, child, label });
+const a2uiModal = (trigger, content, { id } = {}) => node("Modal", { id, trigger, content });
+const a2uiList = (children, { id } = {}) => node("List", { id, children: asChildren(children) });
+const a2uiTabs = (children, { id, activeTab = 0 } = {}) => node("Tabs", { id, children: asChildren(children), activeTab });
+const a2uiChoicePicker = (label, options, { id, variant = "mutuallyExclusive", value, displayStyle = "checkbox", filterable = false } = {}) =>
+  node("ChoicePicker", { id, label, options, variant, value, displayStyle, filterable });
+const a2uiAudio = (url, { id, description } = {}) => node("AudioPlayer", { id, url, description });
 
 /** Surface (atau node/array) → payload `interactiveMessage.bloksWidget`, tanpa mengirim. */
 function bloksWidget(tree, { type = "im_a2ui", wrapped = true, uuid, surfaceId } = {}) {
@@ -126,8 +101,37 @@ function a2uiBuilder(tree) {
   return builder;
 }
 
-/** Alias: payload widget dari array komponen. */
-const a2uiWidget = (components, options = {}) => bloksWidget(components, options);
+/** Payload dari node, atau dari daftar komponen datar ({ id, component, … }) yang ditulis sendiri. */
+function a2uiWidget(components, options = {}) {
+  const list = asChildren(components);
+  if (list.some(isNode) || !list.length) return bloksWidget(components, options);
+  const { uuid = crypto.randomUUID(), type = "im_a2ui", wrapped = true, surfaceId, catalogId = A2UI_DEFAULT_CATALOG, version = A2UI_DEFAULT_VERSION } = options;
+  const ids = new Set();
+  for (const c of list) {
+    if (!c?.id || !c?.component) throw new TypeError('a2uiWidget: every component needs an "id" and a "component"');
+    if (ids.has(c.id)) throw new TypeError(`a2uiWidget: duplicate component id "${c.id}"`);
+    ids.add(c.id);
+  }
+  const all = ids.has("root") ? list : [{ id: "root", component: "Column", children: [...ids] }, ...list];
+  const data = wrapped
+    ? { version, createSurface: { surfaceId: surfaceId ?? `starcore-widget=${uuid}`, catalogId, components: all } }
+    : { components: all };
+  return { uuid, data: JSON.stringify(data), type };
+}
+
+/** Satu tab layar tertanam, dan kumpulan tab (tepat satu terpilih). */
+const embeddedTab = (label, tree, { id, selected = false, ...rest } = {}) => ({
+  id: id ?? String(label).toLowerCase().replace(/\W+/g, "-"),
+  label: String(label),
+  selected,
+  widget: bloksWidget(tree, rest)
+});
+function embeddedTabbedContent(tabs, { screenId = "MAIN", title } = {}) {
+  const list = asChildren(tabs);
+  if (!list.length) throw new TypeError("embeddedTabbedContent: at least one tab is required");
+  const chosen = Math.max(0, list.findIndex(t => t.selected));
+  return { screenId, ...(title ? { title } : {}), tabs: list.map((t, i) => ({ ...t, selected: i === chosen })) };
+}
 
 /** Surface untuk layar penuh (bukan kartu sebaris). */
 const embeddedScreen = (tree, { title, screenId = "MAIN", ...rest } = {}) => ({
@@ -163,7 +167,9 @@ function decodeBloksWidget(widget) {
     version: json.version,
     catalogId: surface.catalogId,
     surfaceId: surface.surfaceId,
-    components: surface.components ?? []
+    components: surface.components ?? [],
+    byId: Object.fromEntries((surface.components ?? []).map(c => [c.id, c])),
+    text: (surface.components ?? []).filter(c => c.component === "Text").map(c => c.text)
   };
 }
 
@@ -198,6 +204,24 @@ export {
   a2uiSpacer,
   a2uiSurface,
   a2uiWidget,
+  a2uiVideo,
+  a2uiIcon,
+  a2uiCheckbox,
+  a2uiSwitch,
+  a2uiTextField,
+  a2uiDateTime,
+  a2uiSlider,
+  a2uiProgressBar,
+  a2uiAvatar,
+  a2uiBadge,
+  a2uiModal,
+  a2uiList,
+  a2uiTabs,
+  a2uiChoicePicker,
+  a2uiAudio,
+  embeddedTab,
+  embeddedTabbedContent,
+
   a2uiBuilder,
   bloksWidget,
   bloksSection,

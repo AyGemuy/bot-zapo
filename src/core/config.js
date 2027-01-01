@@ -74,7 +74,7 @@ app.config = {
   //   menu: { header: "video", gif: true, layout: { enabled: true, textIn: "footer", ... } }
   menu: {},
   // Template menu: "acak" | "kotak" | "pohon" | "bintang" | "teks" | "dashboard" (bisa diganti: .menustyle)
-  menuStyle: "acak",
+  menuStyle: "pro", // "acak" = gaya menu berganti tiap kali dibuka
   // Kompresi media tanpa turun kualitas (src/media/compress.js). Bisa diubah dari WhatsApp: .compress auto image|video|audio on|off
   // Penyimpanan persisten (data/store): store pesan untuk quote bertingkat + vault View Once otomatis
   vault: {
@@ -170,6 +170,8 @@ app.config = {
     premium: Infinity
   },
   media: {
+    // video/GIF (mp4) untuk header menu template "bingkai"; kosong = memakai banner1
+    video: "",
     avatar:
       "https://server.wallpaperalchemy.com/storage/wallpapers/4028/arlecchino-in-the-rain-genshin-impact-wallpaper.jpg",
     banner1:

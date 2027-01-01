@@ -601,6 +601,10 @@ Perhatikan visual yang ditampilkan dan tebak jawabannya!
 └  ◦  *Reward* : +250 EXP
 
 _Balas (reply) pesan visual ini langsung dengan jawabanmu!_`;
+      // kartu gambar sudah memuat pertanyaan & petunjuk: caption cukup ringkas (teks lengkap hanya bila kartu gagal dibuat)
+      const caption = cardBuffer || cardUrl
+        ? `*${gameConfig.name}*\n\n◦ *Petunjuk* : ${clue}\n◦ *Waktu* : ${TIMEOUT_SECONDS} detik\n◦ *Hadiah* : +250 EXP\n\n_Balas pesan ini dengan jawabanmu._`
+        : bodyText;
       const buttons = [
         {
           name: "quick_reply",
@@ -621,7 +625,7 @@ _Balas (reply) pesan visual ini langsung dengan jawabanmu!_`;
         sock,
         ctx,
         chatId,
-        bodyText,
+        caption,
         buttons,
         msg,
         prefix,

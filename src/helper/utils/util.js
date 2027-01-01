@@ -70,11 +70,11 @@ function tidyText(text) {
 }
 
 /** Tata teks dengan tema aktif. Aman: gagal / bukan string → teks asli. */
-function styleOutgoing(text) {
+function styleOutgoing(text, opts) {
   text = tidyText(text);
   if (!styler || typeof text !== "string" || !text) return text;
   try {
-    const out = styler(text);
+    const out = styler(text, opts);
     return typeof out === "string" ? out : text;
   } catch {
     return text;

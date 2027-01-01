@@ -1,5 +1,35 @@
 # Changelog
 
+## Gaya "pro" (bawaan)
+
+- Semua balasan plugin ditata seragam: satu emoji per pesan sesuai isi (tanpa taburan ✨), `label : isi` tebal, daftar menjorok, perintah ber-backtick, petunjuk miring.
+- Menu memakai susunan yang sama. Kembali ke gaya lama: `.gaya neoxr`.
+
+## Template bingkai, tombol, dan AI
+
+- Gaya menu baru `bingkai` (`.gaya bingkai`): video/gambar di atas, daftar perintah di footer, tombol daftar tanpa judul, offer.
+- Tombol Nyerah tidak lagi masuk daftar atau bottom-sheet; tampil mendatar.
+- Pesan khusus grup/owner/premium/admin/limit memakai tombol in-app saja.
+- Kuis gambar: caption tidak lagi mengulang isi kartu gambar.
+- Perintah AI: pesan yang di-reply ikut jadi konteks; dokumen teks dibacakan.
+
+## Menu
+
+- Daftar perintah per kategori tertulis lagi di pesan (sebelumnya terhapus karena sudah ada di tombol pilihan).
+- Fake quoted menu dipakai di semua bentuk menu; kutipan yang dikirim plugin tidak lagi diabaikan.
+- Pesan game/RPG tidak lagi dipotong "…" (peringkas kini hanya aktif bila `compact: true`).
+- Gaya menu bawaan tetap `neoxr`, tidak lagi acak (`menuStyle` di config.js).
+
+## Builder & gaya
+
+- `.gaya` / `.tema`: bagian "Gaya cepat" (Neoxr, Nexray, Tanpa gaya, Minimal). `.gaya nexray` langsung aktif.
+- Gaya baru `polos`: teks dikirim apa adanya. Memilihnya juga mematikan offer (nyalakan lagi: `.tema offer on`).
+- Gaya per pesan: `.gaya("neoxr" | "nexray" | "polos" | …)` pada Button, ButtonV2, ButtonV3, Carousel, AIRich, A2UI.
+- A2UI: tambah icon, dateTimeInput, audioPlayer, value pada textField, fungsi a2ui* lengkap, embeddedTab(s); perbaikan node bersarang, daftar komponen datar, dan `extra.a2ui()`.
+- Metode baru: Button (setBottomSheet, setLimitedTimeOffer, getButtonNames), Carousel (addCards, clearCards, countCards, getCards), Poll (setOptions, removeOption, clearOptions, getOptions, countOptions), AIRich (addLinks, buildPlain).
+- `ctx.fmt` / `fmt`: bold, italic, strike, code, mono, quote, list, numbered.
+- Gaya terminal tidak lagi membuang `*tebal*`, `_miring_`, `~coret~`.
+
 ## Perbaikan: sesi game, kutipan, struktur pesan, daftar menu (1 Jan 2027)
 
 1. `auto/game-session.js`: penjaga "sesi sudah berakhir" kini berjalan paling akhir (`fallback`) dan mengenali sesi `.tebak`, kuis (memori), serta game dengan nama simpanan berbeda.

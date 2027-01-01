@@ -17,6 +17,7 @@ import * as mediaFfmpeg from "@/media/ffmpeg.js";
 import { fitThumb, thumb } from "@/media/thumb.js";
 import { A2UI, sendA2UIWidget } from "@/ui/a2ui.js";
 import * as brand from "@/ui/brand.js";
+import { renderAIRichSectionsAsText, buildPlainAIRichContent } from "@/client/builders/airich-plain.js";
 import { TEMPORARY } from "@/core/paths.js";
 
 import { RT } from "@/core/runtime.js";
@@ -600,6 +601,15 @@ class BaseBuilder {
     this._contextInfo = brand.stripBrand(obj);
     return this;
   }
+  /** Gaya khusus pesan ini: "neoxr", "nexray", "polos", atau id bentuk pesan mana pun. */
+  gaya(id) {
+    this._gaya = String(id || "").toLowerCase() || undefined;
+    return this;
+  }
+  /** Teks menurut gaya builder ini (atau gaya aktif bot). */
+  _sty(text) {
+    return this._noStyle || this._gaya === "polos" ? text : styleOutgoing(text, { gaya: this._gaya });
+  }
   addPayload(obj) {
     if (typeof obj !== "object" || obj === null || Array.isArray(obj)) {
       throw new TypeError("Payload must be a plain object");
@@ -800,6 +810,19 @@ class Button extends BaseBuilder {
   setParams(obj) {
     this._params = obj;
     return this;
+  }
+  setBottomSheet({ listTitle = "Menu", buttonTitle = "Menu", limit = 1, dividers = [1] } = {}) {
+    this._params = { ...this._params, bottom_sheet: { in_thread_buttons_limit: limit, divider_indices: dividers, list_title: listTitle, button_title: buttonTitle } };
+    return this;
+  }
+  setLimitedTimeOffer({ text, url = "", code = "", expiresAt } = {}) {
+    if (!text) throw new TypeError("setLimitedTimeOffer() requires text");
+    const end = expiresAt ? { expiration_time: Math.floor(new Date(expiresAt).getTime() / 1000) } : {};
+    this._params = { ...this._params, limited_time_offer: { text, url, copy_code: code, ...end } };
+    return this;
+  }
+  getButtonNames() {
+    return this._buttons.map(b => b.name);
   }
   addButton(name, params) {
     this._buttons.push({
@@ -1326,11 +1349,12 @@ class Button extends BaseBuilder {
     try {
       offer = offerProvider?.();
     } catch {}
-    return offer ? { ...params, limited_time_offer: offer } : params;
+    // offer yang dipasang manual lewat setLimitedTimeOffer() menang atas offer global
+    return offer ? { limited_time_offer: offer, ...params } : params;
   }
   async toCard() {
     // bodi & judul ikut tema/font/rapikan-sintaks dashboard (footer = merek, dibiarkan polos); { noStyle:true } melewati
-    const sty = t => (this._noStyle ? t : styleOutgoing(t));
+    const sty = t => this._sty(t);
     if (decorator && !this._noDecor) await decorator(this);
     // unggah header media; bila tetap gagal (mis. 400 / koneksi lambat) kirim tanpa media agar pesan tombol tetap sampai
     let media = {};
@@ -1689,7 +1713,7 @@ class ButtonV2 extends BaseBuilder {
       {
         ...this._extraPayload,
         buttonsMessage: {
-          contentText: this._noStyle ? this._body : styleOutgoing(this._body),
+          contentText: this._sty(this._body),
           footerText: this._footer,
           ...(header || {
             headerType: 6,
@@ -1845,6 +1869,19 @@ class Carousel extends BaseBuilder {
 
     return this;
   }
+  addCards(cards) {
+    return this.addCard(cards);
+  }
+  clearCards() {
+    this._cards = [];
+    return this;
+  }
+  countCards() {
+    return this._cards.length;
+  }
+  getCards() {
+    return [...this._cards];
+  }
   addCard(card) {
     const cards = Array.isArray(card) ? card : [card];
     const baseIndex = this._cards.length;
@@ -1866,7 +1903,7 @@ class Carousel extends BaseBuilder {
             hasMediaAttachment: false
           },
           body: {
-            text: styleOutgoing(this._body)
+            text: this._sty(this._body)
           },
           footer: {
             text: this._footer
@@ -3413,6 +3450,16 @@ class AIRich extends BaseBuilder {
     return this;
   }
   /** Markdown ringan: judul "# ", butir "- "/"* ", tebal **x**, miring _x_, kode `x`. */
+  /** Daftar tautan: [{ text, url }]. */
+  addLinks(links = []) {
+    if (!Array.isArray(links)) throw new TypeError("links must be an array");
+    return this.addMarkdown(links.map(l => `- [${l.text || l.title || l.url}](${l.url})`).join("\n"));
+  }
+  /** Versi teks WhatsApp dari kartu rich (untuk perangkat tanpa renderer). */
+  async buildPlain({ mode = "plain", title, footer } = {}) {
+    const text = renderAIRichSectionsAsText(await awaitAll(this._sections), { title: title ?? this._title, footer: footer ?? this._footer });
+    return { text, content: buildPlainAIRichContent(text, { mode, footer: footer ?? this._footer }) };
+  }
   addMarkdown(markdown, { hyperlink = true, citation = true, latex = true } = {}) {
     if (typeof markdown !== "string") throw new TypeError("Markdown must be a string");
     const lines = markdown.replaceAll("\r\n", "\n").split("\n");
@@ -3869,7 +3916,7 @@ class AIRich extends BaseBuilder {
       // NATIVE (.ping/.sc): tanpa botMetadata, signature, dan edit. HTML tetap butuh unifiedResponse sebagai wadahnya.
       const html = this._extraUnified || this._needsUnified || sectionsHaveHtml(sections);
       // gaya penuh: tema + font dari dashboard ikut ke teks rich (judul, paragraf, footer); tabel & kode dibiarkan utuh
-      const sty = t => (options.noStyle === true || this._noStyle ? t : styleOutgoing(t));
+      const sty = t => (options.noStyle === true ? t : this._sty(t));
       const subs = (await awaitAll(this._submessages)).map(m =>
         m?.messageType === 2 && typeof m.messageText === "string"
           ? { ...m, messageText: sty(m.messageText) }
@@ -4039,6 +4086,24 @@ class Poll extends BaseBuilder {
       throw new TypeError("addOptions(names) requires a non-empty array of strings");
     names.forEach(name => this.addOption(name));
     return this;
+  }
+  setOptions(names) {
+    this._values = [];
+    return this.addOptions(names);
+  }
+  removeOption(name) {
+    this._values = this._values.filter(v => v !== name);
+    return this;
+  }
+  clearOptions() {
+    this._values = [];
+    return this;
+  }
+  getOptions() {
+    return [...this._values];
+  }
+  countOptions() {
+    return this._values.length;
   }
   setSelectable(count) {
     if (typeof count !== "number" || count < 0)

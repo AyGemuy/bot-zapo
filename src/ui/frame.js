@@ -52,6 +52,8 @@ const RAILS = "\u2064";
 
 /** daftar bentuk pesan (dipakai .tema, .settemplate) */
 const FRAMES = {
+  pro: "Pro: terstruktur, ikon, label tebal, perintah ber-backtick",
+  polos: "Tanpa gaya: teks apa adanya",
   pong: "Judul huruf kecil-kapital + footer",
   plain: "Polos: ikon + teks",
   modern: "Judul tebal, isi rapat",
@@ -215,7 +217,7 @@ const LAYOUTS = {
   classy: (i, t, c) => railed(`✧ ${i} *${bold(t.toUpperCase())}* ✧`, c, { rail: "│ ", bullet: "❖", end: "✧━━━━━━━━━━✧" }),
   freeway: (i, t, c) => railed(`▰▰ ${i} *${smallCaps(t)}* ▰▰`, c, { rail: "▏ ", bullet: "▹", end: "▰▰▰▰▰▰▰▰▰▰" }),
   terminal: (i, t, c) =>
-    c.includes("```") || /(?<![\w])[.][a-z]\w/i.test(c)
+    c.includes("```") || /(?<![\w])[.][a-z]\w/i.test(c) || /(?<![\w])[*_~](?=\S)/.test(c)
       ? `\`$ ${t.toLowerCase()}\`\n${rows(c, "-").map(r => r.raw ?? (r.blank ? "" : r.text)).join("\n")}`
       : "```\n$ " + t.toLowerCase() + "\n" + rows(c.replace(/[*_]/g, ""), "-").map(r => (r.blank ? "" : "  " + r.text)).join("\n") + "\n```"
 };
@@ -226,6 +228,8 @@ const LAYOUTS = {
 function compose(style, { icon, title, body, status }, { name = "Bot", footer = false, dash = "–" } = {}) {
   const content = String(body ?? "").trim();
   const mark = icon || dash || "•";
+  if (style === "pro") return status || !title ? `${icon ? icon + " " : ""}${content}` : `${icon || "✨"} *${title}*\n\n${content}`.trim();
+  if (style === "polos") return status || !title ? `${icon ? icon + " " : ""}${content}` : `${icon ? icon + " " : ""}*${title}*\n\n${content}`.trim();
   if (LAYOUTS[style]) return LAYOUTS[style](mark, title, content) + RAILS;
   if (style === "plain")
     return status ? `${icon} ${content}` : `${icon ? icon + " " : ""}*${title}*\n\n${content}`.trim();
@@ -236,7 +240,7 @@ function compose(style, { icon, title, body, status }, { name = "Bot", footer = 
 }
 
 function frame(text, { style, name, footer, dash } = {}) {
-  if (typeof text !== "string" || !text || style === "card" || text.includes(MARK)) return text;
+  if (typeof text !== "string" || !text || style === "card" || style === "polos" || text.includes(MARK)) return text;
   const p = parse(text);
   if (!p) return text;
   return compose(style, p, { name, footer, dash }) + MARK;

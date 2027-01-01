@@ -201,7 +201,7 @@ async function translate(sock, jid, content, options) {
     // tema + font dari dashboard untuk semua teks/caption plugin (kecuali pesan yang menandai noStyle)
     // footer "© bot" hanya untuk balasan teks/caption biasa (pesan tombol sudah punya footer sendiri)
     const plain = !content.footer && !content.buttons && !content.interactiveButtons;
-    const st = t => textStyler(t, { footer: plain });
+    const st = t => textStyler(t, { footer: plain, gaya: options.gaya });
     if (typeof content.text === "string") content = { ...content, text: st(content.text) };
     if (typeof content.caption === "string") content = { ...content, caption: st(content.caption) };
   }

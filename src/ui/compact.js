@@ -1,5 +1,6 @@
 // Ringkas pesan RPG/Game ala pesan level up: teks pendek (judul + beberapa baris); tombol dilipat jadi satu daftar pilihan.
 import { currentStyle } from "@/ui/style.js";
+import { app } from "@/core/state.js";
 import * as buttonsMod from "@/ui/buttons.js";
 
 import { autobind } from "@/helper/autobind.js";
@@ -17,7 +18,9 @@ class CompactService {
 
   /** Aktif bila perintah berkategori RPG/Game, tidak dimatikan di pengaturan atau opsi. */
   enabled(cfg = {}, options = {}) {
-    if (options.noCompact || cfg.compact === false) return false;
+    // peringkas memotong baris panjang & membuang sebagian isi, jadi hanya aktif bila diminta (config.compact: true)
+    if (options.noCompact || cfg.compact !== true) return false;
+    if (app.db?.custom?.tpl?.style === "polos") return false;
     const cat = String(currentStyle().category || "").toLowerCase();
     return CATEGORIES.has(cat);
   }

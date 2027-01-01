@@ -15,6 +15,7 @@ import {
   newMsgId
 } from "@/client/msg-builder.js";
 import { A2UI, sendA2UIWidget, bizNode } from "@/ui/a2ui.js";
+import { fmt } from "@/ui/gaya.js";
 
 import { BaseBuilder, BUILD_TAG, mintId, formatDuration, progressBar } from "./shared.js";
 import { ButtonV3 } from "./ButtonV3.js";
@@ -72,6 +73,23 @@ import {
   sendA2UI,
   decodeBloksWidget,
   sendBloksWidget,
+  a2uiVideo,
+  a2uiIcon,
+  a2uiCheckbox,
+  a2uiSwitch,
+  a2uiTextField,
+  a2uiDateTime,
+  a2uiSlider,
+  a2uiProgressBar,
+  a2uiAvatar,
+  a2uiBadge,
+  a2uiModal,
+  a2uiList,
+  a2uiTabs,
+  a2uiChoicePicker,
+  a2uiAudio,
+  embeddedTab,
+  embeddedTabbedContent,
   node as a2uiNode,
   isNode as isA2uiNode,
   A2UI_DEFAULT_CATALOG,
@@ -144,6 +162,23 @@ const MessageBuilder = {
   a2uiSpacer,
   a2uiSurface,
   a2uiWidget,
+  a2uiVideo,
+  a2uiIcon,
+  a2uiCheckbox,
+  a2uiSwitch,
+  a2uiTextField,
+  a2uiDateTime,
+  a2uiSlider,
+  a2uiProgressBar,
+  a2uiAvatar,
+  a2uiBadge,
+  a2uiModal,
+  a2uiList,
+  a2uiTabs,
+  a2uiChoicePicker,
+  a2uiAudio,
+  embeddedTab,
+  embeddedTabbedContent,
   a2uiBuilder,
   bloksWidget,
   bloksSection,
@@ -169,7 +204,8 @@ const MessageBuilder = {
   newMsgId,
   bizNode,
   progressBar,
-  formatDuration
+  formatDuration,
+  fmt
 };
 
 const MB = MessageBuilder;
@@ -222,6 +258,23 @@ export {
   a2uiSpacer,
   a2uiSurface,
   a2uiWidget,
+  a2uiVideo,
+  a2uiIcon,
+  a2uiCheckbox,
+  a2uiSwitch,
+  a2uiTextField,
+  a2uiDateTime,
+  a2uiSlider,
+  a2uiProgressBar,
+  a2uiAvatar,
+  a2uiBadge,
+  a2uiModal,
+  a2uiList,
+  a2uiTabs,
+  a2uiChoicePicker,
+  a2uiAudio,
+  embeddedTab,
+  embeddedTabbedContent,
   a2uiBuilder,
   bloksWidget,
   bloksSection,
@@ -250,6 +303,7 @@ export {
   DEFAULT_MAX_LINES,
   progressBar,
   formatDuration,
+  fmt,
   relayRich,
   hasRichPayload,
   newMsgId

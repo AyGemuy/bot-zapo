@@ -1,3 +1,4 @@
+import { sendSystem } from "@/ui/system-msg.js";
 // Ganti TEMA/WALLPAPER OBROLAN WhatsApp (bukan tema bot).
 import { ANIMATED, COLORS, setChatTheme } from "@/client/chat-theme.js";
 
@@ -17,7 +18,7 @@ export default {
     const isImg = holder && /image/i.test(holder.mimetype || holder.mediaType || "");
 
     // di grup, mengubah tema memengaruhi semua anggota → khusus admin / owner
-    if (ctx.isGroup && !ctx.isAdmin && !ctx.isOwner) return ctx.fail("Khusus admin grup.");
+    if (ctx.isGroup && !ctx.isAdmin && !ctx.isOwner) return sendSystem(ctx, "admin");
     if (!sub && !isImg) {
       const row = (title, id) => ({ title, id: `${P}chattheme ${id}` });
       return ctx.send.cta(

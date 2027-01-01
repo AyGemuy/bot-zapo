@@ -1,3 +1,4 @@
+import { sendSystem } from "@/ui/system-msg.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -386,7 +387,7 @@ PAIRING_NUMBER=628xxx npm start`
       const [plugin, query] = DEMOS[sub];
       const cmd = app.runtime?.loader?.commandMap?.get(plugin);
       if (!cmd) return ctx.fail(`Plugin ${plugin} tidak ditemukan.`);
-      if (sub === "premium" && !ctx.isPremium) return ctx.fail("Demo ini khusus premium.");
+      if (sub === "premium" && !ctx.isPremium) return sendSystem(ctx, "premium");
       const keep = { q: ctx.query, a: ctx.args, c: ctx.command };
       ctx.query = query;
       ctx.args = query ? query.split(/\s+/) : [];

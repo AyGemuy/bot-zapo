@@ -15,6 +15,7 @@ import { lazyRequire, sleep } from "@/helper/utils/util.js";
 import * as vault from "@/db/vault.js";
 import * as compress from "@/media/compress.js";
 import * as brand from "@/ui/brand.js";
+import { fmt } from "@/ui/gaya.js";
 import * as buttonsMod from "@/ui/buttons.js";
 import * as customMod from "@/core/custom.js";
 import { compactCta, compactEnabled } from "@/ui/compact.js";
@@ -2967,6 +2968,7 @@ async function smsg(sock, msg) {
   ctx.card = () => new Button(sock);
   ctx.poll = () => new Poll(sock);
   ctx.a2ui = (options = {}) => new A2UI(options);
+  ctx.fmt = fmt; // ctx.fmt.bold / italic / strike / code / mono / quote / list / numbered
   // ctx.album([{ image }, { video }]) → kirim album ke chat ini
   ctx.album = (items, o = {}) => sock.album(ctx.chat, items, { quoted: msg, ...o });
   ctx.event = () => (typeof sock.event === "function" ? sock.event() : null);
@@ -3146,7 +3148,7 @@ async function smsg(sock, msg) {
       }
     }
     // daftar yang sudah ada di tombol pilihan tidak ditulis ulang di teks
-    if (options.buttonFormat !== "legacy") body = dropListedRows(body, buttons);
+    if (options.buttonFormat !== "legacy" && options.keepList !== true) body = dropListedRows(body, buttons);
     // RPG/Game: pesan diringkas ala level up (teks pendek, satu daftar pilihan)
     if (!bmode && options.__compacted !== true && compactEnabled(app.config ?? {}, options)) {
       const c = compactCta(body, buttons, options);
@@ -3201,7 +3203,8 @@ async function smsg(sock, msg) {
       // bottom_sheet dari plugin dihormati (daftar di dalam daftar) kecuali app.config.buttons.sheet === false
       // bottom_sheet dari game (Bantuan/Menyerah) hanya dipertahankan bila tombolnya banyak; 1–3 tombol tetap mendatar
       const quickCount = (Array.isArray(buttons) ? buttons : []).filter(x => x && (x.name === "quick_reply" || x.name === undefined || Array.isArray(x))).length;
-      const keepSheet = app.config?.buttons?.sheet !== false && Boolean(options.params?.bottom_sheet) && quickCount > 3;
+      const hasSurrender = (Array.isArray(buttons) ? buttons : []).some(x => /nyerah|surrender/i.test(x?.buttonParamsJson ?? JSON.stringify(x ?? "")));
+      const keepSheet = app.config?.buttons?.sheet !== false && Boolean(options.params?.bottom_sheet) && quickCount > 3 && !hasSurrender;
       if (options.params?.bottom_sheet && !keepSheet) {
         const { bottom_sheet: _bs, ...restParams } = options.params;
         options = { ...options, params: Object.keys(restParams).length ? restParams : undefined };
@@ -3231,7 +3234,9 @@ async function smsg(sock, msg) {
       };
       btn.setContextInfo(ctaContextInfo);
       // Kutipan pada kartu bertombol diatur app.config.cardQuote (atau per pesan dengan { quote: true }).
-      const wantQuote = options.quote === true || app.config?.cardQuote === true;
+      // kutipan yang diberikan pemanggil (mis. fake quoted menu) selalu dipakai, kecuali { quote: false }
+      const wantQuote =
+        options.quote !== false && (options.quote === true || Boolean(options.quoted) || app.config?.cardQuote !== false);
       // mode .setquote fake/random juga berlaku untuk pesan bertombol
       const targetQuoted = wantQuote
         ? cleanQuoted(customMod.resolveQuote(options.quoted || (msg?.key ? msg : undefined), jid), jid)

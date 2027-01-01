@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import * as wa from "@/client/wa/index.js";
 import { relayRich } from "@/client/wa/rich-relay.js";
 import { autobind } from "@/helper/autobind.js";
+import { styleOutgoing } from "@/helper/utils/util.js";
 
 // A2UI / Bloks widget (im_a2ui). Sepadan dengan lib/Builders/A2UI.js pada involvex/baileys:
 // seluruh komponen katalog (Text, Image, Video, CheckBox, TextField, Button, Card, Modal, Column, Row,
@@ -56,8 +57,23 @@ class A2UI {
   checkbox(label, { id, value = false } = {}) {
     return this._reg(id, "CheckBox", { label, value });
   }
-  textField(label, { id, variant = "text" } = {}) {
-    return this._reg(id, "TextField", { label, variant });
+  textField(label, { id, variant = "text", value } = {}) {
+    return this._reg(id, "TextField", { label, variant, ...(value !== undefined ? { value } : {}) });
+  }
+  icon(name, { id } = {}) {
+    return this._reg(id, "Icon", { name });
+  }
+  dateTimeInput(label, { id, value, enableDate = true, enableTime = false } = {}) {
+    return this._reg(id, "DateTimeInput", { label, enableDate, enableTime, ...(value !== undefined ? { value } : {}) });
+  }
+  audioPlayer(url, { id, description } = {}) {
+    if (!url) throw new TypeError("audioPlayer(url) requires an audio url");
+    return this._reg(id, "AudioPlayer", { url, ...(description ? { description } : {}) });
+  }
+  /** Gaya teks pengantar & footer widget. */
+  gaya(id) {
+    this._gaya = String(id || "").toLowerCase() || undefined;
+    return this;
   }
   button(childId, { id, variant = "primary", action } = {}) {
     if (!childId)
@@ -405,6 +421,8 @@ class A2uiService {
     if (!client) throw new Error("Socket is required");
     if (!(a2ui instanceof A2UI)) throw new TypeError("a2ui must be an A2UI instance");
 
+    const sty = t => (!t || a2ui._gaya === "polos" ? t : styleOutgoing(t, { gaya: a2ui._gaya }));
+
     const nativeFlowMessage = buttons?.length
       ? {
           buttons: buttons.map(b => ({
@@ -447,7 +465,7 @@ class A2uiService {
         }
       : {
           header: headerBlock,
-          body: { text: bodyText },
+          body: { text: sty(bodyText) },
           ...(footer ? { footer: { text: footer } } : {}),
           nativeFlowMessage,
           bloksWidget: a2ui.build({ type, wrapped }),

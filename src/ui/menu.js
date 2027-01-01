@@ -701,6 +701,41 @@ async function sendRichMenu(sock, ctx, { mc, cfg, prefix, cats, messageId, quote
     .send(ctx.chat, { quoted, messageId });
 }
 
+/** Template "bingkai": header video (GIF) atau gambar, badan kosong, seluruh isi di footer. */
+async function sendFrameMenu(sock, ctx, { mc, cfg, prefix, cats, img, quoted, messageId }) {
+  const media = app.config?.media ?? {};
+  const owner = String([app.config?.owner].flat()[0] ?? "").replace(/\D/g, "");
+  const link = owner ? `https://wa.me/${owner}` : app.config?.link || "https://wa.me";
+  const cap = t => String(t)[0].toUpperCase() + String(t).slice(1);
+  const italic = t => Array.from(t, c => (/[a-z]/i.test(c) ? String.fromCodePoint(c.charCodeAt(0) + (c < "a" ? 0x1d608 - 65 : 0x1d622 - 97)) : c)).join("");
+  const list = (highlight, rows) => [{ title: mc.bot.name, highlight_label: highlight, rows }];
+  const card = new Button(sock);
+  const video = cfg.videoUrl || media.video;
+  if (video) await card.setVideo(video, { gifPlayback: true });
+  else await card.setImage(media.banner1 || media.thumb || img);
+  card
+    .setBody("\u0000")
+    .setFooter(mc.text)
+    .addButton("", "")
+    .addButton("single_select", {
+      title: "\u0000",
+      icon: "DEFAULT",
+      sections: list("MENU CATEGORIES", mc.shown.map(c => ({ title: `⌁  ${italic(cap(c))}`, description: `» buka menu ${c.toLowerCase()} (${cats[c]?.length ?? 0})`, id: `${prefix}allmenu ${c}` })))
+    })
+    .addButton("single_select", {
+      title: "\u0000",
+      icon: "REVIEW",
+      sections: list("MENU UTAMA", [
+        { title: `⌁  ${italic("All Menu")}`, description: "» buka semua command", id: `${prefix}allmenu` },
+        { title: `⌁  ${italic("Information")}`, description: "» informasi bot", id: `${prefix}menu` }
+      ])
+    })
+    .addButton("cta_url", { display_text: "\u0000", url: link, merchant_url: link, icon: "PROMOTION" })
+    .setParams({ limited_time_offer: { text: `${mc.bot.name} Support`, url: link, copy_code: mc.bot.name, expiration_time: Date.now() + 86400_000 } })
+    .setContextInfo({ mentionedJid: [ctx.sender], forwardingScore: 99, isForwarded: true });
+  return card.send(ctx.chat, { quoted, noStyle: true, buttonFormat: "cta", messageId });
+}
+
 /* ---------- pengiriman ---------- */
 async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   const cfg = custom.getMenu(),
@@ -724,14 +759,14 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   const messageId = newId1();
   // variasi "teks": pesan polos tanpa tombol, untuk menu utama maupun daftar
   if (mc.mode === "text" && (mc.kind === "main" || (mc.variant === "teks" && !cfg.compose)))
-    return ctx.reply(mc.text, { mentions: [ctx.sender], messageId });
+    return ctx.reply(mc.text, { mentions: [ctx.sender], messageId, quoted });
   if ((mc.mode === "carousel" || mc.mode === "rich") && mc.kind === "main") {
     try {
       const send = mc.mode === "carousel" ? sendCarouselMenu : sendRichMenu;
       return await send(sock, ctx, { mc, cfg, prefix, cats, messageId, quoted });
     } catch (e) {
       console.warn(`[menu] menu ${mc.mode} gagal, kirim teks:`, e.message);
-      return ctx.reply(mc.text, { mentions: [ctx.sender], messageId });
+      return ctx.reply(mc.text, { mentions: [ctx.sender], messageId, quoted });
     }
   }
   if (mc.mode === "poll" && mc.kind === "main") {
@@ -742,7 +777,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
         ...mc.shown.slice(0, cfg.showAllMenu ? 11 : 12).map(c => `${cfg.categoryIcon} ${c}|${prefix}allmenu ${c}`),
         ...(cfg.showAllMenu ? [`📚 All Menu|${prefix}allmenu`] : [])
       ],
-      { messageId }
+      { messageId, quoted }
     );
   }
   const img = await cardUrl(
@@ -758,6 +793,13 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
           : undefined
     })
   );
+  if (mc.variant === "bingkai" && !cfg.compose && !mc.layout) {
+    try {
+      return await sendFrameMenu(sock, ctx, { mc, cfg, prefix, cats, img, quoted, messageId });
+    } catch (e) {
+      console.warn("[menu] template bingkai gagal, pakai tombol biasa:", e.message);
+    }
+  }
   const L = mc.layout;
   function lf(t) {
     return sty(fx(t, mc.vars));
@@ -948,6 +990,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
       console.warn("[menu] buttonsMessage lokasi gagal, pakai tombol interaktif:", e.message);
     }
   }
+  opts.keepList = true; // daftar perintah tetap tertulis di teks, tidak hanya di tombol pilihan
   opts.noStyle = true; // menu sudah menata sendiri (tema/font khusus menu) → jangan ditata ulang oleh tema global
   return ctx.send.cta(body, footer, ctaButtons, opts);
 }

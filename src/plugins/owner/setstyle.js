@@ -1,4 +1,5 @@
 import * as custom from "@/core/custom.js";
+import { PACKS, QUICK } from "@/ui/gaya.js";
 import * as template from "@/ui/template.js";
 import { isRich, setRich } from "@/ui/rich-reply.js";
 import { OFFER_PRESETS, getOffer, setOffer } from "@/ui/offer.js";
@@ -11,30 +12,6 @@ import { FORMATS, getFormat, setFormat } from "@/ui/button-format.js";
 //   .tema rich on|off
 //   .tema offer on|off|menu|semua  ·  .tema offer teks|kode|url|hari <isi>
 //   .tema offer gaya <kawai|cool|neon|minimal|custom>  → preset label penawaran
-const PACKS = {
-  pong: ["Pong (bawaan)", "classic", "pong", "kotak", "normal"],
-  minimal: ["Minimal", "minimal", "plain", "minimal", "normal"],
-  neon: ["Neon", "neon", "modern", "neon", "normal"],
-  neoxr: ["Neoxr", "neoxr", "card", "bintang", "normal"],
-  modern: ["Modern", "modern", "modern", "elegan", "normal"],
-  arrow: ["Arrow", "arrow", "card", "pohon", "normal"],
-  royal: ["Royal", "royal", "pong", "elegan", "smallcaps"],
-  tech: ["Tech", "tech", "card", "terminal", "normal"],
-  sakura: ["Sakura", "sakura", "sakura", "sakura", "normal"],
-  welcome: ["Welcome", "modern", "welcome", "welcome", "normal"],
-  sirkuit: ["Sirkuit (乂)", "sirkuit", "yz", "sirkuit", "normal"],
-  daftar: ["Daftar ━━", "tech", "daftar", "daftar", "normal"],
-  cabang: ["Cabang ◇", "modern", "tree", "cabang", "normal"],
-  nexray: ["Nexray", "classic", "nexray", "nexray", "normal"],
-  kotak: ["Kotak ⬡", "classic", "kotak", "kotak", "normal"],
-  elegan: ["Elegan", "royal", "elegan", "elegan", "normal"],
-  neonblok: ["Neon Blok", "neon", "neon", "neon", "normal"],
-  bulat: ["Bulat", "modern", "bulat", "bulat", "normal"],
-  bintang: ["Bintang", "stellar", "bintang", "bintang", "normal"],
-  kutip: ["Kutip", "minimal", "kutip", "kutip", "normal"],
-  terminal: ["Terminal", "terminal", "terminal", "terminal", "normal"],
-  airich: ["AIRich penuh", "classic", "pong", "welcome", "normal", true]
-};
 
 const themeIds = () => custom.listThemes().map(t => t.id);
 const fontIds = () => custom.FONT_LIST().map(f => f.id);
@@ -73,14 +50,18 @@ export default {
   example: ".tema | .tema paket neon | .tema pesan modern",
   async execute({ ctx }) {
     const P = ctx.prefix || ".";
-    const [rawKey, value] = [0, 1].map(i => String(ctx.args?.[i] || "").toLowerCase());
-    const key = ALIAS[rawKey] || rawKey;
+    let [rawKey, value] = [0, 1].map(i => String(ctx.args?.[i] || "").toLowerCase());
+    // ".gaya neoxr" = ".tema paket neoxr"
+    const short = String(ctx.command || ctx.cmd || "").toLowerCase() === "gaya" && PACKS[rawKey] && !value;
+    const key = short ? "paket" : ALIAS[rawKey] || rawKey;
+    if (short) value = rawKey;
     try {
       if (key === "paket" && value) {
         const pack = PACKS[value];
         if (!pack) return ctx.fail(`Paket tidak dikenal. Ketik ${P}tema untuk melihat daftar.`);
         const [label, garis, pesan, menu, font, rich = false] = pack;
         setRich(rich);
+        if (value === "polos") setOffer({ on: false });
         for (const [k, v] of Object.entries({ garis, pesan, menu, font }))
           if (SET[k].ok(v)) SET[k].apply(v);
         return ctx.ok(`Paket *${label}* aktif.\nSemua pesan bot mengikuti gaya ini.\nCek menu: ${P}menu`);
@@ -155,6 +136,11 @@ export default {
       id: `${P}tema ${id}`
     });
     const sections = [
+      {
+        title: "Gaya cepat",
+        highlight_label: "Pilih di sini",
+        rows: QUICK.map(id => row(PACKS[id][0], `paket ${id}`, id === "polos" ? "teks apa adanya" : `pesan ${PACKS[id][2]}`))
+      },
       {
         title: "Paket siap pakai",
         highlight_label: "Termudah",

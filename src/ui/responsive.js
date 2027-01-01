@@ -78,6 +78,8 @@ export function dropListedRows(body, buttons = []) {
   const lines = body.split("\n");
   if (lines.filter(listed).length < 3) return body;
   const kept = lines.filter(l => !listed(l));
+  // jangan sampai pesan tinggal judul: bila daftar itu adalah isinya, biarkan tertulis
+  if (kept.filter(l => l.trim()).length < 3) return body;
   // judul yang tidak lagi punya isi
   const out = kept.filter((l, i) => {
     if (!/^\s*[–—]\s{1,3}\*[^*\n]+\*\s*$/.test(l)) return true;

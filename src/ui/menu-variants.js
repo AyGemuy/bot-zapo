@@ -2,6 +2,7 @@
 // Pilih lewat `.setmenu` atau dashboard web › Tampilan › Gaya menu.
 import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
+import { iconOf } from "@/ui/pro.js";
 
 const SMALL = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
 const sc = t => String(t).toLowerCase().replaceAll(/[a-z]/g, c => SMALL[c.charCodeAt(0) - 97]);
@@ -21,7 +22,39 @@ const wide = t => sc(t).split("").join(" ");
 
 const spacedUp = t => String(t).toUpperCase().split("").join(" ");
 
+const italic = fancy(0x1d608, 0x1d622); // 𝘈𝘪
+const frameBox = (title, lines) => [`╭─〔 ⟡ ${title} 〕`, ...lines, "╰────────────────────────"].join("\n");
+const frameLegend = () => frameBox(sc("information"), [["premium", "Ⓟ"], ["limit", "Ⓛ"], ["owner", "Ⓞ"], ["admin", "Ⓐ"]].map(([k, v]) => `│  » ${sc(k).padEnd(8)} ${v}`));
+
 const VARIANTS = {
+  // seragam dengan gaya pesan "pro"
+  pro: {
+    short: true,
+    kv: (k, v) => `  ▸ *${k[0].toUpperCase()}${k.slice(1)}* : ${v}`,
+    block: (title, rows) =>
+      [
+        `${iconOf(title, title)} *${title.toUpperCase()}*`.trim(),
+        "",
+        ...rows.map(r => (r.startsWith("  ▸") || r.startsWith("Ⓛ") ? r : `  ◦ ${r.replace(/^(\S+)/, "`$1`")}`))
+      ].join("\n")
+  },
+  // video/gambar + seluruh daftar di footer, tombol daftar tanpa judul (lihat sendFrameMenu di ui/menu.js)
+  bingkai: {
+    frame: true,
+    bolt: true,
+    block: (title, rows) =>
+      frameBox(italic(title.replace(/^\w/, c => c.toUpperCase())), [
+        "│",
+        `│  ◇ ${sc("available commands")}`,
+        "│",
+        ...rows.map((r, i) => {
+          const [cmd, ...rest] = r.split(" ");
+          return `│  ${i === rows.length - 1 ? "╰" : "├"}─ ◇ ${cmd[0]}${italic(cmd.slice(1))}${rest.length ? "  " + rest.join(" ") : ""}`;
+        }),
+        "│"
+      ]),
+    join: blocks => `${blocks.join("\n\n")}\n\n${frameLegend()}`
+  },
   // gaya neoxr-bot: sapaan, info sistem ringkas, judul 乂 dengan kotak ┌ │ └
   neoxr: {
     neoxr: true,
@@ -184,6 +217,14 @@ function variantText(name, { vars, user, bot, total, prefix }) {
     const say = t => t.split(/(@\d+)/).map((x, i) => (i % 2 ? x : sc(x))).join("");
     const site = app.config?.link;
     return say(`Halo @${user.num} 🫟,\nSaya ${bot.name}, asisten WhatsApp yang siap membantu kamu. Untuk melihat semua menu, kirim ${prefix}allmenu. Saat ini versi ${bot.version} dengan ${total} fitur. Jangan lupa hubungi owner untuk sewa atau donasi.`) + (site ? `\n\n*${sc("website")}* : ${site}` : "");
+  }
+  if (VARIANTS[name].frame) {
+    const box = (title, rows) => frameBox(sc(title), ["│", ...rows.map(([k, v]) => `│  ◇ ${sc(k)} : ${v}`), "│"]);
+    return [
+      box("information bot", [["nama", bot.name], ["versi", bot.version], ["fitur", total], ["prefix", prefix], ["runtime", uptime(process.uptime())]]),
+      box("information user", [["nama", user.name], ["akses", user.status], ["limit", user.limit], ["level", user.level]]),
+      frameLegend()
+    ].join("\n\n");
   }
   if (neoxr) {
     const up = uptime(process.uptime()).replace(/^0h /, "").replace(/^0j /, "");

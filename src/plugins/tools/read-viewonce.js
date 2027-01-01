@@ -1,3 +1,4 @@
+import { sendSystem } from "@/ui/system-msg.js";
 import * as serialize from "@/client/serialize.js";
 import { toContent, isWithheld } from "@/client/viewonce.js";
 import * as custom from "@/core/custom.js";
@@ -20,7 +21,7 @@ export default {
   async execute({ sock, ctx, msg }) {
     const mode = /--android\s+(on|off)\b/i.exec(ctx.query || "")?.[1]?.toLowerCase();
     if (mode) {
-      if (!ctx.isOwner) return ctx.fail("Khusus owner.");
+      if (!ctx.isOwner) return sendSystem(ctx, "owner");
       custom.setConnection({ device: { browser: mode === "on" ? "Android" : "auto" } });
       return ctx.reply(
         mode === "on"

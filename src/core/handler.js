@@ -1325,11 +1325,20 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     // otomatis jadi prompt, jadi gambar bercaption, reply dokumen, lokasi, kontak, dan polling ikut terbaca.
     try {
       ctx.input = buildInput(ctx);
-      if (
-        /^ai$/i.test(String(command?.category ?? "")) &&
-        !String(ctx.query ?? "").trim() &&
-        ctx.input.prompt
-      ) {
+      const typed = String(ctx.query ?? "").trim();
+      // pertanyaan + reply teks/caption/lokasi/kontak/polling → isi yang dibalas ikut dikirim sebagai konteks
+      const addContext = typed && ctx.input.quotedText && !/(^-|--|\|)/.test(typed);
+      if (/^ai$/i.test(String(command?.category ?? "")) && (!typed || addContext)) {
+        // dokumen teks (txt, kode, json, csv) dibacakan untuk plugin yang tidak mengunduh media sendiri
+        const runner = command.execute || command.run || command.handler;
+        const docMime = String(ctx.quoted?.mimetype || ctx.mimetype || "");
+        if (ctx.input.mediaKind === "document" && /^text\/|json|javascript|xml|csv/i.test(docMime) && !/download/i.test(String(runner))) {
+          const file = await ctx.download?.();
+          if (Buffer.isBuffer(file) && file.length <= 200_000)
+            ctx.input.prompt = [ctx.input.prompt, `Isi dokumen:\n${file.toString("utf8").slice(0, 20_000)}`].filter(Boolean).join("\n\n");
+        }
+      }
+      if (/^ai$/i.test(String(command?.category ?? "")) && (!typed || addContext) && ctx.input.prompt) {
         ctx.query = ctx.input.prompt;
         ctx.args = ctx.query.split(/\s+/).filter(Boolean);
         ctx.text = ctx.query;
@@ -1356,7 +1365,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
       isAdmin: ctx.isAdmin,
       isBotAdmin: ctx.isBotAdmin,
       a2ui() {
-        return new serialize.A2UI(sock);
+        return new serialize.A2UI(); // opsi A2UI = { catalogId, version }, bukan socket
       },
       button() {
         return new serialize.Button(sock).setJid(ctx.chat);

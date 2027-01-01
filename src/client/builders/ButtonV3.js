@@ -1,3 +1,4 @@
+import { styleOutgoing } from "@/helper/utils/util.js";
 import {
   BaseBuilder,
   generateWAMessageFromContent,
@@ -9,6 +10,15 @@ import {
 const hasText = value => typeof value === "string" && value.trim().length > 0;
 
 class ButtonV3 extends BaseBuilder {
+  /** Gaya khusus pesan ini: "neoxr", "nexray", "polos", atau id bentuk pesan mana pun. */
+  gaya(id) {
+    this._gaya = String(id || "").toLowerCase() || undefined;
+    return this;
+  }
+  _sty(text) {
+    return this._gaya === "polos" ? text : styleOutgoing(text, { gaya: this._gaya });
+  }
+
   #client;
 
   static MAX_BUTTONS = 3;
@@ -247,7 +257,7 @@ class ButtonV3 extends BaseBuilder {
     }
 
     return {
-      hydratedContentText: this._body,
+      hydratedContentText: this._sty(this._body),
       hydratedFooterText: this._footer,
       hydratedButtons: this._buttons,
       ...mediaFields
