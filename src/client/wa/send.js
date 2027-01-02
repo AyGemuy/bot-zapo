@@ -1,3 +1,4 @@
+import { noForward } from "@/client/wa/no-forward.js";
 import { withStanzaNodes } from "@/client/wa/stanza.js";
 import { dedupeWm } from "@/ui/brand.js";
 import { noteSent } from "@/core/scope.js";
@@ -90,6 +91,8 @@ function splitContext(content, options) {
 
 /* ---------- saluran pengiriman bersama ---------- */
 async function dispatch(sock, jid, zcontent, zopts = {}, extra = {}) {
+  zcontent = noForward(zcontent);
+  zopts = noForward(zopts);
   autoMention(zcontent, zopts, currentStyle().sender); // "@nomor" pengirim di teks → benar-benar jadi mention
   return withStanzaNodes(
     extra.additionalNodes,

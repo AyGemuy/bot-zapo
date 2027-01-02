@@ -3,7 +3,7 @@
 import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
 import { iconOf } from "@/ui/pro.js";
-import { box, getUnicode, BULLETS } from "@/ui/unicode.js";
+import { box, getUnicode, BULLETS, smallCaps } from "@/ui/unicode.js";
 
 const SMALL = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
 const sc = t => String(t).toLowerCase().replaceAll(/[a-z]/g, c => SMALL[c.charCodeAt(0) - 97]);
@@ -28,10 +28,24 @@ const frameBox = (title, lines) => [`╭─〔 ⟡ ${title} 〕`, ...lines, "╰
 const frameLegend = () => frameBox(sc("information"), [["premium", "Ⓟ"], ["limit", "Ⓛ"], ["owner", "Ⓞ"], ["admin", "Ⓐ"]].map(([k, v]) => `│  » ${sc(k).padEnd(8)} ${v}`));
 
 const VARIANTS = {
+  // info & statistik sebagai blok kutipan; daftar perintah bergaris pohon huruf kecil-kapital
+  shizuku: {
+    info: true,
+    block: (title, rows) =>
+      [
+        `*${title.replace(/^\w/, c => c.toUpperCase())}*`,
+        "",
+        ...rows.map((r, i) => `${rows.length === 1 ? "─" : i === 0 ? "┌" : i === rows.length - 1 ? "└" : "│"} ◦ ${smallCaps(r)}`)
+      ].join("\n")
+  },
+  // header lokasi + tombol legacy; daftar perintah memakai kartu
+  legacyhd: {
+    block: (title, rows) => box(title.toUpperCase(), rows)
+  },
   // bingkai / butir / judul mengikuti pilihan .gaya uni
   unicode: {
     short: true,
-    kv: (k, v) => `${BULLETS[getUnicode().bullet]} ${k[0].toUpperCase()}${k.slice(1)} : ${v}`,
+    kv: (k, v) => `${BULLETS[getUnicode().bullet]} ${sc(k)} : ${v}`,
     block: (title, rows) =>
       box(title.toUpperCase(), rows.map(r => (r.startsWith(BULLETS[getUnicode().bullet]) || r.startsWith("Ⓛ") ? r : `${BULLETS[getUnicode().bullet]} ${r}`)))
   },
@@ -110,11 +124,11 @@ const VARIANTS = {
   },
   elegan: {
     block: (title, rows) =>
-      [`╔═══ ≪ ${bold(title.toUpperCase())} ≫`, ...rows.map(r => `║ ◈ ${r}`), "╚═════════════"].join("\n")
+      [`╔═══ ≪ ${bold(title.toUpperCase())} ≫`, ...rows.map(r => `║ ࿎ ${r}`), "╚═════════════"].join("\n")
   },
   neon: {
     block: (title, rows) =>
-      [`▛▀▀ ⚡ ${mono(title.toUpperCase())}`, ...rows.map(r => `▌ ▸ ${r}`), "▙▄▄▄▄▄▄▄▄▄▄"].join("\n")
+      [`╭── ⚡ ${mono(title.toUpperCase())}`, ...rows.map(r => `│ ▸ ${r}`), "╰──────────"].join("\n")
   },
   sakura: {
     block: (title, rows) =>
@@ -122,7 +136,7 @@ const VARIANTS = {
   },
   bulat: {
     block: (title, rows) =>
-      [`╭─❍ *${bold(title.toUpperCase())}*`, ...rows.map(r => `│ ○ ${r}`), "╰────────────❍"].join("\n")
+      [`╭─۞ *${bold(title.toUpperCase())}*`, ...rows.map(r => `│ ○ ${r}`), "╰────────────۞"].join("\n")
   },
   minimal: {
     block: (title, rows) => [`▍ ${wide(title)}`, "", ...rows.map(r => `   ${r}`)].join("\n")
@@ -136,7 +150,7 @@ const VARIANTS = {
   },
   kotak: {
     block: (title, rows) =>
-      [`╭┈┈⬡「 ${sc(title)} 」`, ...rows.map(r => `┃ ✧ ${r}`), "╰┈┈┈┈┈┈┈┈┈⬡"].join("\n")
+      [`╭┈┈۞「 ${sc(title)} 」`, ...rows.map(r => `┃ ᛝ ${r}`), "╰┈┈┈┈┈┈┈┈┈۞"].join("\n")
   },
   pohon: {
     block: (title, rows) =>
@@ -150,10 +164,10 @@ const VARIANTS = {
   },
   // gaya + bingkai balasan bernama sama ada di ui/frame.js, jadi satu pilihan mengubah menu DAN semua balasan
   kapsul: {
-    block: (title, rows) => [`◖ *${title.toUpperCase()}* ◗`, ...rows.map(r => `  ⬤ ${r}`)].join("\n")
+    block: (title, rows) => [`༼ *${title.toUpperCase()}* ༽`, ...rows.map(r => `  ⬤ ${r}`)].join("\n")
   },
   istana: {
-    block: (title, rows) => [`┏━━━ ♔ *${title.toUpperCase()}*`, ...rows.map(r => `┃ ♢ ${r}`), "┗━━━━━━━━━━━"].join("\n")
+    block: (title, rows) => [`┏━━━ ༒ *${title.toUpperCase()}*`, ...rows.map(r => `┃ ♢ ${r}`), "┗━━━━━━━━━━━"].join("\n")
   },
   gelombang: {
     block: (title, rows) => [`﹏﹏ *${sc(title)}* ﹏﹏`, ...rows.map(r => `〰 ${r}`), "﹏﹏﹏﹏﹏﹏﹏﹏"].join("\n")
@@ -162,7 +176,7 @@ const VARIANTS = {
     block: (title, rows) => [`➠ *${title.toUpperCase()}*`, ...rows.map(r => `  ↳ ${r}`)].join("\n")
   },
   monokrom: {
-    block: (title, rows) => [`▮ *${mono(title.toUpperCase())}*`, ...rows.map(r => `▯ ${r}`)].join("\n")
+    block: (title, rows) => [`࿎ *${mono(title.toUpperCase())}*`, ...rows.map(r => `࿎ ${r}`)].join("\n")
   },
   klasik: {
     block: (title, rows) => [`┌─「 *${title.toUpperCase()}* 」`, ...rows.map(r => `│ • ${r}`), "└────"].join("\n")
@@ -171,10 +185,10 @@ const VARIANTS = {
     block: (title, rows) => [`⫷ *${sc(title)}* ⫸`, ...rows.map(r => `⌁ ${r}`)].join("\n")
   },
   awan: {
-    block: (title, rows) => [`☁︎ *${title.toUpperCase()}*`, ...rows.map(r => `  ◌ ${r}`), "☁︎ ☁︎ ☁︎"].join("\n")
+    block: (title, rows) => [`༄ *${title.toUpperCase()}*`, ...rows.map(r => `  ◌ ${r}`), "༄ ༄ ༄"].join("\n")
   },
   petir: {
-    block: (title, rows) => [`⚡━━ *${bold(title.toUpperCase())}* ━━⚡`, ...rows.map(r => `ϟ ${r}`)].join("\n")
+    block: (title, rows) => [`⚡━━ *${bold(title.toUpperCase())}* ━━⚡`, ...rows.map(r => `ᛝ ${r}`)].join("\n")
   },
   permata: {
     block: (title, rows) => [`◆━━━ *${sc(title)}* ━━━◆`, ...rows.map(r => `◇ ${r}`), "◆━━━━━━━━━━◆"].join("\n")
@@ -219,6 +233,40 @@ function uptime(sec) {
   return `${Math.floor(s / 86400)}h ${Math.floor((s % 86400) / 3600)}j ${Math.floor((s % 3600) / 60)}m ${s % 60}d`;
 }
 
+const quote = rows => rows.map(([k, v]) => `> ${k} : ${v}`).join("\n");
+
+function shizukuText({ vars, user, bot, total }) {
+  const zone = app.config?.timezone || "Asia/Jakarta";
+  const users = Object.values(app.db?.user ?? {});
+  const sec = Math.floor(process.uptime());
+  const two = n => String(n).padStart(2, "0");
+  const about =
+    app.config?.about ||
+    `${bot.name} menyediakan berbagai fitur seperti downloader video, audio, dan gambar, alat grup, pesan otomatis, AI, game, RPG, serta pencarian. Ketuk tombol di bawah untuk memilih kategori perintah.`;
+  return [
+    `Halo @${user.num}, ${vars.greeting.toLowerCase()}!`,
+    "*Informasi Bot*",
+    quote([
+      ["Nama", user.name],
+      ["Waktu", new Date().toLocaleString("id-ID", { timeZone: zone, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }).replace(",", "")],
+      ["Runtime", `${two(Math.floor(sec / 3600))}:${two(Math.floor(sec / 60) % 60)}:${two(sec % 60)}`],
+      ["Mode", app.config?.self ? "Self" : "Public"],
+      ["Versi", bot.version],
+      ["Library", "zapo-js"],
+      ["Database", "Turso"]
+    ]),
+    "*Statistik Bot*",
+    quote([
+      ["Total Fitur", total],
+      ["Pengguna Terdaftar", users.length],
+      ["Pengguna Premium", users.filter(u => u?.premium?.status).length],
+      ["Pengguna Diblokir", users.filter(u => u?.banned === true).length],
+      ["Total Grup", Object.keys(app.db?.group ?? {}).length]
+    ]),
+    about
+  ].join("\n\n");
+}
+
 function variantText(name, { vars, user, bot, total, prefix }) {
   const { block, mono: isMono, kv, caps, short, para, neoxr, join = b => b.join("\n\n") } = VARIANTS[name];
   if (para) {
@@ -226,6 +274,9 @@ function variantText(name, { vars, user, bot, total, prefix }) {
     const site = app.config?.link;
     return say(`Halo @${user.num} 🫟,\nSaya ${bot.name}, asisten WhatsApp yang siap membantu kamu. Untuk melihat semua menu, kirim ${prefix}allmenu. Saat ini versi ${bot.version} dengan ${total} fitur. Jangan lupa hubungi owner untuk sewa atau donasi.`) + (site ? `\n\n*${sc("website")}* : ${site}` : "");
   }
+  if (VARIANTS[name].info) return shizukuText({ vars, user, bot, total });
+  if (name === "legacyhd")
+    return [`\`「 ${bot.name} Menu 」\``, `> Versi : *${bot.version}*\n> Fitur : *${total}*\n> Akses : *${user.status}*\n> Status : *Ready*`, "_*Tekan tombol di bawah untuk melihat semua menu*_"].join("\n");
   if (VARIANTS[name].frame) {
     const box = (title, rows) => frameBox(sc(title), ["│", ...rows.map(([k, v]) => `│  ◇ ${sc(k)} : ${v}`), "│"]);
     return [
@@ -326,7 +377,7 @@ function variantButtons({ cats, shown, total, prefix, variant }) {
       ...(bolt ? { highlight_label: "MENU CATEGORIES" } : {}),
       rows: shown.map(c =>
         row(
-          bolt ? `⌁ ${cap(c)}` : sc(`${c} menu`),
+          bolt ? `ᚔ ${cap(c)}` : `${iconOf(c) || "📁"} ${sc(`${c} menu`)}`,
           bolt ? `» ${sc("buka menu")} ${c.toLowerCase()}` : `⌥ ${cats[c]?.length ?? 0} fitur • ${DESCRIPTIONS[c.toLowerCase()] || `Fitur ${c}`}`,
           `${prefix}allmenu ${c}`
         )

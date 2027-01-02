@@ -1,3 +1,4 @@
+import { plainCaps } from "@/ui/unicode.js";
 import { sendSystem } from "@/ui/system-msg.js";
 import { buildInput } from "@/ui/ai-input.js";
 import { runScoped } from "@/core/scope.js";
@@ -1015,7 +1016,7 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
       rawWithoutPrefix
         .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
         ?.map(p => p.replaceAll(/^["']|["']$/g, "")) ?? [];
-    const cmdName = (parts[0] ?? "").toLowerCase();
+    const cmdName = plainCaps(parts[0] ?? "").toLowerCase();
     const findCmd = cmd?.getCommand?.(cmdName);
     if (findCmd) {
       ctx.prefix = matchedPrefix;

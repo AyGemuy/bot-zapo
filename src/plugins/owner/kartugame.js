@@ -6,6 +6,7 @@ import { render as htmlFile } from "@data/html/index.js";
 // tema warna, bingkai, gaya huruf, dan lingkup. Sama dengan .setmenu kartu & dashboard › Tampilan.
 //   .kartugame                      → ringkasan + tombol pengaturan
 //   .kartugame tema <id>            → ganti tema kartu
+//   .kartugame reset                → kembali ke kartu modern bawaan
 //   .kartugame bingkai <id>         → ganti bingkai
 //   .kartugame gaya <id>            → ganti gaya huruf/isi
 //   .kartugame huruf <id>           → ganti font kartu
@@ -57,6 +58,8 @@ export default {
       lingkup: ["scope", { game: "Game & RPG saja", all: "Semua gambar HTML" }],
       scope: ["scope", { game: "Game & RPG saja", all: "Semua gambar HTML" }]
     };
+
+    if (a === "reset") return done(setGameCard({ theme: "modern", frame: "kartu", style: "modern", font: "normal" }));
 
     if (a === "uji" || a === "test" || a === "contoh") {
       await ctx.react?.("⏳");

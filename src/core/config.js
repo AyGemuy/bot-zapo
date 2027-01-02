@@ -18,6 +18,8 @@ app.config = {
   watermark: "© bot-zapo",
   link: "https://whatsapp.com/channel/0029VbBqh1fKwqSMQSoYZn2y",
   owner: ["6282195322106", "6283124694738"],
+  // titik pada kartu lokasi tombol legacy (.gaya legacyhd)
+  location: { latitude: -5.147665, longitude: 119.432732, address: "Makassar, Sulawesi Selatan" },
   author: {
     name: "bot-zapo",
     number: "6282195322106",
@@ -74,7 +76,7 @@ app.config = {
   //   menu: { header: "video", gif: true, layout: { enabled: true, textIn: "footer", ... } }
   menu: {},
   // Template menu: "acak" | "kotak" | "pohon" | "bintang" | "teks" | "dashboard" (bisa diganti: .menustyle)
-  menuStyle: "pro", // "acak" = gaya menu berganti tiap kali dibuka
+  menuStyle: "unicode", // "acak" = gaya menu berganti tiap kali dibuka
   // Kompresi media tanpa turun kualitas (src/media/compress.js). Bisa diubah dari WhatsApp: .compress auto image|video|audio on|off
   // Penyimpanan persisten (data/store): store pesan untuk quote bertingkat + vault View Once otomatis
   vault: {
@@ -124,7 +126,7 @@ app.config = {
   //   auto: true = bot sendiri memulai indikator saat perintah mulai dan menutupnya saat selesai/gagal
   react: {
     mode: "react",
-    auto: true,
+    auto: false,
     wait: "⏳",
     success: "✅",
     error: "❌",

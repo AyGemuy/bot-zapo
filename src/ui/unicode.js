@@ -3,26 +3,32 @@
 import { app } from "@/core/state.js";
 import { pretty } from "@/ui/pro.js";
 
-// [sudut atas, sisi, sudut bawah]
+// [sudut atas, sisi, sudut bawah, penutup judul (opsional)]
 export const BORDERS = {
+  kartu: ["╭──༄", "│", "╰──────────༄"], sayap: ["╭─᚛", "│", "╰─━━━━━━᚜", "᚜─╮"], bersih: ["╭───", "│", "╰───────────"],
   bulat: ["╭─", "│", "╰────"], siku: ["┌─", "│", "└────"], tebal: ["┏━", "┃", "┗━━━━"], ganda: ["╔═", "║", "╚════"],
-  putus: ["╭┄", "┊", "╰┄┄┄┄"], titik: ["┌┈", "┆", "└┈┈┈┈"], campur: ["┍━", "│", "┕━━━━"], miring: ["╓─", "║", "╙────"],
-  blok: ["▛▀", "▌", "▙▄▄▄▄"], daun: ["╭──✿", "│", "╰──✿"], kotak: ["┌──❏", "│", "└──❏"], bintang: ["╭──✦", "│", "╰──✦"],
-  permata: ["╭─◈", "│", "╰─◈"], ombak: ["╭﹏", "┊", "╰﹏﹏"], panah: ["┌─➤", "│", "└─➤"], lepas: ["╭", "", "╰"]
+  putus: ["╭┄", "┊", "╰┄┄┄┄"], titik: ["┌┈", "┆", "└┈┈┈┈"], daun: ["╭──❀", "│", "╰──❀"], kotak: ["┌──۞", "│", "└──۞"],
+  bintang: ["╭──✦", "│", "╰──✦"], permata: ["╭─࿎", "│", "╰─࿎"], ombak: ["╭﹏", "┊", "╰﹏﹏"], panah: ["┌─᚛", "│", "└─᚜"]
 };
 export const BULLETS = {
-  bulat: "◦", titik: "•", segitiga: "▸", panah: "➤", anak: "↳", wajik: "◇", permata: "◈", bintang: "✦",
-  kosong: "✧", kotak: "▢", silang: "乂", heksa: "⬡", bunga: "✿", runcing: "›", cabang: "├", sigma: "⌁"
+  ukir: "࿎", bulat: "◦", titik: "•", segitiga: "▸", anak: "↳", bintang: "ᛝ", wajik: "ᚔ", permata: "༴",
+  bunga: "❀", bintang5: "★", berlian: "◆", kembang: "❖", petir: "⌁", tombak: "➠", bintang4: "✦", x: "乂", mata: "۞", silang: "༒", kosong: "ˣ", heksa: "᜶", runcing: "›", cabang: "├", panah: "᚜", kotak: "႟"
 };
 export const TITLES = {
+  kartu: t => `༼ *${smallCaps(t)}* ༽`, sudut: t => `[ *${smallCaps(t)}* ]`,
   siku: t => `「 *${t}* 」`, ganda: t => `『 *${t}* 』`, tempurung: t => `〔 *${t}* 〕`, lensa: t => `【 *${t}* 】`,
-  kotak: t => `❏ *${t}*`, berlian: t => `⟡ *${t}*`, silang: t => `乂 *${t}*`, panah: t => `⫷ *${t}* ⫸`,
-  kapsul: t => `◖ *${t}* ◗`, bintang: t => `✦ *${t}* ✦`, kurung: t => `《 *${t}* 》`, kecil: t => `❖ *${smallCaps(t)}*`,
+  kotak: t => `۞ *${t}*`, berlian: t => `༒ *${t}* ༒`, silang: t => `乂 *${t}*`, panah: t => `᚛ *${t}* ᚜`,
+  kapsul: t => `༼ *${t}* ༽`, bintang: t => `★ *${t}* ★`, kurung: t => `《 *${t}* 》`, kecil: t => `❖ *${smallCaps(t)}*`,
   tegas: t => bold(t), polos: t => `*${t}*`
 };
 
 const SC = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
-const smallCaps = s => String(s).replace(/[a-z]/gi, c => SC[c.toLowerCase().charCodeAt(0) - 97]);
+/** ".ᴛᴏᴋᴇɴ" → ".token" (nama perintah yang disalin dari menu) */
+export const plainCaps = s => Array.from(String(s ?? ""), c => {
+  const i = SC.indexOf(c);
+  return i < 0 ? c : String.fromCharCode(97 + i);
+}).join("");
+export const smallCaps = s => String(s).replace(/[a-z]/gi, c => SC[c.toLowerCase().charCodeAt(0) - 97]);
 /** huruf tebal sans (𝗔𝗕𝗖) */
 const bold = s => Array.from(String(s), c => {
   const n = c.charCodeAt(0);
@@ -30,7 +36,7 @@ const bold = s => Array.from(String(s), c => {
   return base ? String.fromCodePoint(base + n) : c;
 }).join("");
 
-const DEFAULT = { border: "bulat", bullet: "bulat", title: "siku" };
+const DEFAULT = { border: "kartu", bullet: "ukir", title: "kartu" };
 const valid = c => ({
   border: c?.border in BORDERS ? c.border : DEFAULT.border,
   bullet: c?.bullet in BULLETS ? c.bullet : DEFAULT.bullet,
@@ -56,12 +62,22 @@ export function parseUnicode(words, current = getUnicode()) {
 
 const side = (s, text = "") => `${s}${s && text ? " " : ""}${text}`;
 
+/** baris kepala kartu */
+const head = (title, combo, icon = "") => {
+  const [top, , , cap] = BORDERS[combo.border];
+  return title ? `${top} ${icon}${TITLES[combo.title](title)}${cap ? ` ${cap}` : ""}` : `${top}───`;
+};
+
 /** satu blok menu/pesan berbingkai */
 export function box(title, rows, combo = getUnicode()) {
-  const [top, s, end] = BORDERS[combo.border];
-  return [title ? `${top} ${TITLES[combo.title](title)}` : `${top}───`, ...rows.map(r => side(s, r)), end].join("\n");
+  const [, s, end] = BORDERS[combo.border];
+  return [head(title, combo), ...rows.map(r => side(s, r)), end].join("\n");
 }
-export const footerOf = (name, combo = getUnicode()) => `${BORDERS[combo.border][2].slice(0, 2)} ${name}`;
+export const footerOf = (name, combo = getUnicode()) => `${BORDERS[combo.border][2].slice(0, 2)}༄ ${name}`;
+
+// simbol lawas di teks plugin diganti saat dikirim
+const OLD = { "⫷": "᚛", "⫸": "᚜", "ϟ": "ᛝ", "◖": "༼", "◗": "༽", "⟡": "༒", "✧": "ᛝ", "❏": "۞" };
+export const modernize = text => (typeof text === "string" ? text.replace(/[⫷⫸ϟ◖◗⟡✧❏]/g, c => OLD[c]) : text);
 
 /** bingkai balasan plugin: rapikan dulu (gaya pro), lalu bungkus tiap bagian */
 export function frameUnicode(text, { category } = {}, combo = getUnicode()) {
@@ -75,7 +91,7 @@ export function frameUnicode(text, { category } = {}, combo = getUnicode()) {
   const flush = () => {
     while (rows.length && !rows[0]) rows.shift();
     while (rows.length && !rows.at(-1)) rows.pop();
-    if (rows.length) out.push([title ? `${top} ${icon}${TITLES[combo.title](title)}` : `${top}───`, ...rows.map(r => side(s, r)), end].join("\n"));
+    if (rows.length) out.push([head(title, combo, icon), ...rows.map(r => side(s, r)), end].join("\n"));
     else if (title) out.push(`${icon}${TITLES[combo.title](title)}`);
     title = icon = "";
     rows = [];

@@ -1,3 +1,4 @@
+import { smallCaps } from "@/ui/unicode.js";
 import { footerOf as unicodeFooter } from "@/ui/unicode.js";
 import { app } from "@/core/state.js";
 import { PACKS as GAYA } from "@/ui/gaya.js";
@@ -29,12 +30,12 @@ const RAW = {
   welcome: ["Welcome", "aurora", "welcome", "welcome", "document", "list", "off", "body", "horizontal", "〔 bagian 〕 bergaris samping"],
   vertikal: ["Vertikal", "ocean", "card", "pohon", "image", "button", "off", "body", "vertical", "Tombol cepat tersusun ke bawah"],
   poll: ["Poll", "retro", "daftar", "daftar", "image", "poll", "off", "body", "horizontal", "Kategori dipilih lewat poll"],
-  kapsul: ["Kapsul", "arrow", "kapsul", "kapsul", "image", "list", "off", "body", "horizontal", "◖ judul ◗ berbutir bulat"],
+  kapsul: ["Kapsul", "arrow", "kapsul", "kapsul", "image", "list", "off", "body", "horizontal", "༼ judul ༽ berbutir bulat"],
   istana: ["Istana", "royal", "istana", "istana", "location", "list", "on", "body", "horizontal", "Bingkai mahkota + offer"],
   gelombang: ["Gelombang", "ocean", "gelombang", "gelombang", "video", "list", "off", "body", "horizontal", "Garis bergelombang"],
   panah: ["Panah", "arrow", "panah", "panah", "document", "list", "off", "body", "horizontal", "➠ judul, ↳ butir"],
   klasik: ["Klasik", "classic", "klasik", "klasik", "legacy", "list", "off", "body", "horizontal", "Menu legacy ┌─「 」"],
-  ninja: ["Ninja", "cyberblok", "ninja", "ninja", "location", "list", "off", "body", "horizontal", "⫷ judul ⫸ ringkas"],
+  ninja: ["Ninja", "cyberblok", "ninja", "ninja", "location", "list", "off", "body", "horizontal", "᚛ judul ᚜ ringkas"],
   petir: ["Petir", "flame", "petir", "petir", "video", "list", "on", "body", "horizontal", "Tegas, offer aktif"],
   permata: ["Permata", "stellar", "permata", "permata", "document", "list", "on", "footer", "horizontal", "Bingkai ◆◇, dokumen"],
   teks: ["Teks saja", "minimal", "plain", "minimal", "none", "text", "off", "body", "horizontal", "Tanpa tombol, aman di semua perangkat"]
@@ -462,7 +463,7 @@ function applyDefaultPack() {
   const s = custom.store();
   if (s.pack || s.defaultApplied || s.menu || s.tpl || s.activeTheme) return false;
   s.defaultApplied = true;
-  applyPack("pro");
+  applyPack("unicode");
   return true;
 }
 
@@ -475,7 +476,7 @@ function applyPack(id) {
   const menu = custom.getMenu();
   if (menu.template) custom.store().templateBackup = menu.template; // teks menu buatan sendiri disimpan, tidak dibuang
   custom.setMenu({ ...menu, theme: "", font: "", template: "", style: "" });
-  applyCombo({ header: p.header, mode: p.mode, offer: p.offer, textIn: p.textIn, set: p.set || "lengkap", sheet: p.sheet || "off", format: p.mode === "text" ? "auto" : "cta", scope: custom.store().offer?.scope || "menu", gaya: p.gaya }, { full: true });
+  applyCombo({ header: p.header, mode: p.mode, offer: p.offer, textIn: p.textIn, set: p.set || "lengkap", sheet: p.sheet || "off", format: p.mode === "text" ? "auto" : p.header === "legacy" ? "legacy" : "cta", scope: custom.store().offer?.scope || "menu", gaya: p.gaya }, { full: true });
   if (p.listStyle) custom.setMenu({ ...custom.getMenu(), listStyle: p.listStyle });
   // tema/font per kategori TIDAK direset: setelan itu milik pengguna dan harus tetap menang di menu kategori
   custom.setStyle({ ...custom.getStyle(), themeOnPlugins: true });
@@ -503,7 +504,9 @@ function applyPack(id) {
 Object.assign(PACKS, {
   pro: design("Pro Modern", "Gambar + tombol cepat, tanpa offer", { theme: "classic", frame: "pro", gaya: "pro", header: "image", set: "cepat" }),
   bingkai: design("Bingkai Video", "Video + daftar di footer + offer", { theme: "classic", frame: "kotak", gaya: "bingkai", header: "video", offer: "on", textIn: "footer" }),
-  unicode: design("Unicode", "Bingkai ╭╰ + butir + judul pilihan", { theme: "classic", frame: "unicode", gaya: "unicode", header: "image", set: "cepat" }),
+  unicode: design("Kartu Unicode", "Bingkai ╭╰ + butir + judul pilihan", { theme: "classic", frame: "unicode", gaya: "unicode", header: "image", set: "cepat" }),
+  shizuku: design("Shizuku", "Info & statistik + tombol Tap Here (Website, command)", { theme: "classic", frame: "unicode", gaya: "shizuku", header: "image", set: "saja" }),
+  legacyhd: design("Legacy HD", "Kartu lokasi + tombol legacy Pilih Menu & Owner", { theme: "classic", frame: "unicode", gaya: "legacyhd", header: "legacy", set: "saja" }),
   polos: design("Tanpa gaya", "Teks apa adanya, tanpa header & tombol", { theme: "classic", frame: "polos", gaya: "rapi", header: "none", mode: "text" })
 });
 {
@@ -525,7 +528,9 @@ const FOOTERS = {
   polos: "{bot}"
 };
 const footerOf = p =>
-  p.id === "unicode" ? unicodeFooter(app.config?.name || "Bot") : (FOOTERS[p.id] ?? `{bot} · ${p.label}`)
+  p.id === "shizuku" ? smallCaps(`bot whatsapp by ${app.config?.author?.name || app.config?.name || "Bot"}`)
+    : p.id === "legacyhd" ? `© ${app.config?.name || "Bot"}`
+    : p.id === "unicode" ? unicodeFooter(app.config?.name || "Bot") : (FOOTERS[p.id] ?? `{bot} · ${p.label}`)
     .replaceAll("{bot}", app.config?.name || "Bot")
     .replaceAll("{ver}", app.config?.version || "2.0.0");
 
@@ -535,7 +540,7 @@ function resetLook() {
   for (const k of ["unicode", "menu", "menuStyle", "tpl", "activeTheme", "offer", "pack", "packFooter", "buttonFormat", "look", "font", "categoryFonts", "categoryThemes"])
     if (k === "tpl") delete s.tpl?.style;
     else delete s[k];
-  return applyPack("pro");
+  return applyPack("unicode");
 }
 
 /** keterangan isi paket (untuk bot & web) */

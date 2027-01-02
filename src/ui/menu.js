@@ -1,3 +1,6 @@
+import { asMenu } from "@/client/wa/no-forward.js";
+import { smallCaps } from "@/ui/unicode.js";
+import { iconOf } from "@/ui/pro.js";
 import { newId1 } from "@/helper/utils/wa.js";
 import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
@@ -233,6 +236,9 @@ function qr(text, id) {
   return { name: "quick_reply", params: { display_text: text, id } };
 }
 
+/** ikon per kategori; bila owner mengganti ikon kategori, pilihannya yang dipakai */
+const catIcon = (cfg, c) => (cfg.categoryIcon === "📁" ? iconOf(c) || "📁" : cfg.categoryIcon);
+
 function sel(title, sections, icon = "DEFAULT", label = NUL) {
   return {
     name: "single_select",
@@ -335,12 +341,12 @@ function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown, page = 1 }) {
   if (cfg.mode === "button") {
     const b = shown
       .slice(0, cfg.maxButtons)
-      .map(c => qr(`${cfg.categoryIcon} ${c}`, `${prefix}allmenu ${c}`));
+      .map(c => qr(`${catIcon(cfg, c)} ${c}`, `${prefix}allmenu ${c}`));
     if (cfg.showAllMenu) b.push(qr("All Menu", `${prefix}allmenu`));
     return b;
   }
   const catRows = shown.map(c => ({
-    title: `${cfg.categoryIcon} ${upper(c)}`,
+    title: `${catIcon(cfg, c)} ${smallCaps(c)}`,
     description: `Koleksi ${cats[c]?.length ?? 0} menu perintah`,
     id: `${prefix}allmenu ${c}`
   }));
@@ -402,7 +408,7 @@ function layoutButtons({ L, cats, shown, vars, prefix, cfg, sty }) {
   const out = [];
   if (L.emptyButton) out.push({ name: "", params: {} });
   const rows = shown.map(c => {
-    const row = { name: c, count: cats[c]?.length ?? 0, icon: cfg.categoryIcon };
+    const row = { name: c, count: cats[c]?.length ?? 0, icon: catIcon(cfg, c) };
     return drop({
       header: L.list.icons[c.toLowerCase()] || L.list.rowHeader,
       title: rf(L.list.rowTitle, row), // font khusus hanya untuk judul baris
@@ -637,6 +643,26 @@ function locationButtons({ cats, shown, total, prefix }) {
 
 async function sendLocationMenu(ctx, { mc, body, footer, img, prefix, cats, contextInfo, quoted, messageId }) {
   const media = app.config?.media ?? {};
+  if (mc.variant === "legacyhd") {
+    // judul di badan, keterangan di footer, tombol "Pilih Menu" + "Owner"
+    const select = variantButtons({ cats, shown: mc.shown, total: mc.total, prefix }).find(b => b.name === "single_select");
+    return ctx.sendButtonLocation(
+      mc.bot.name,
+      `\`「 ${mc.bot.name} 」\``,
+      mc.text,
+      { thumbnail: media.banner1 || media.thumb || img, name: mc.bot.name, address: app.config?.location?.address || clock() },
+      [
+        {
+          buttonId: "allmenu",
+          buttonText: { displayText: "Pilih Menu" },
+          type: 1,
+          nativeFlowInfo: { name: "single_select", paramsJson: JSON.stringify({ ...select.params, title: "Pilih Kategori Menu" }) }
+        },
+        { buttonId: `${prefix}owner`, buttonText: { displayText: "Owner" }, type: 1 }
+      ],
+      { contextInfo, quoted, keepThumb: true, noStyle: true, messageId }
+    );
+  }
   return ctx.sendButtonLocation(
     mc.bot.name,
     body,
@@ -736,8 +762,34 @@ async function sendFrameMenu(sock, ctx, { mc, cfg, prefix, cats, img, quoted, me
   return card.send(ctx.chat, { quoted, noStyle: true, buttonFormat: "cta", messageId });
 }
 
+/** Template "shizuku": satu tombol "Tap Here!" berisi Website + daftar command berlencana jumlah fitur. */
+async function sendShizukuMenu(sock, ctx, { mc, prefix, cats, img, quoted, messageId }) {
+  const media = app.config?.media ?? {};
+  const url = app.config?.link || app.config?.author?.url || "https://wa.me";
+  const cap = t => (t.length <= 2 ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1));
+  const sections = mc.shown.map(c => ({
+    title: "",
+    highlight_label: `${cats[c]?.length ?? 0} Fitur`,
+    rows: [{ title: `${iconOf(c) || "📁"} ${cap(c)}`, description: `Buka kumpulan perintah ${c.toLowerCase()}`, id: `${prefix}allmenu ${c}` }]
+  }));
+  const card = new Button(sock);
+  card._noDecor = true; // ikon di tiap baris daftar dipertahankan
+  await card.setImage(media.banner1 || media.thumb || img);
+  card
+    .setBody(mc.text)
+    .setFooter(mc.footerSmall)
+    .addButton("cta_url", { display_text: "Website", url, merchant_url: url })
+    .addButton("single_select", { title: "command", icon: "DEFAULT", sections })
+    .setParams({ bottom_sheet: { in_thread_buttons_limit: 0, divider_indices: [1], list_title: "Select Menu", button_title: "Tap Here!" } })
+    .setContextInfo({ mentionedJid: [ctx.sender] });
+  return card.send(ctx.chat, { quoted, noStyle: true, buttonFormat: "cta", messageId });
+}
+
 /* ---------- pengiriman ---------- */
-async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
+/** semua bentuk menu dikirim dalam lingkup menu: saluran palsu yang disetel di sini dipertahankan */
+const sendMenu = (...args) => asMenu(() => buildAndSendMenu(...args));
+
+async function buildAndSendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   const cfg = custom.getMenu(),
     prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
   const cats = app.runtime.loader?.getCommandsByCategory?.() ?? {};
@@ -798,6 +850,13 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
       return await sendFrameMenu(sock, ctx, { mc, cfg, prefix, cats, img, quoted, messageId });
     } catch (e) {
       console.warn("[menu] template bingkai gagal, pakai tombol biasa:", e.message);
+    }
+  }
+  if (mc.variant === "shizuku" && mc.kind === "main" && !mc.layout) {
+    try {
+      return await sendShizukuMenu(sock, ctx, { mc, prefix, cats, img, quoted, messageId });
+    } catch (e) {
+      console.warn("[menu] template shizuku gagal, pakai tombol biasa:", e.message);
     }
   }
   const L = mc.layout;

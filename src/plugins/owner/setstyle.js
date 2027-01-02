@@ -61,7 +61,7 @@ export default {
       if (["reset", "default", "bawaan"].includes(rawKey) || (key === "paket" && ["reset", "default", "bawaan"].includes(value))) {
         resetLook();
         setRich(false);
-        return ctx.ok(`Tampilan kembali ke bawaan (*Pro Modern*).\nCek: ${P}menu`);
+        return ctx.ok(`Tampilan kembali ke bawaan (*Kartu Unicode*).\nCek: ${P}menu`);
       }
       // .gaya uni [bingkai butir judul | acak]  ·  .gaya uni bingkai=tebal
       if (rawKey === "uni" || rawKey === "unicode") {

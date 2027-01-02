@@ -4,6 +4,8 @@
 export const PACKS = {
   unicode: ["Unicode", "classic", "unicode", "unicode", "normal"],
   bingkai: ["Bingkai Video", "classic", "kotak", "bingkai", "normal"],
+  shizuku: ["Shizuku", "classic", "unicode", "shizuku", "normal"],
+  legacyhd: ["Legacy HD", "classic", "unicode", "legacyhd", "normal"],
   polos: ["Tanpa gaya", "classic", "polos", "rapi", "normal"],
   pong: ["Pong (bawaan)", "classic", "pong", "kotak", "normal"],
   minimal: ["Minimal", "minimal", "plain", "minimal", "normal"],
@@ -18,9 +20,9 @@ export const PACKS = {
   welcome: ["Welcome", "modern", "welcome", "welcome", "normal"],
   sirkuit: ["Sirkuit (乂)", "sirkuit", "yz", "sirkuit", "normal"],
   daftar: ["Daftar ━━", "tech", "daftar", "daftar", "normal"],
-  cabang: ["Cabang ◇", "modern", "tree", "cabang", "normal"],
+  cabang: ["Cabang ࿎", "modern", "tree", "cabang", "normal"],
   nexray: ["Nexray", "classic", "nexray", "nexray", "normal"],
-  kotak: ["Kotak ⬡", "classic", "kotak", "kotak", "normal"],
+  kotak: ["Kotak ۞", "classic", "kotak", "kotak", "normal"],
   elegan: ["Elegan", "royal", "elegan", "elegan", "normal"],
   neonblok: ["Neon Blok", "neon", "neon", "neon", "normal"],
   bulat: ["Bulat", "modern", "bulat", "bulat", "normal"],
@@ -31,7 +33,7 @@ export const PACKS = {
 };
 
 /** pilihan teratas di .gaya */
-export const QUICK = ["pro", "unicode", "neoxr", "nexray", "bingkai", "polos"];
+export const QUICK = ["pro", "unicode", "shizuku", "legacyhd", "neoxr", "nexray", "bingkai", "polos"];
 
 /** id paket atau id bentuk pesan → { frame, theme?, font? }; null bila tidak dikenal. */
 export function resolveGaya(id, frames) {

@@ -41,7 +41,7 @@ function cleanParams(json, look) {
   }
   if (typeof p.display_text === "string") p.display_text = cleanLabel(p.display_text, look);
   if (typeof p.title === "string") p.title = cleanLabel(p.title, look);
-  for (const sec of p.sections ?? []) for (const row of sec.rows ?? []) if (typeof row.title === "string") row.title = cleanLabel(row.title, look);
+  // judul baris daftar tidak dibersihkan: ikon kategori memang bagian dari daftarnya
   return JSON.stringify(p);
 }
 

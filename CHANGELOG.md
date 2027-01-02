@@ -1,5 +1,31 @@
 # Changelog
 
+## Tanpa label "Diteruskan berkali-kali"
+
+- Penanda diteruskan dibuang dari semua pesan keluar (`client/wa/no-forward.js`); pada rich diturunkan ke skor 1.
+- Saluran palsu tetap dipakai di menu, atau di semua balasan bila `brandOpts.forwarded` dinyalakan.
+
+## Dekorasi unicode baru
+
+- Simbol 乂 ➠ ✦ ❖ ⌁ ◆ ❀ ★ tetap dipakai. Simbol lain (⫷⫸ ◖◗ ⟡ ❏ ✧ dll.) diganti dekorasi ༼ ༽ ༄ ࿎ ᚛ ᚜ ༒ ۞ ༉ ᛝ di bingkai, judul, butir, dan template menu.
+- Teks plugin yang masih memakai simbol lama diganti otomatis saat dikirim.
+- Template "bingkai" tetap mengikuti contoh aslinya.
+
+## Template Shizuku & Legacy HD
+
+- `.gaya shizuku` : info + statistik berkutip, tombol "Tap Here!" (Website, command berlencana jumlah fitur), daftar perintah bergaris pohon huruf kecil-kapital.
+- `.gaya legacyhd` : tombol legacy (buttonsMessage + kartu lokasi), "Pilih Menu" dan "Owner". Titik lokasi di `config.location`.
+- Tombol daftar legacy memakai type 1 + nativeFlowInfo; paket berheader legacy kini benar-benar mengirim format legacy.
+- Perintah yang disalin dalam huruf kecil-kapital (`.ᴛᴏᴋᴇɴ`) tetap dikenali.
+- Ikon pada judul baris daftar tidak lagi terhapus.
+
+## Tampilan kartu modern
+
+- Bingkai blok (▛ ▌ ▙) diganti bingkai kartu; bawaan baru `╭──• 「 ᴊᴜᴅᴜʟ 」 … ╰──────────➤` untuk menu dan balasan plugin.
+- Daftar kategori memakai ikon per kategori dan huruf kecil-kapital.
+- Kartu gambar Game/RPG: tema "modern" + bingkai "kartu" (sudut lembut, garis tipis, panel kaca); tema UI inventory/shop/market dirombak.
+- Setelan lama yang tersimpan tetap dipakai. Terapkan bawaan baru: `.gaya reset` dan `.kartugame reset`.
+
 ## Kombinasi unicode
 
 - `.gaya uni` : 16 bingkai × 16 butir × 14 gaya judul, berlaku di menu, balasan plugin, dan footer.

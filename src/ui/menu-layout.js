@@ -437,7 +437,7 @@ const MENU_PRESETS = {
           icon: "DEFAULT",
           rowTitle: "{name}",
           rowDesc: "{count} ꜰɪᴛᴜʀ",
-          rowHeader: "◈",
+          rowHeader: "࿎",
           icons: {
             ai: "🤖",
             anime: "🎴",

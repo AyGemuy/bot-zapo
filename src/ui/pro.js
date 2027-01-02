@@ -58,8 +58,8 @@ function formatLine(line) {
   if (head) return { head };
   let body = raw.replace(/^\s*[┌│├└╭╰┊┃║▌]+[─┈]*\s*/u, "");
   const framed = body !== raw;
-  const bulleted = /^\s*[◦•▸›➤✧◇○⬤♢↳⌁ϟ◌·]\s+|^\s*-\s+/u.test(body);
-  body = body.replace(/^\s*(?:[◦•▸›➤✧◇○⬤♢↳⌁ϟ◌·]|-)\s+/u, "").trim();
+  const bulleted = /^\s*[◦•▸›➤✧◇○⬤♢↳⌁ϟ◌·✦✧࿎]\s+|^\s*-\s+/u.test(body);
+  body = body.replace(/^\s*(?:[◦•▸›➤✧◇○⬤♢↳⌁ϟ◌·✦✧࿎]|-)\s+/u, "").trim();
   if (!body) return null;
   const kv = body.match(/^\*?([\p{L}][\p{L}\p{N} ./()_-]{0,23}?)\*?\s*:(?!\/\/)\s*\*?\s*(\S.*)$/u);
   if (kv && !/^(https?|wa)$/i.test(kv[1])) {

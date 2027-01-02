@@ -6,6 +6,7 @@ import { FONTS, FONT_IDS } from "@/ui/style.js";
 
 // Palet warna kartu: [accent, accent2, latar atas, latar bawah, permukaan, tinta]
 const CARD_THEMES = {
+  modern: { label: "Modern (indigo)", accent: "#8b7cf6", accent2: "#38bdf8", bg1: "#12152a", bg2: "#090b16", surface: "#1a1e36", ink: "#f4f5fb" },
   neoxr: { label: "Neoxr (hijau)", accent: "#22c55e", accent2: "#4ade80", bg1: "#0a1f14", bg2: "#04120b", surface: "#0f2b1c", ink: "#e9fbef" },
   nexray: { label: "Nexray (biru)", accent: "#38bdf8", accent2: "#818cf8", bg1: "#0a1a2f", bg2: "#040b14", surface: "#102238", ink: "#e6f4ff" },
   crimson: { label: "Crimson (merah)", accent: "#ef4444", accent2: "#fb7185", bg1: "#2a0b0f", bg2: "#140306", surface: "#3a1015", ink: "#ffe9ea" },
@@ -28,6 +29,7 @@ const CARD_THEMES = {
 
 // Bingkai luar kartu
 const CARD_FRAMES = {
+  kartu: "Kartu modern: sudut lembut, garis tipis, panel kaca",
   none: "Tanpa bingkai",
   garis: "Garis tipis accent",
   oranye: "Bingkai oranye tebal + permata sudut",
@@ -55,8 +57,8 @@ const CARD_STYLES = {
 };
 
 const DEFAULTS = {
-  theme: "neoxr",
-  frame: "neon",
+  theme: "modern",
+  frame: "kartu",
   style: "modern",
   font: "normal",
   brand: true, // pita nama bot di bawah kartu
@@ -111,6 +113,30 @@ function styleCss(style, font) {
   return base + (map[style] || map.modern);
 }
 
+/**
+ * Gaya "kartu": seragamkan semua templat jadi kartu modern. Hanya wadah luar, kepala, kaki,
+ * dan panel yang disentuh; papan permainan (petak, kartu remi, kabel) dibiarkan.
+ */
+function kartuCss(t) {
+  const root = 'body>div:not([class^="gc-"]):not([class*="blob"]):not([class*="glow"])';
+  const panel = ["-panel", "panel-", "-box", "-capsule"]
+    .map(k => `${root} [class*="${k}"]:not([class*="content"]):not([class*="title"]):not([class*="visual"])`)
+    .join(",");
+  const badge = ["badge", "pill", "-tag"].map(k => `${root} [class*="${k}"]`).join(",");
+  return [
+    ".gc-frame{display:none}",
+    `html{background:${t.bg2} !important}body{background:radial-gradient(120% 90% at 0% 0%,${t.accent}38 0%,transparent 55%),radial-gradient(110% 90% at 100% 100%,${t.accent2}26 0%,transparent 55%),${t.bg2} !important}`,
+    `${root}{border:1px solid rgba(255,255,255,.13) !important;border-radius:28px !important;background:linear-gradient(160deg,${t.surface}f2,${t.bg1}f7) !important;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.09) !important;outline:none !important;overflow:hidden}`,
+    `${root}::before,${root}::after{border-color:transparent !important}`,
+    `${panel}{border:1px solid rgba(255,255,255,.09) !important;border-radius:18px !important;box-shadow:none !important}`,
+    `${panel}{background-color:rgba(255,255,255,.045) !important;background-image:none !important}`,
+    `${root} [class*="top-header"],${root} [class*="top-bar"],${root} [class*="top-row"],${root} [class*="top-nav"],${root} [class*="header-bar"]{background-color:transparent !important;border-width:0 0 1px !important;border-radius:0 !important}`,
+    `${root} [class*="footer"],${root} [class*="bottom-bar"]{border-radius:16px !important;box-shadow:none !important}`,
+    `${badge}{border-radius:999px !important;border-width:1px !important;box-shadow:none !important}`,
+    "h1,h2,h3,[class*=\"title\"]{text-shadow:none !important;-webkit-text-stroke:0 !important}"
+  ].join("");
+}
+
 /** Bingkai luar: elemen overlay di dalam body (dirender ikut isi; position:fixed dipotong layanan gambar). */
 function frameCss(frame, t) {
   const a = t.accent,
@@ -132,6 +158,7 @@ function frameCss(frame, t) {
     istana: `.gc-frame{inset:7px;border:3px solid ${a};border-radius:18px}.gc-frame::before{content:'♔';position:absolute;left:12px;top:-12px;font-size:20px;color:${b}}`,
     sakura: `.gc-frame{inset:8px;border:2px solid ${a};border-radius:22px}.gc-frame::before{content:'❀ ❀ ❀';position:absolute;left:10px;top:-10px;font-size:16px;color:${a}}`
   };
+  if (frame === "kartu") return kartuCss(t);
   return base + (map[frame] || map.none);
 }
 

@@ -2,7 +2,7 @@
 // Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
 import { resolveGaya } from "@/ui/gaya.js";
 import { pretty } from "@/ui/pro.js";
-import { frameUnicode } from "@/ui/unicode.js";
+import { frameUnicode, modernize } from "@/ui/unicode.js";
 import { mentionSender, tightenTitles } from "@/ui/responsive.js";
 import { polish } from "@/ui/tidy-text.js";
 import { FRAMES } from "@/ui/frame.js";
@@ -133,7 +133,7 @@ const BUILTIN_THEMES = {
     top: "╔",
     mid: "║",
     end: "╚",
-    bullet: "✧",
+    bullet: "✦",
     quoteOpen: "『",
     quoteClose: "』",
     footer: ""
@@ -168,7 +168,7 @@ const BUILTIN_THEMES = {
     id: "glass",
     name: "Glass",
     titleStyle: "plain",
-    dash: "◈",
+    dash: "◆",
     top: "┏━",
     mid: "┃",
     end: "┗━",
@@ -185,7 +185,7 @@ const BUILTIN_THEMES = {
     top: "╭🌸",
     mid: "┊",
     end: "╰🌸",
-    bullet: "✿",
+    bullet: "❀",
     quoteOpen: "「",
     quoteClose: "」",
     footer: ""
@@ -207,7 +207,7 @@ const BUILTIN_THEMES = {
     id: "retro",
     name: "Retro",
     titleStyle: "spaced",
-    dash: "★",
+    dash: "✦",
     top: "╔═",
     mid: "║",
     end: "╚═",
@@ -233,10 +233,10 @@ const BUILTIN_THEMES = {
     id: "cyber",
     name: "Cyber",
     titleStyle: "bold",
-    dash: "⟡",
-    top: "▛▀",
-    mid: "▌",
-    end: "▙▄",
+    dash: "༒",
+    top: "╭─",
+    mid: "│",
+    end: "╰─",
     bullet: "⌁",
     quoteOpen: "⟦",
     quoteClose: "⟧",
@@ -260,10 +260,10 @@ const BUILTIN_THEMES = {
     name: "Stellar",
     titleStyle: "spaced",
     dash: "✦",
-    top: "✧･ﾟ:*",
+    top: "ᛝ･ﾟ:*",
     mid: "⋆",
-    end: "*:･ﾟ✧",
-    bullet: "⟡",
+    end: "*:･ﾟᛝ",
+    bullet: "༒",
     quoteOpen: "﹝",
     quoteClose: "﹞",
     footer: ""
@@ -299,9 +299,9 @@ const BUILTIN_THEMES = {
     name: "Pixel",
     titleStyle: "plain",
     dash: "▪",
-    top: "▛",
-    mid: "▌",
-    end: "▙",
+    top: "╭",
+    mid: "│",
+    end: "╰",
     bullet: "▫",
     quoteOpen: "[",
     quoteClose: "]",
@@ -311,7 +311,7 @@ const BUILTIN_THEMES = {
     id: "aurora",
     name: "Aurora",
     titleStyle: "spaced",
-    dash: "✺",
+    dash: "۞",
     top: "╭┈",
     mid: "┊",
     end: "╰┈",
@@ -324,10 +324,10 @@ const BUILTIN_THEMES = {
     id: "cyberblok",
     name: "Cyber Blok",
     titleStyle: "spaced",
-    dash: "◢◤",
-    top: "▛",
-    mid: "▌",
-    end: "▙",
+    dash: "᚛᚜",
+    top: "╭",
+    mid: "│",
+    end: "╰",
     bullet: "▪",
     quoteOpen: "",
     quoteClose: "",
@@ -714,16 +714,16 @@ function textStyler(text, opts = {}) {
     cat = store_.category;
   try {
     const pick = opts.gaya ? resolveGaya(opts.gaya, FRAMES) : null; // gaya per pesan
-    const tpl = pick?.frame ?? store().tpl?.style ?? "pro";
+    const tpl = pick?.frame ?? store().tpl?.style ?? "unicode";
     if (tpl === "polos") return text;
     text = mentionSender(text, store_);
     // "pro": penata terstruktur untuk semua plugin (ikon kategori, label tebal, backtick perintah)
-    if (tpl === "pro") return pretty(text, { category: cat });
-    if (tpl === "unicode") return frameUnicode(text, { category: cat });
+    if (tpl === "pro") return modernize(pretty(text, { category: cat }));
+    if (tpl === "unicode") return modernize(frameUnicode(text, { category: cat }));
     const th = pick?.theme
       ? themeById(pick.theme) || activeTheme()
       : s.themeOnPlugins ? themeById(s.categoryThemes[cat]) || activeTheme() : null;
-    return polish(
+    return modernize(polish(
       tightenTitles(
         style.styleText(text, {
           message: s.themeOnPlugins || pick
@@ -741,7 +741,7 @@ function textStyler(text, opts = {}) {
         })
       ),
       { standard: s.textStandard }
-    );
+    ));
   } catch {
     return text;
   }
@@ -1012,17 +1012,19 @@ const MENU_VARIANTS = {
   bingkai: "Bingkai — video + daftar di footer",
   pro: "Pro — terstruktur, ikon, backtick",
   unicode: "Unicode — bingkai, butir, judul pilihan",
-  kapsul: "Kapsul — ◖ judul ◗",
-  istana: "Istana — bingkai ┏ ♔",
+  kapsul: "Kapsul — ༼ judul ༽",
+  istana: "Istana — bingkai ┏ ༒",
   gelombang: "Gelombang — ﹏ bergelombang",
   panah: "Panah — ➠ ↳",
-  monokrom: "Monokrom — ▮▯ huruf mono",
+  monokrom: "Monokrom — ࿎࿎ huruf mono",
   klasik: "Klasik — ┌─「 judul 」",
-  ninja: "Ninja — ⫷ judul ⫸",
-  awan: "Awan — ☁︎ lembut",
+  ninja: "Ninja — ᚛ judul ᚜",
+  awan: "Awan — ༄ lembut",
   petir: "Petir — ⚡ tegas",
   permata: "Permata — ◆◇",
   sapaan: "Sapaan — paragraf huruf kecil-kapital",
+  shizuku: "Shizuku — info & statistik berkutip + Tap Here",
+  legacyhd: "Legacy HD — kartu lokasi + tombol legacy",
   teks: "Teks polos tanpa tombol",
   custom: "Kustom — pakai pengaturan lanjutan"
 };

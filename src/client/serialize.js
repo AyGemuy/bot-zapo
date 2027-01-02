@@ -1,3 +1,4 @@
+import { plainCaps } from "@/ui/unicode.js";
 import { canRich, toRich } from "@/ui/rich-reply.js";
 import { cleanName, dropListedRows } from "@/ui/responsive.js";
 import "@/ui/offer.js";
@@ -2430,7 +2431,7 @@ async function smsg(sock, msg) {
       withoutPrefix
         .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
         ?.map(p => p.replaceAll(/^["']|["']$/g, "")) ?? [];
-    ctx.cmd = parts[0]?.toLowerCase() ?? null;
+    ctx.cmd = parts[0] ? plainCaps(parts[0]).toLowerCase() : null;
     ctx.command = ctx.cmd;
     ctx.args = parts.slice(1);
     ctx.query = withoutPrefix.slice((parts[0] ?? "").length).trim();

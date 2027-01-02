@@ -26,7 +26,7 @@ class TemplateService {
 
   getTemplate() {
     const t = custom.store().tpl || {};
-    return { style: t.style in STYLES ? t.style : "pro", styles: STYLES, kinds: KINDS };
+    return { style: t.style in STYLES ? t.style : "unicode", styles: STYLES, kinds: KINDS };
   }
 
   setTemplate(input = {}) {

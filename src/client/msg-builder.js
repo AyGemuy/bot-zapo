@@ -1,3 +1,4 @@
+import { app } from "@/core/state.js";
 import path from "node:path";
 import { dedupeWm } from "@/ui/brand.js";
 import crypto from "node:crypto";
@@ -1718,16 +1719,17 @@ class ButtonV2 extends BaseBuilder {
           ...(header || {
             headerType: 6,
             locationMessage: {
-              degreesLatitude: 0,
-              degreesLongitude: 0,
-              name: this._title,
-              address: this._subtitle,
+              degreesLatitude: Number(app.config?.location?.latitude ?? 0),
+              degreesLongitude: Number(app.config?.location?.longitude ?? 0),
+              name: this._title || app.config?.name || "Bot",
+              address: this._subtitle || app.config?.location?.address || app.config?.author?.name || "",
               jpegThumbnail: _thumbnail
             }
           }),
           viewOnce: true,
           contextInfo,
-          buttons: [...this._buttons]
+          // tombol daftar memakai type 1 + nativeFlowInfo
+          buttons: this._buttons.map(b => (b.nativeFlowInfo ? { ...b, type: 1 } : b))
         }
       },
       {
