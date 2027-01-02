@@ -537,7 +537,7 @@ function composeMenu({
     limit: user.limit,
     level: user.level,
     status: user.status,
-    footer: th.footer || bot.footer,
+    footer: custom.store().packFooter || th.footer || bot.footer,
     date: new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: app.config?.timezone || "Asia/Jakarta" })
       .format(new Date())
       .replace(/^([^\s,]+),? (\d+) (\S+) (\d+)$/, "$1, $2 - $3 - $4"),
@@ -582,7 +582,7 @@ function composeMenu({
     kind: k,
     header,
     text,
-    footerSmall: sty(th.footer || bot.footer),
+    footerSmall: custom.store().packFooter || sty(th.footer || bot.footer),
     buttons: cfg.compose
       ? k === "main" && cfg.mode === "list"
         ? setButtons(cfg.buttonSet, { select: variantButtons({ cats, shown, total, prefix, variant }).find(b => b.name === "single_select"), prefix, copyCode: getOffer().code })
@@ -793,7 +793,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
           : undefined
     })
   );
-  if (mc.variant === "bingkai" && !cfg.compose && !mc.layout) {
+  if (mc.variant === "bingkai" && mc.kind !== undefined && !mc.layout) {
     try {
       return await sendFrameMenu(sock, ctx, { mc, cfg, prefix, cats, img, quoted, messageId });
     } catch (e) {

@@ -124,7 +124,7 @@ app.config = {
   //   auto: true = bot sendiri memulai indikator saat perintah mulai dan menutupnya saat selesai/gagal
   react: {
     mode: "react",
-    auto: false,
+    auto: true,
     wait: "⏳",
     success: "✅",
     error: "❌",

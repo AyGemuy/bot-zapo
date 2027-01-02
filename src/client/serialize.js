@@ -3165,6 +3165,9 @@ async function smsg(sock, msg) {
       footer = placed.footer;
       options = { ...options, __textPlaced: true };
     }
+    // footer bawaan bot diganti footer khas template yang aktif
+    const packFooter = customMod.store().packFooter;
+    if (packFooter && (!footer || footer === app.config?.footer || footer === brand.brandFooter())) footer = packFooter;
     const richSpec = options.inapp ? null : richMod.ctaToSpec(body, footer, buttons, options);
     if (richSpec) {
       const sent = await richMod.sendRich(AIRich, sock, jid, richSpec, {

@@ -2,6 +2,7 @@
 // Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
 import { resolveGaya } from "@/ui/gaya.js";
 import { pretty } from "@/ui/pro.js";
+import { frameUnicode } from "@/ui/unicode.js";
 import { mentionSender, tightenTitles } from "@/ui/responsive.js";
 import { polish } from "@/ui/tidy-text.js";
 import { FRAMES } from "@/ui/frame.js";
@@ -718,6 +719,7 @@ function textStyler(text, opts = {}) {
     text = mentionSender(text, store_);
     // "pro": penata terstruktur untuk semua plugin (ikon kategori, label tebal, backtick perintah)
     if (tpl === "pro") return pretty(text, { category: cat });
+    if (tpl === "unicode") return frameUnicode(text, { category: cat });
     const th = pick?.theme
       ? themeById(pick.theme) || activeTheme()
       : s.themeOnPlugins ? themeById(s.categoryThemes[cat]) || activeTheme() : null;
@@ -1009,6 +1011,7 @@ const MENU_VARIANTS = {
   nexray: "Nexray — huruf kecil-kapital",
   bingkai: "Bingkai — video + daftar di footer",
   pro: "Pro — terstruktur, ikon, backtick",
+  unicode: "Unicode — bingkai, butir, judul pilihan",
   kapsul: "Kapsul — ◖ judul ◗",
   istana: "Istana — bingkai ┏ ♔",
   gelombang: "Gelombang — ﹏ bergelombang",

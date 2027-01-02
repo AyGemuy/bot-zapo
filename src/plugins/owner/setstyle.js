@@ -1,5 +1,7 @@
 import * as custom from "@/core/custom.js";
 import { PACKS, QUICK } from "@/ui/gaya.js";
+import { BORDERS, BULLETS, TITLES, getUnicode, parseUnicode, box } from "@/ui/unicode.js";
+import { applyPack, resolvePack, resetLook, allPacks, packSummary } from "@/ui/template-pack.js";
 import * as template from "@/ui/template.js";
 import { isRich, setRich } from "@/ui/rich-reply.js";
 import { OFFER_PRESETS, getOffer, setOffer } from "@/ui/offer.js";
@@ -52,19 +54,45 @@ export default {
     const P = ctx.prefix || ".";
     let [rawKey, value] = [0, 1].map(i => String(ctx.args?.[i] || "").toLowerCase());
     // ".gaya neoxr" = ".tema paket neoxr"
-    const short = String(ctx.command || ctx.cmd || "").toLowerCase() === "gaya" && PACKS[rawKey] && !value;
+    const short = String(ctx.command || ctx.cmd || "").toLowerCase() === "gaya" && resolvePack(rawKey) && !value;
     const key = short ? "paket" : ALIAS[rawKey] || rawKey;
     if (short) value = rawKey;
     try {
+      if (["reset", "default", "bawaan"].includes(rawKey) || (key === "paket" && ["reset", "default", "bawaan"].includes(value))) {
+        resetLook();
+        setRich(false);
+        return ctx.ok(`Tampilan kembali ke bawaan (*Pro Modern*).\nCek: ${P}menu`);
+      }
+      // .gaya uni [bingkai butir judul | acak]  ·  .gaya uni bingkai=tebal
+      if (rawKey === "uni" || rawKey === "unicode") {
+        const words = (ctx.args || []).slice(1).map(a => String(a).toLowerCase());
+        const menuList = (title, table, slot, sample) => ({ title, rows: Object.keys(table).map(id => ({ title: id, description: sample(id), id: `${P}gaya uni ${slot}=${id}` })) });
+        if (words[0] === "pilih" || (!words.length && rawKey === "uni")) {
+          const now = getUnicode();
+          return ctx.reply(`*Kombinasi Unicode*\n\nBingkai : ${now.border}\nButir : ${now.bullet}\nJudul : ${now.title}\n\nKetik: ${P}gaya uni tebal bintang ganda\nAcak: ${P}gaya uni acak`, {
+            interactiveButtons: [{ list: { title: "Pilih Unicode", sections: [
+              { title: "Cepat", rows: [{ title: "Acak", description: "kombinasi acak", id: `${P}gaya uni acak` }] },
+              menuList("Bingkai", BORDERS, "bingkai", id => `${BORDERS[id][0]} … ${BORDERS[id][2]}`),
+              menuList("Butir", BULLETS, "butir", id => `${BULLETS[id]} contoh`),
+              menuList("Judul", TITLES, "judul", id => TITLES[id]("Menu").replace(/\*/g, ""))
+            ] } }]
+          });
+        }
+        const combo = parseUnicode(words);
+        if (!combo) return ctx.fail(`Pilihan tidak dikenal. Ketik ${P}gaya uni untuk melihat daftar.`);
+        custom.store().unicode = combo;
+        applyPack("unicode");
+        setRich(false);
+        return ctx.reply(`*Unicode aktif*\n\n${box("CONTOH", [`${BULLETS[combo.bullet]} bingkai : ${combo.border}`, `${BULLETS[combo.bullet]} butir : ${combo.bullet}`, `${BULLETS[combo.bullet]} judul : ${combo.title}`], combo)}\n\nCek menu: ${P}menu`, { noStyle: true });
+      }
       if (key === "paket" && value) {
-        const pack = PACKS[value];
+        // satu paket mengganti header, isi, footer, dan tombol sekaligus
+        const pack = applyPack(value);
         if (!pack) return ctx.fail(`Paket tidak dikenal. Ketik ${P}tema untuk melihat daftar.`);
-        const [label, garis, pesan, menu, font, rich = false] = pack;
+        const [, , , , font, rich = false] = PACKS[value] ?? [];
+        if (font && SET.font.ok(font)) SET.font.apply(font);
         setRich(rich);
-        if (value === "polos") setOffer({ on: false });
-        for (const [k, v] of Object.entries({ garis, pesan, menu, font }))
-          if (SET[k].ok(v)) SET[k].apply(v);
-        return ctx.ok(`Paket *${label}* aktif.\nSemua pesan bot mengikuti gaya ini.\nCek menu: ${P}menu`);
+        return ctx.ok(`Paket *${pack.label}* aktif.\n${packSummary(pack)}\n\nCek menu: ${P}menu\nKembali ke bawaan: ${P}gaya reset`);
       }
       if (key === "console" && value) {
         if (!custom.THEME_IDS().some(t => t.id === value)) return ctx.fail("Tema konsol tidak dikenal.");
@@ -139,14 +167,20 @@ export default {
       {
         title: "Gaya cepat",
         highlight_label: "Pilih di sini",
-        rows: QUICK.map(id => row(PACKS[id][0], `paket ${id}`, id === "polos" ? "teks apa adanya" : `pesan ${PACKS[id][2]}`))
+        rows: QUICK.map(id => row(PACKS[id][0], `paket ${id}`, allPacks()[id].desc))
+      },
+      {
+        title: "Reset",
+        rows: [
+          row("Kembalikan ke bawaan", "reset", "hapus semua pilihan tampilan"),
+          row("Kombinasi Unicode", "uni", "bingkai × butir × judul")
+        ]
       },
       {
         title: "Paket siap pakai",
-        highlight_label: "Termudah",
-        rows: Object.entries(PACKS).map(([id, [label, garis, pesan]]) =>
-          row(label, `paket ${id}`, `garis ${garis} · pesan ${pesan}`)
-        )
+        rows: Object.entries(allPacks())
+          .filter(([id]) => !QUICK.includes(id))
+          .map(([id, p]) => row(p.label, `paket ${id}`, p.desc))
       },
       {
         title: "Tipe tombol",
@@ -190,9 +224,26 @@ export default {
         rows: custom.FONT_LIST().map(f => row(f.name, `font ${f.id}`, f.sample))
       }
     ];
+    // daftar WhatsApp tidak tampil bila terlalu panjang: halaman utama berisi paket, setelan lain dibuka per bagian
+    const PER_PAGE = 40;
+    const parts = sections.slice(3); // sesudah Gaya cepat, Reset, Paket
+    const [word, num] = (ctx.args || []).map(a => String(a).toLowerCase());
+    const picked = word === "bagian" ? parts[Number(num) - 1] : null;
+    const packs = sections[2].rows;
+    const pages = Math.max(1, Math.ceil(packs.length / PER_PAGE));
+    const page = Math.min(Math.max(Number(word === "hal" ? num : 1) || 1, 1), pages);
+    const view = picked
+      ? [{ ...picked, rows: picked.rows.slice(0, 99) }, { title: "Kembali", rows: [row("Daftar utama", "hal 1", "paket & reset")] }]
+      : [
+          sections[0],
+          sections[1],
+          { title: `Paket siap pakai ${page}/${pages}`, rows: packs.slice((page - 1) * PER_PAGE, page * PER_PAGE) },
+          ...(pages > 1 ? [{ title: "Halaman", rows: [row(`Halaman ${(page % pages) + 1}`, `hal ${(page % pages) + 1}`, "paket lainnya")] }] : []),
+          { title: "Atur per bagian", rows: parts.map((x, n) => row(x.title, `bagian ${n + 1}`, `${x.rows.length} pilihan`)) }
+        ];
     return ctx.reply(
       `–  *T E M A  B O T*\n\n┌ ◦ *Garis* : ${custom.activeThemeId()}\n│ ◦ *Pesan* : ${template.getTemplate().style}\n│ ◦ *Menu* : ${custom.getMenu().variant || "kustom"}\n│ ◦ *Huruf* : ${custom.getStyle().font}\n│ ◦ *AIRich* : ${isRich() ? "on" : "off"}\n│ ◦ *Offer* : ${getOffer().on ? getOffer().scope : "off"}\n└ ◦ *Tombol* : ${getFormat()}\n\nPilih lewat daftar di bawah.`,
-      { interactiveButtons: [{ list: { title: "Pilih Tema", sections } }] }
+      { interactiveButtons: [{ list: { title: "Pilih Tema", sections: view } }] }
     );
   }
 };

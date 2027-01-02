@@ -52,6 +52,7 @@ const RAILS = "\u2064";
 
 /** daftar bentuk pesan (dipakai .tema, .settemplate) */
 const FRAMES = {
+  unicode: "Unicode: bingkai ╭╰┏╔, butir, dan judul bisa dipadukan",
   pro: "Pro: terstruktur, ikon, label tebal, perintah ber-backtick",
   polos: "Tanpa gaya: teks apa adanya",
   pong: "Judul huruf kecil-kapital + footer",
@@ -228,6 +229,7 @@ const LAYOUTS = {
 function compose(style, { icon, title, body, status }, { name = "Bot", footer = false, dash = "–" } = {}) {
   const content = String(body ?? "").trim();
   const mark = icon || dash || "•";
+  if (style === "unicode") return status || !title ? `${icon ? icon + " " : ""}${content}` : `${icon ? icon + " " : ""}*${title}*\n\n${content}`.trim();
   if (style === "pro") return status || !title ? `${icon ? icon + " " : ""}${content}` : `${icon || "✨"} *${title}*\n\n${content}`.trim();
   if (style === "polos") return status || !title ? `${icon ? icon + " " : ""}${content}` : `${icon ? icon + " " : ""}*${title}*\n\n${content}`.trim();
   if (LAYOUTS[style]) return LAYOUTS[style](mark, title, content) + RAILS;

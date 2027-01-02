@@ -2,6 +2,7 @@
 // Berkas ini sengaja tanpa import supaya bisa dipakai core/custom.js tanpa siklus.
 // id: [label, garis, bentuk pesan, menu, huruf, airich]
 export const PACKS = {
+  unicode: ["Unicode", "classic", "unicode", "unicode", "normal"],
   bingkai: ["Bingkai Video", "classic", "kotak", "bingkai", "normal"],
   polos: ["Tanpa gaya", "classic", "polos", "rapi", "normal"],
   pong: ["Pong (bawaan)", "classic", "pong", "kotak", "normal"],
@@ -30,7 +31,7 @@ export const PACKS = {
 };
 
 /** pilihan teratas di .gaya */
-export const QUICK = ["pro", "neoxr", "nexray", "bingkai", "polos"];
+export const QUICK = ["pro", "unicode", "neoxr", "nexray", "bingkai", "polos"];
 
 /** id paket atau id bentuk pesan → { frame, theme?, font? }; null bila tidak dikenal. */
 export function resolveGaya(id, frames) {

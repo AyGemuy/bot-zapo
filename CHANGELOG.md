@@ -1,5 +1,15 @@
 # Changelog
 
+## Kombinasi unicode
+
+- `.gaya uni` : 16 bingkai × 16 butir × 14 gaya judul, berlaku di menu, balasan plugin, dan footer.
+
+## Template lengkap & reset
+
+- `.gaya <nama>` kini mengganti header, isi, footer, dan tombol menu sekaligus.
+- `.gaya reset` mengembalikan tampilan bawaan.
+- Daftar `.gaya` dibagi per halaman dan per bagian.
+
 ## Gaya "pro" (bawaan)
 
 - Semua balasan plugin ditata seragam: satu emoji per pesan sesuai isi (tanpa taburan ✨), `label : isi` tebal, daftar menjorok, perintah ber-backtick, petunjuk miring.

@@ -3,6 +3,7 @@
 import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
 import { iconOf } from "@/ui/pro.js";
+import { box, getUnicode, BULLETS } from "@/ui/unicode.js";
 
 const SMALL = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
 const sc = t => String(t).toLowerCase().replaceAll(/[a-z]/g, c => SMALL[c.charCodeAt(0) - 97]);
@@ -27,6 +28,13 @@ const frameBox = (title, lines) => [`╭─〔 ⟡ ${title} 〕`, ...lines, "╰
 const frameLegend = () => frameBox(sc("information"), [["premium", "Ⓟ"], ["limit", "Ⓛ"], ["owner", "Ⓞ"], ["admin", "Ⓐ"]].map(([k, v]) => `│  » ${sc(k).padEnd(8)} ${v}`));
 
 const VARIANTS = {
+  // bingkai / butir / judul mengikuti pilihan .gaya uni
+  unicode: {
+    short: true,
+    kv: (k, v) => `${BULLETS[getUnicode().bullet]} ${k[0].toUpperCase()}${k.slice(1)} : ${v}`,
+    block: (title, rows) =>
+      box(title.toUpperCase(), rows.map(r => (r.startsWith(BULLETS[getUnicode().bullet]) || r.startsWith("Ⓛ") ? r : `${BULLETS[getUnicode().bullet]} ${r}`)))
+  },
   // seragam dengan gaya pesan "pro"
   pro: {
     short: true,

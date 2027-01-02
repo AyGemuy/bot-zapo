@@ -1,3 +1,6 @@
+import { footerOf as unicodeFooter } from "@/ui/unicode.js";
+import { app } from "@/core/state.js";
+import { PACKS as GAYA } from "@/ui/gaya.js";
 // Template paket penuh: SATU pilihan mengatur semuanya sekaligus — tema, bingkai balasan, gaya menu, font,
 // header, media, mode & susunan tombol, offer, posisi teks. Dipakai `.setmenu paket` dan dashboard web.
 import * as custom from "@/core/custom.js";
@@ -459,7 +462,7 @@ function applyDefaultPack() {
   const s = custom.store();
   if (s.pack || s.defaultApplied || s.menu || s.tpl || s.activeTheme) return false;
   s.defaultApplied = true;
-  applyPack("neoxr");
+  applyPack("pro");
   return true;
 }
 
@@ -491,8 +494,48 @@ function applyPack(id) {
   });
   custom.setButtons({ mode: "type", horizontal: p.layout === "horizontal", categories: {}, plugins: {} });
   custom.store().pack = p.id;
+  custom.store().packFooter = footerOf(p);
   custom.save();
   return p;
+}
+
+/* ── paket untuk gaya di ui/gaya.js: tiap paket beda header + isi + footer + tombol ── */
+Object.assign(PACKS, {
+  pro: design("Pro Modern", "Gambar + tombol cepat, tanpa offer", { theme: "classic", frame: "pro", gaya: "pro", header: "image", set: "cepat" }),
+  bingkai: design("Bingkai Video", "Video + daftar di footer + offer", { theme: "classic", frame: "kotak", gaya: "bingkai", header: "video", offer: "on", textIn: "footer" }),
+  unicode: design("Unicode", "Bingkai ╭╰ + butir + judul pilihan", { theme: "classic", frame: "unicode", gaya: "unicode", header: "image", set: "cepat" }),
+  polos: design("Tanpa gaya", "Teks apa adanya, tanpa header & tombol", { theme: "classic", frame: "polos", gaya: "rapi", header: "none", mode: "text" })
+});
+{
+  const HEAD = ["image", "location", "document", "product", "video", "none"];
+  const SET = ["lengkap", "cepat", "tautan", "salin", "telepon", "saja"];
+  Object.entries(GAYA)
+    .filter(([id]) => !Object.hasOwn(PACKS, id))
+    .forEach(([id, [label, theme, frame, gaya]], i) => {
+      PACKS[id] = design(label, `Gaya ${label}`, { theme, frame, gaya, header: HEAD[i % 6], set: SET[(i + 2) % 6], offer: i % 3 === 0 ? "on" : "off" });
+    });
+}
+
+/* footer khas per paket ({bot} = nama bot, {ver} = versi); paket lain: "nama bot · nama paket" */
+const FOOTERS = {
+  pro: "{bot} · v{ver}",
+  neoxr: "{bot} — neoxr",
+  nexray: "ᴘᴏᴡᴇʀᴇᴅ ʙʏ {bot}",
+  bingkai: "╰ {bot} ╯",
+  polos: "{bot}"
+};
+const footerOf = p =>
+  p.id === "unicode" ? unicodeFooter(app.config?.name || "Bot") : (FOOTERS[p.id] ?? `{bot} · ${p.label}`)
+    .replaceAll("{bot}", app.config?.name || "Bot")
+    .replaceAll("{ver}", app.config?.version || "2.0.0");
+
+/** kembali ke tampilan bawaan: semua pilihan tampilan dihapus, template kustom tersimpan tidak disentuh */
+function resetLook() {
+  const s = custom.store();
+  for (const k of ["unicode", "menu", "menuStyle", "tpl", "activeTheme", "offer", "pack", "packFooter", "buttonFormat", "look", "font", "categoryFonts", "categoryThemes"])
+    if (k === "tpl") delete s.tpl?.style;
+    else delete s[k];
+  return applyPack("pro");
 }
 
 /** keterangan isi paket (untuk bot & web) */
@@ -513,6 +556,7 @@ export {
   randomPack,
   activePack,
   applyPack,
+  resetLook,
   applyDefaultPack,
   packSummary,
   READY_HEADERS,
